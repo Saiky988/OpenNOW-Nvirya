@@ -41,6 +41,7 @@ for abi, target, clang_target in [
     env['AR_' + target.replace('-', '_')] = str(toolchain / ('llvm-ar.exe' if os.name == 'nt' else 'llvm-ar'))
     env['CXX_' + target.replace('-', '_')] = str(toolchain / (clang_target + '23-clang++' + suffix))
     env['CMAKE'] = cmake
+    env.setdefault('CMAKE_POLICY_VERSION_MINIMUM', '3.5')
     ninja = Path(cmake).with_name('ninja' + ('.exe' if os.name == 'nt' else ''))
     if ninja.exists():
         env.setdefault('CMAKE_GENERATOR', 'Ninja')
