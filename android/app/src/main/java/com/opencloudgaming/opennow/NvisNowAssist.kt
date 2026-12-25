@@ -771,7 +771,7 @@ private fun NvisSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boo
 private fun NvisSliderRow(
     label: String,
     value: Float,
-    range: ClosedRange<Float>,
+    range: ClosedFloatingPointRange<Float>,
     formatted: String,
     onValueChange: (Float) -> Unit,
 ) {

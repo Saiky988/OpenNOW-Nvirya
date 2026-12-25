@@ -63,8 +63,14 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleRelease --no-daemon
 
-      - name: Sign APK for direct sideloading (Phone & Android TV)
+      - name: Sign Release APK (GitHub Secrets Keystore)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           UNSIGNED_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           SIGNED_APK="NvisNOW-1.0.140.apk"
           if [ ! -f "$UNSIGNED_APK" ]; then
@@ -75,21 +81,36 @@ jobs:
           SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           BUILD_TOOLS_DIR=$(ls -d "$SDK_ROOT/build-tools/"* | sort -V | tail -n 1)
           KEYSTORE_PATH="/tmp/nvisnow-release.jks"
-          keytool -genkeypair -v \
-            -keystore "$KEYSTORE_PATH" \
-            -alias nvisnow \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass nvisnow140 -keypass nvisnow140 \
-            -dname "CN=NvisNOW, OU=Saiky988, O=Nvirya, L=VN, C=VN"
+          trap 'rm -f "$KEYSTORE_PATH" /tmp/nvisnow-aligned.apk' EXIT
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "Signing APK with release keystore from GitHub Actions secrets..."
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_PATH"
+            KEY_ALIAS="$ANDROID_KEY_ALIAS"
+            export STORE_PASS="$ANDROID_KEYSTORE_PASSWORD"
+            export KEY_PASS="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          else
+            echo "ANDROID_KEYSTORE_BASE64 not set; falling back to temporary ad-hoc keystore..."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE_PATH" \
+              -alias nvisnow \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass nvisnow140 -keypass nvisnow140 \
+              -dname "CN=NvisNOW, OU=Saiky988, O=Nvirya, L=VN, C=VN"
+            KEY_ALIAS="nvisnow"
+            export STORE_PASS="nvisnow140"
+            export KEY_PASS="nvisnow140"
+          fi
+
           "$BUILD_TOOLS_DIR/zipalign" -f -p 4 "$UNSIGNED_APK" /tmp/nvisnow-aligned.apk
           "$BUILD_TOOLS_DIR/apksigner" sign \
             --ks "$KEYSTORE_PATH" \
-            --ks-key-alias nvisnow \
-            --ks-pass pass:nvisnow140 \
-            --key-pass pass:nvisnow140 \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass "env:STORE_PASS" \
+            --key-pass "env:KEY_PASS" \
             --out "$SIGNED_APK" \
             /tmp/nvisnow-aligned.apk
-          "$BUILD_TOOLS_DIR/apksigner" verify "$SIGNED_APK"
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$SIGNED_APK"
           ls -lh "$SIGNED_APK"
 
       - name: Upload NvisNOW Android APK
