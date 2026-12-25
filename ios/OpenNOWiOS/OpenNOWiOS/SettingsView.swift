@@ -42,7 +42,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .nvirya: return "Macros, Auto Lyre, gyro aim, and 24 color filters"
         case .advanced: return "Experimental features and diagnostics"
         case .account: return "Sign-in, storage, connected stores"
-        case .about: return "Version, links, and thanks"
+        case .about: return "Version 1.0.140 · Build 140 · Saiky988"
         }
     }
 
@@ -1673,33 +1673,28 @@ struct SettingsView: View {
 
     private var aboutSection: some View {
         Section("About") {
-            Button {
-                bugReportDeck = store.bugReportPreflightDeck()
-            } label: {
-                Label("Report a Problem", systemImage: "ladybug")
+            HStack(spacing: 14) {
+                BrandLogoView(size: 46)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("NvisNOW")
+                        .font(.headline.weight(.bold))
+                    Text("Cloud Gaming Client")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
+            .padding(.vertical, 4)
 
-            LabeledContent("OpenNOW iOS", value: "Version \(appVersion)")
-            LabeledContent("Build", value: buildNumber)
+            LabeledContent("Version", value: "1.0.140")
+            LabeledContent("Build", value: "140")
             LabeledContent("Platform", value: OpenNOWPlatform.displayName)
-            Link(destination: URL(string: "https://github.com/OpenCloudGaming/OpenNOW")!) {
-                Label("OpenNOW Repository", systemImage: "chevron.left.forwardslash.chevron.right")
-            }
-            Link(destination: URL(string: "https://github.com/Kief5555")!) {
-                Label("Kiefer", systemImage: "person.crop.circle")
-            }
-            Link(destination: URL(string: "https://github.com/zortos293")!) {
-                Label("Zortos", systemImage: "person.crop.circle")
-            }
+            LabeledContent("Developer", value: "Saiky988")
         }
     }
 
     private var thanksSection: some View {
-        Section("Thanks") {
-            Text("Thanks to the people helping improve OpenNOW for everyone.")
-                .foregroundStyle(.secondary)
-            LabeledContent("DarkevilPT", value: "Community support")
-        }
+        EmptyView()
     }
 
     private func savedAccountRow(_ account: SavedAccount) -> some View {

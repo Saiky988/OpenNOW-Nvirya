@@ -67,7 +67,7 @@ enum UIAccent: String, Codable, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .openNow: return "OpenNOW"
+        case .openNow: return "NvisNOW"
         case .pixel: return "Pixel"
         case .hotPink: return "Hot Pink"
         case .lime: return "Lime"
@@ -80,7 +80,7 @@ enum UIAccent: String, Codable, CaseIterable, Identifiable {
     /// Value used on dark surfaces. Matches `OpenNowPalette` on Android one-for-one.
     var darkHex: UInt32 {
         switch self {
-        case .openNow: return 0x6AF0A0
+        case .openNow: return 0x2CE58B
         case .pixel: return 0x8AB4F8
         case .hotPink: return 0xFF4FB8
         case .lime: return 0xC7EF6B
@@ -93,7 +93,7 @@ enum UIAccent: String, Codable, CaseIterable, Identifiable {
     /// Darkened for light appearance. Every value below measures at least 5 : 1 on white.
     var lightHex: UInt32 {
         switch self {
-        case .openNow: return 0x0E7A57
+        case .openNow: return 0x0B7A4A
         case .pixel: return 0x1A5FBF
         case .hotPink: return 0xB4147C
         case .lime: return 0x4F6B0C
@@ -122,14 +122,14 @@ enum UIAccent: String, Codable, CaseIterable, Identifiable {
 enum OpenNOWPalette {
 
     // Surfaces that follow the system appearance.
-    static let surfaceBase = dynamicColor(dark: Color(hex: 0x090B0D), light: Color(uiColor: .systemBackground))
-    static let surfaceRaised = dynamicColor(dark: Color(hex: 0x11161A), light: Color(uiColor: .secondarySystemGroupedBackground))
-    static let surfaceInset = dynamicColor(dark: Color(hex: 0x171D22), light: Color(uiColor: .tertiarySystemFill))
-    static let surfaceGrouped = dynamicColor(dark: Color(hex: 0x090B0D), light: Color(uiColor: .systemGroupedBackground))
+    static let surfaceBase = dynamicColor(dark: Color(hex: 0x07090D), light: Color(hex: 0xF5F7FA))
+    static let surfaceRaised = dynamicColor(dark: Color(hex: 0x11161E), light: Color(hex: 0xFFFFFF))
+    static let surfaceInset = dynamicColor(dark: Color(hex: 0x19202B), light: Color(hex: 0xEBF0F5))
+    static let surfaceGrouped = dynamicColor(dark: Color(hex: 0x07090D), light: Color(hex: 0xF2F5F8))
 
     // Surfaces that stay dark in both appearances. Box art and live video need a dark surround,
     // and a white catalog behind a dark game reads as two different applications.
-    static let catalogBackdrop = Color(hex: 0x090B0D)
+    static let catalogBackdrop = Color(hex: 0x07090D)
     static let wallpaperBackdrop = Color(hex: 0x07100B)
     static let imagePlaceholder = Color(hex: 0x0E1317)
     static let shimmerBase = Color(hex: 0x0D1216)
@@ -164,12 +164,12 @@ enum OpenNOWPalette {
     /// Panel fill. Deliberately not opaque; the point of the control panel is to be usable without
     /// leaving the game. But not below 96 % either — `textMutedOnDark` drops under 4.5 : 1 over a
     /// bright frame at the 93 % the first draft used.
-    static let panelOverVideo = Color(hex: 0x11161A, opacity: 0.96)
+    static let panelOverVideo = Color(hex: 0x0D1117, opacity: 0.96)
 
     /// Row fills inside a panel over video. Opaque tones rather than translucent white, which
     /// composites differently against every frame of the game behind it.
-    static let rowOverVideoRest = Color(hex: 0x1B2228)
-    static let rowOverVideoFocused = Color(hex: 0x28323A)
+    static let rowOverVideoRest = Color(hex: 0x161D26)
+    static let rowOverVideoFocused = Color(hex: 0x23303E)
 
     /// Hairline that keeps an overlay's edge visible against a bright frame.
     static let hairlineOverVideo = Color.white.opacity(0.08)
@@ -180,7 +180,7 @@ enum OpenNOWPalette {
     /// Heavier wash for Reduce Transparency.
     static let streamScrimOpaque = Color.black.opacity(0.8)
 
-    static let hairline = dynamicColor(dark: Color(hex: 0x222B31), light: Color(uiColor: .separator))
+    static let hairline = dynamicColor(dark: Color(hex: 0x232D3A), light: Color(hex: 0xDCE3EB))
 }
 
 // MARK: - Quality ladder

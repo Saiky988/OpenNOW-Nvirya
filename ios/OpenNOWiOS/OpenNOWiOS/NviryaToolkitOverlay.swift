@@ -322,85 +322,7 @@ struct NviryaToolkitOverlay: View {
     // MARK: Macro Layout Editor Overlay
 
     private func layoutEditorOverlay(in size: CGSize) -> some View {
-        ZStack {
-            ForEach(Array(store.cfg.macros.enumerated()), id: \.element.id) { mIdx, macro in
-                ForEach(Array(macro.steps.enumerated()), id: \.element.id) { sIdx, step in
-                    if step.t == .tap || step.t == .burst || step.t == .circle {
-                        let px = CGFloat(step.x / 100.0) * size.width
-                        let py = CGFloat(step.y / 100.0) * size.height
-                        Circle()
-                            .fill(Color.accentColor.opacity(0.9))
-                            .frame(width: 30, height: 30)
-                            .overlay(Text("\(sIdx + 1)").font(.caption2.bold()).foregroundStyle(.white))
-                            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
-                            .position(x: px, y: py)
-                            .gesture(
-                                DragGesture(coordinateSpace: .global).onChanged { v in
-                                    store.cfg.macros[mIdx].steps[sIdx].x = nvClamp(Double(v.location.x / size.width) * 100.0, 1, 99)
-                                    store.cfg.macros[mIdx].steps[sIdx].y = nvClamp(Double(v.location.y / size.height) * 100.0, 1, 99)
-                                }
-                            )
-                    } else if step.t == .bar || step.t == .zone {
-                        let bx = CGFloat(step.x / 100.0) * size.width
-                        let by = CGFloat(step.y / 100.0) * size.height
-                        let bw = max(44, CGFloat(step.w / 100.0) * size.width)
-                        let bh = max(36, CGFloat(step.h / 100.0) * size.height)
-                        ZStack(alignment: .bottomTrailing) {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(Color.accentColor.opacity(0.22))
-                                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [5, 3])))
-                            if step.t == .bar {
-                                VStack(spacing: 3) {
-                                    ForEach(0..<nvClamp(step.opts, 2, 6), id: \.self) { i in
-                                        RoundedRectangle(cornerRadius: 4)
-                                            .strokeBorder(Color.accentColor.opacity(0.85), lineWidth: 1)
-                                            .overlay(Text("\(i + 1)").font(.caption2.bold()).foregroundStyle(.white))
-                                    }
-                                }.padding(4)
-                            }
-                            Circle()
-                                .fill(Color.accentColor)
-                                .frame(width: 24, height: 24)
-                                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
-                                .gesture(
-                                    DragGesture(coordinateSpace: .global).onChanged { v in
-                                        let nw = Double((v.location.x - bx) / size.width) * 100.0
-                                        let nh = Double((v.location.y - by) / size.height) * 100.0
-                                        store.cfg.macros[mIdx].steps[sIdx].w = nvClamp(nw, 6, 85)
-                                        store.cfg.macros[mIdx].steps[sIdx].h = nvClamp(nh, 6, 85)
-                                    }
-                                )
-                        }
-                        .frame(width: bw, height: bh)
-                        .position(x: bx + bw / 2, y: by + bh / 2)
-                        .gesture(
-                            DragGesture(coordinateSpace: .global).onChanged { v in
-                                let nx = Double((v.location.x - bw / 2) / size.width) * 100.0
-                                let ny = Double((v.location.y - bh / 2) / size.height) * 100.0
-                                store.cfg.macros[mIdx].steps[sIdx].x = nvClamp(nx, 1, 95)
-                                store.cfg.macros[mIdx].steps[sIdx].y = nvClamp(ny, 1, 95)
-                            }
-                        )
-                    }
-                }
-            }
-
-            VStack {
-                HStack(spacing: 12) {
-                    Text(store.tr("Edit Layout")).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                    Button(store.tr("Done")) { store.editingLayout = false }
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 14).padding(.vertical, 6)
-                        .background(AssistMatte.accent, in: Capsule())
-                        .foregroundStyle(.black)
-                }
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background(AssistMatte.panel, in: Capsule())
-                .overlay(Capsule().strokeBorder(AssistMatte.border, lineWidth: 1))
-                .padding(.top, 16)
-                Spacer()
-            }
-        }
+        MacroLayoutEditorLayer(store: store, screenSize: size)
     }
 
     // MARK: Touch Lock & AFK Blackout
@@ -578,7 +500,7 @@ private struct LyreFloatingBarHost: View {
                         .foregroundStyle(.white.opacity(0.75))
 
                     Button { lyre.advance(by: -1) } label: { Image(systemName: "backward.end.fill").foregroundStyle(.white) }.buttonStyle(.plain)
-                    Button { lyre.togglePlay() } label: {
+                    Button { lyre.togglePlayPause() } label: {
                         Image(systemName: (lyre.playing && !lyre.paused) ? "pause.fill" : "play.fill")
                             .foregroundStyle(AssistMatte.accent)
                             .font(.subheadline.bold())
@@ -1636,5 +1558,131 @@ struct GameAssistSettingsView: View {
                 }
             }
         }
+    }
+}
+
+
+// MARK: - Split Macro Layout Editor Subviews (Fast Swift 5.0 Type-Checking)
+
+private struct MacroLayoutEditorLayer: View {
+    @ObservedObject var store: NviryaToolkitStore
+    let screenSize: CGSize
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(store.cfg.macros.indices), id: \.self) { mIdx in
+                MacroStepsEditorGroup(store: store, macroIndex: mIdx, screenSize: screenSize)
+            }
+            VStack {
+                HStack(spacing: 12) {
+                    Text(store.tr("Edit Layout")).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                    Button(store.tr("Done")) { store.editingLayout = false }
+                        .font(.subheadline.weight(.bold))
+                        .padding(.horizontal, 14).padding(.vertical, 6)
+                        .background(AssistMatte.accent, in: Capsule())
+                        .foregroundStyle(.black)
+                }
+                .padding(.horizontal, 16).padding(.vertical, 8)
+                .background(AssistMatte.panel, in: Capsule())
+                .overlay(Capsule().strokeBorder(AssistMatte.border, lineWidth: 1))
+                .padding(.top, 16)
+                Spacer()
+            }
+        }
+    }
+}
+
+private struct MacroStepsEditorGroup: View {
+    @ObservedObject var store: NviryaToolkitStore
+    let macroIndex: Int
+    let screenSize: CGSize
+
+    var body: some View {
+        let steps = store.cfg.macros[macroIndex].steps
+        ForEach(Array(steps.indices), id: \.self) { sIdx in
+            MacroSingleStepHandle(store: store, macroIndex: macroIndex, stepIndex: sIdx, screenSize: screenSize)
+        }
+    }
+}
+
+private struct MacroSingleStepHandle: View {
+    @ObservedObject var store: NviryaToolkitStore
+    let macroIndex: Int
+    let stepIndex: Int
+    let screenSize: CGSize
+
+    var body: some View {
+        let step = store.cfg.macros[macroIndex].steps[stepIndex]
+        if step.t == .tap || step.t == .burst || step.t == .circle {
+            pointHandle(step: step)
+        } else if step.t == .bar || step.t == .zone {
+            boxHandle(step: step)
+        }
+    }
+
+    private func pointHandle(step: NviryaMacroStep) -> some View {
+        let px = CGFloat(step.x / 100.0) * screenSize.width
+        let py = CGFloat(step.y / 100.0) * screenSize.height
+        return Circle()
+            .fill(Color.accentColor.opacity(0.9))
+            .frame(width: 30, height: 30)
+            .overlay(Text("\(stepIndex + 1)").font(.caption2.bold()).foregroundStyle(.white))
+            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+            .position(x: px, y: py)
+            .gesture(
+                DragGesture(coordinateSpace: .global).onChanged { v in
+                    let nx = Double(v.location.x / max(1, screenSize.width)) * 100.0
+                    let ny = Double(v.location.y / max(1, screenSize.height)) * 100.0
+                    store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 99)
+                    store.cfg.macros[macroIndex].steps[stepIndex].y = nvClamp(ny, 1, 99)
+                }
+            )
+    }
+
+    private func boxHandle(step: NviryaMacroStep) -> some View {
+        let bx = CGFloat(step.x / 100.0) * screenSize.width
+        let by = CGFloat(step.y / 100.0) * screenSize.height
+        let bw = max(44, CGFloat(step.w / 100.0) * screenSize.width)
+        let bh = max(36, CGFloat(step.h / 100.0) * screenSize.height)
+        return ZStack(alignment: .bottomTrailing) {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(Color.accentColor.opacity(0.22))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8)
+                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                )
+            if step.t == .bar {
+                VStack(spacing: 3) {
+                    ForEach(0..<nvClamp(step.opts, 2, 6), id: \.self) { i in
+                        RoundedRectangle(cornerRadius: 4)
+                            .strokeBorder(Color.accentColor.opacity(0.85), lineWidth: 1)
+                            .overlay(Text("\(i + 1)").font(.caption2.bold()).foregroundStyle(.white))
+                    }
+                }
+                .padding(4)
+            }
+            Circle()
+                .fill(Color.accentColor)
+                .frame(width: 24, height: 24)
+                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .gesture(
+                    DragGesture(coordinateSpace: .global).onChanged { v in
+                        let nw = Double((v.location.x - bx) / max(1, screenSize.width)) * 100.0
+                        let nh = Double((v.location.y - by) / max(1, screenSize.height)) * 100.0
+                        store.cfg.macros[macroIndex].steps[stepIndex].w = nvClamp(nw, 6, 85)
+                        store.cfg.macros[macroIndex].steps[stepIndex].h = nvClamp(nh, 6, 85)
+                    }
+                )
+        }
+        .frame(width: bw, height: bh)
+        .position(x: bx + bw / 2, y: by + bh / 2)
+        .gesture(
+            DragGesture(coordinateSpace: .global).onChanged { v in
+                let nx = Double((v.location.x - bw / 2) / max(1, screenSize.width)) * 100.0
+                let ny = Double((v.location.y - bh / 2) / max(1, screenSize.height)) * 100.0
+                store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 95)
+                store.cfg.macros[macroIndex].steps[stepIndex].y = nvClamp(ny, 1, 95)
+            }
+        )
     }
 }
