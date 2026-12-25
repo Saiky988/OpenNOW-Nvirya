@@ -46,6 +46,42 @@ private func dynamicColor(dark: UInt32, light: UInt32, opacity: Double = 1) -> C
 private func dynamicColor(dark: Color, light: Color) -> Color { dark }
 #endif
 
+// MARK: - Appearance mode
+
+enum AppAppearanceMode: String, CaseIterable, Identifiable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .system: return "circle.lefthalf.filled"
+        case .light: return "sun.max.fill"
+        case .dark: return "moon.fill"
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
+    static let storageKey = "OpenNOW.iOS.appearanceMode"
+}
+
 // MARK: - Accent
 
 /// The six accents Android ships (`UiAccent` in `Models.kt`), plus the olive the iOS build has

@@ -18,9 +18,14 @@ extension EnvironmentValues {
 struct ContentView: View {
     @EnvironmentObject private var store: OpenNOWStore
     @AppStorage("OpenNOW.iOS.setupCompletedVersion") private var setupCompletedVersion = 0
+    @AppStorage(AppAppearanceMode.storageKey) private var appearanceModeRaw = AppAppearanceMode.system.rawValue
     #if DEBUG
     @StateObject private var previewControllerShortcuts = CatalogControllerShortcutCoordinator()
     #endif
+
+    private var appearanceMode: AppAppearanceMode {
+        AppAppearanceMode(rawValue: appearanceModeRaw) ?? .system
+    }
 
     var body: some View {
         Group {
@@ -85,7 +90,7 @@ struct ContentView: View {
                 MainTabView(initialPage: store.settings.launchPage)
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearanceMode.colorScheme)
     }
 
     #if DEBUG
@@ -590,11 +595,23 @@ struct MainTabView: View {
             }
         }
         .tint(store.settings.uiAccent.color)
-        .preferredColorScheme(.dark)
         .onAppear {
             #if canImport(UIKit)
-            let bg = UIColor(red: 10/255, green: 11/255, blue: 14/255, alpha: 0.98)
-            let border = UIColor(white: 1.0, alpha: 0.08)
+            let bg = UIColor { traits in
+                traits.userInterfaceStyle == .light
+                    ? UIColor(red: 255/255, green: 255/255, blue: 255/255, alpha: 0.98)
+                    : UIColor(red: 10/255, green: 11/255, blue: 14/255, alpha: 0.98)
+            }
+            let border = UIColor { traits in
+                traits.userInterfaceStyle == .light
+                    ? UIColor(white: 0.0, alpha: 0.08)
+                    : UIColor(white: 1.0, alpha: 0.08)
+            }
+            let titleColor = UIColor { traits in
+                traits.userInterfaceStyle == .light
+                    ? UIColor(red: 17/255, green: 24/255, blue: 39/255, alpha: 1)
+                    : UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: 1)
+            }
 
             let tabBar = UITabBarAppearance()
             tabBar.configureWithOpaqueBackground()
@@ -607,8 +624,8 @@ struct MainTabView: View {
             navBar.configureWithOpaqueBackground()
             navBar.backgroundColor = bg
             navBar.shadowColor = border
-            navBar.titleTextAttributes = [.foregroundColor: UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: 1)]
-            navBar.largeTitleTextAttributes = [.foregroundColor: UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: 1)]
+            navBar.titleTextAttributes = [.foregroundColor: titleColor]
+            navBar.largeTitleTextAttributes = [.foregroundColor: titleColor]
             UINavigationBar.appearance().standardAppearance = navBar
             UINavigationBar.appearance().scrollEdgeAppearance = navBar
             UINavigationBar.appearance().compactAppearance = navBar

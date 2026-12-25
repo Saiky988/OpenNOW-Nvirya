@@ -174,8 +174,8 @@ struct CatalogWallpaperBackdrop: View {
 
                         LinearGradient(
                             colors: [
-                                Color(uiColor: .systemBackground).opacity(0.34),
-                                Color(uiColor: .systemBackground).opacity(0.72)
+                                OpenNOWPalette.surfaceBase.opacity(0.34),
+                                OpenNOWPalette.surfaceBase.opacity(0.72)
                             ],
                             startPoint: .top,
                             endPoint: .bottom
@@ -183,7 +183,7 @@ struct CatalogWallpaperBackdrop: View {
                     }
                     .clipped()
                 } else {
-                    Color(uiColor: .systemBackground)
+                    OpenNOWPalette.surfaceBase
                 }
             }
             .task(id: loadID, priority: .utility) {
@@ -393,41 +393,67 @@ struct HomeView: View {
     }
 
     private var browseCatalogCard: some View {
-        Button {
-            Haptics.light()
-            isSearchPresented = true
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "magnifyingglass")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(OpenNOWPalette.textPrimary)
-                    .frame(width: 40, height: 40)
-                    .background(OpenNOWPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Search full catalog")
-                        .font(.subheadline.weight(.semibold))
+        HStack(spacing: 10) {
+            Button {
+                Haptics.light()
+                isSearchPresented = true
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(OpenNOWPalette.textPrimary)
-                    Text("\(store.allGames.count) games")
-                        .font(.caption)
-                        .foregroundStyle(OpenNOWPalette.textMuted)
-                        .monospacedDigit()
+                        .frame(width: 40, height: 40)
+                        .background(OpenNOWPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Search full catalog")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(OpenNOWPalette.textPrimary)
+                        Text("\(store.allGames.count) games")
+                            .font(.caption)
+                            .foregroundStyle(OpenNOWPalette.textMuted)
+                            .monospacedDigit()
+                    }
+
+                    Spacer(minLength: 8)
+
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(OpenNOWPalette.textFaint)
                 }
-
-                Spacer(minLength: 8)
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(OpenNOWPalette.textFaint)
+                .padding(14)
+                .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                }
             }
-            .padding(14)
-            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+            .buttonStyle(.plain)
+
+            Button {
+                guard let pick = store.allGames.randomElement() else { return }
+                Haptics.medium()
+                selectedGameForDetails = pick
+            } label: {
+                VStack(spacing: 4) {
+                    Image(systemName: "dice.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                    Text("Surprise Me")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(OpenNOWPalette.textMuted)
+                        .lineLimit(1)
+                }
+                .frame(width: 78, height: 68)
+                .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                }
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Pick random game")
         }
-        .buttonStyle(.plain)
     }
 
     private var catalogGrid: some View {
@@ -1843,11 +1869,7 @@ private struct GameScreenshotGallery: View {
 
     private func screenshot(url: URL, pixelSize: Int, fill: Bool = false) -> some View {
         CachedRemoteImage(url: url, targetPixelSize: pixelSize, priority: .userInitiated) { image in
-            if fill {
-                image.resizable().scaledToFill()
-            } else {
-                image.resizable().scaledToFit()
-            }
+            image.resizable().aspectRatio(contentMode: fill ? .fill : .fit)
         } placeholder: {
             GameScreenshotPlaceholder()
         } failure: {

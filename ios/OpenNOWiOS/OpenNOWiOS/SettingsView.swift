@@ -148,6 +148,7 @@ private enum SettingsProxyEdit: String, Identifiable {
 struct SettingsView: View {
     @EnvironmentObject private var store: OpenNOWStore
     @AppStorage("OpenNOW.iOS.setupCompletedVersion") private var setupCompletedVersion = 0
+    @AppStorage(AppAppearanceMode.storageKey) private var appearanceModeRaw = AppAppearanceMode.system.rawValue
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     // Use the same type-erased path storage as the surrounding tab/split-view
@@ -197,6 +198,7 @@ struct SettingsView: View {
                     settingsSearchResultsSection
                 } else {
                     settingsSection(title: "Gameplay", categories: [.stream, .input, .nvirya])
+                    appearanceModeSection
                     settingsSection(title: "Preferences", categories: [.interface, .general])
                     settingsSection(title: "System", categories: [.advanced, .about])
                 }
@@ -1368,8 +1370,56 @@ struct SettingsView: View {
 
     // MARK: Interface
 
+    private var appearanceModeSection: some View {
+        Section {
+            HStack(spacing: 4) {
+                ForEach(AppAppearanceMode.allCases) { mode in
+                    let isSelected = (AppAppearanceMode(rawValue: appearanceModeRaw) ?? .system) == mode
+                    Button {
+                        Haptics.light()
+                        withAnimation(OpenNOWMotion.fast) {
+                            appearanceModeRaw = mode.rawValue
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: mode.symbol)
+                                .font(.caption.weight(.semibold))
+                            Text(mode.label)
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .foregroundStyle(isSelected ? OpenNOWPalette.textPrimary : OpenNOWPalette.textMuted)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 34)
+                        .background(
+                            isSelected ? OpenNOWPalette.surfaceInset : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+            .padding(4)
+            .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 4, trailing: 4))
+            .listRowBackground(OpenNOWPalette.surfaceRaised)
+        } header: {
+            Text("Theme")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(OpenNOWPalette.textFaint)
+        }
+    }
+
     private var interfaceAppearanceSection: some View {
         Section {
+            Picker("Theme", selection: Binding(
+                get: { AppAppearanceMode(rawValue: appearanceModeRaw) ?? .system },
+                set: { appearanceModeRaw = $0.rawValue }
+            )) {
+                ForEach(AppAppearanceMode.allCases) { mode in
+                    Label(mode.label, systemImage: mode.symbol).tag(mode)
+                }
+            }
+
             Picker("Accent", selection: $store.settings.uiAccent) {
                 ForEach(UIAccent.allCases) { accent in
                     Label {

@@ -41,6 +41,16 @@ struct BrowseView: View {
             .navigationTitle("Browse")
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        guard let pick = result?.games.randomElement() ?? store.allGames.randomElement() else { return }
+                        Haptics.medium()
+                        selectedGameForDetails = pick
+                    } label: {
+                        Label("Surprise Me", systemImage: "dice")
+                    }
+                    .disabled((result?.games.isEmpty ?? true) && store.allGames.isEmpty)
+                    .accessibilityLabel("Pick random game")
+
                     filterMenu(index: accountSnapshot?.index)
                     sortMenu
                 }

@@ -6362,7 +6362,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hệ thống"
+            "value": "Theo máy"
           }
         }
       }
@@ -6933,6 +6933,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kết thúc phiên chơi %@? Game sẽ đóng trên GeForce NOW và tiến trình chưa lưu có thể bị mất."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao diện sáng / tối"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sáng"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối"
+          }
+        }
+      }
+    },
+    "Surprise Me": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngẫu nhiên"
+          }
+        }
+      }
+    },
+    "Pick random game": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn ngẫu nhiên một game"
+          }
+        }
+      }
+    },
+    "Live Activity": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live Activity"
+          }
+        }
+      }
+    },
+    "Ready Chime": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuông báo"
           }
         }
       }

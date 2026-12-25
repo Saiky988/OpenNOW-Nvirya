@@ -155,6 +155,7 @@ struct StreamLoadingView: View {
         statusHeroCard(status: status, isPaused: isPaused, needsAd: needsAd)
 
         actionButtons
+        queueQuickToggles
         queueError
       }
       .frame(maxWidth: isWide && ad != nil ? 330 : 380)
@@ -319,6 +320,61 @@ struct StreamLoadingView: View {
       }
     }
     .buttonStyle(QueueActionButtonStyle())
+  }
+
+  private var queueQuickToggles: some View {
+    HStack(spacing: 8) {
+      queueTogglePill(
+        title: "Live Activity",
+        systemImage: store.settings.queueLiveActivitiesEnabled ? "bell.badge.fill" : "bell.slash",
+        isOn: store.settings.queueLiveActivitiesEnabled
+      ) {
+        Haptics.light()
+        store.settings.queueLiveActivitiesEnabled.toggle()
+        store.persistSettings()
+        store.refreshTrackedSessionSurface()
+      }
+
+      queueTogglePill(
+        title: "Ready Chime",
+        systemImage: store.settings.queueReadySound ? "speaker.wave.2.fill" : "speaker.slash",
+        isOn: store.settings.queueReadySound
+      ) {
+        Haptics.light()
+        store.settings.queueReadySound.toggle()
+        store.persistSettings()
+      }
+    }
+  }
+
+  private func queueTogglePill(
+    title: LocalizedStringKey,
+    systemImage: String,
+    isOn: Bool,
+    action: @escaping () -> Void
+  ) -> some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Image(systemName: systemImage)
+          .font(.caption.weight(.semibold))
+        Text(title)
+          .font(.caption.weight(.semibold))
+          .lineLimit(1)
+      }
+      .foregroundStyle(isOn ? accent.color : OpenNOWPalette.textMuted)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 8)
+      .background(
+        isOn ? accent.color.opacity(0.14) : Color.white.opacity(0.06),
+        in: Capsule()
+      )
+      .overlay {
+        Capsule()
+          .strokeBorder(isOn ? accent.color.opacity(0.40) : Color.white.opacity(0.12), lineWidth: 1)
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 
   @ViewBuilder private var queueError: some View {
