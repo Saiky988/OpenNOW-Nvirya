@@ -1,0 +1,66 @@
+name: Build OpenNOW Nvirya iOS (.ipa)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - ios
+    paths:
+      - "ios/OpenNOWiOS/**"
+      - ".github/workflows/build-ios-nvirya.yml"
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest available Xcode
+        run: |
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$LATEST_XCODE" ]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+
+      - name: Prepare vendored native libraries (OpenSSL + usrsctp)
+        run: |
+          python3 ios/OpenNOWiOS/BuildScripts/prepare-native-libraries.py
+
+      - name: Build OpenNOWiOS (Unsigned Release)
+        run: |
+          xcodebuild \
+            -project ios/OpenNOWiOS/OpenNOWiOS.xcodeproj \
+            -scheme OpenNOWiOS \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package unsigned .ipa
+        run: |
+          APP_PATH="DerivedData/Build/Products/Release-iphoneos/OpenNOWiOS.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Build output not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf Payload OpenNOW-Nvirya-iOS.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry OpenNOW-Nvirya-iOS.ipa Payload
+          ls -lh OpenNOW-Nvirya-iOS.ipa
+
+      - name: Upload unsigned .ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenNOW-Nvirya-iOS-v4.7-unsigned-ipa
+          path: OpenNOW-Nvirya-iOS.ipa
+          retention-days: 14
