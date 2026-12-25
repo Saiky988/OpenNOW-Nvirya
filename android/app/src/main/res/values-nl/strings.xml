@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenNOW</string>
-    <string name="status_starting_opennow">OpenNOW wordt gestart</string>
+    <string name="app_name">NvisNOW</string>
+    <string name="status_starting_opennow">NvisNOW wordt gestart</string>
     <string name="login_with_provider">Inloggen met %1$s</string>
     <string name="login_tv_start">Op een ander apparaat inloggen met %1$s</string>
     <string name="login_tv_title">Gebruik deze code om in te loggen</string>
@@ -102,8 +102,8 @@
     <string name="stream_panel_direct_click">Direct klikken</string>
     <string name="stream_panel_touch_controller">Aanraakcontroller</string>
     <string name="stream_touch_builtin_title">Ingebouwde aanraakbediening gedetecteerd</string>
-    <string name="stream_touch_builtin_available">Deze game ondersteunt ingebouwde aanraakbediening. Je kunt hieronder alsnog de aanraakcontroller van OpenNOW inschakelen.</string>
-    <string name="stream_touch_builtin_overridden">Deze game ondersteunt ingebouwde aanraakbediening. De aanraakcontroller van OpenNOW is voor deze sessie ingeschakeld.</string>
+    <string name="stream_touch_builtin_available">Deze game ondersteunt ingebouwde aanraakbediening. Je kunt hieronder alsnog de aanraakcontroller van NvisNOW inschakelen.</string>
+    <string name="stream_touch_builtin_overridden">Deze game ondersteunt ingebouwde aanraakbediening. De aanraakcontroller van NvisNOW is voor deze sessie ingeschakeld.</string>
     <string name="stream_touch_builtin_active">Ingebouwde bediening actief</string>
     <string name="stream_panel_joysticks">Joysticks</string>
     <string name="stream_panel_joystick_fixed">Vast</string>
@@ -241,7 +241,7 @@
     <string name="settings_color">Kleur</string>
     <string name="settings_av1_ten_bit_badge">Alleen H.264/H.265</string>
     <string name="settings_av1_ten_bit_hint">AV1 gebruikt 8-bits kleur. Kies H.265 voor 10-bits kleur en HDR op compatibele schermen.</string>
-    <string name="settings_av1_ten_bit_downgraded">AV1 gebruikt 8-bits kleur in OpenNOW. Overgeschakeld naar 8-bits en HDR uitgeschakeld. Kies H.265 of H.264 voor 10-bits.</string>
+    <string name="settings_av1_ten_bit_downgraded">AV1 gebruikt 8-bits kleur in NvisNOW. Overgeschakeld naar 8-bits en HDR uitgeschakeld. Kies H.265 of H.264 voor 10-bits.</string>
     <string name="settings_hdr">HDR (Performance &amp; Ultimate)</string>
     <string name="settings_hdr_android_handheld_hint">HDR vereist een HDR10-scherm dat zijn helderheidsbereik doorgeeft en een H.265 Main10-hardwaredecoder voor de gekozen resolutie en FPS.</string>
     <string name="settings_hdr_android_tv_compatibility_hint">HDR vereist een HDR10-scherm dat zijn helderheidsbereik doorgeeft en hardwaredecodering voor H.265 Main10, tot 3840 × 2160 bij 60 FPS.</string>
@@ -265,7 +265,7 @@
     <string name="settings_cloud_gsync_desc">Vraagt een variabele vernieuwingsfrequentie aan als je apparaat, scherm, abonnement en GFN-sessie dit ondersteunen.</string>
     <string name="settings_microphone">Microfoon</string>
     <string name="settings_microphone_desc">Stuurt je standaard Android-microfoon naar de gestreamde game. Je kunt deze dempen via Streambediening.</string>
-    <string name="settings_microphone_permission_denied">Microfoontoestemming is niet verleend. OpenNOW houdt microfoonstreaming uitgeschakeld.</string>
+    <string name="settings_microphone_permission_denied">Microfoontoestemming is niet verleend. NvisNOW houdt microfoonstreaming uitgeschakeld.</string>
     <string name="settings_dynamic_color">Systeemkleuren gebruiken</string>
     <string name="settings_accent">Accent</string>
     <string name="settings_launch_page">Startpagina</string>
@@ -282,7 +282,7 @@
     <string name="settings_catalog_background_image_custom">Aangepaste afbeelding</string>
     <string name="settings_catalog_background_built_in">Ingebouwde achtergrond</string>
     <string name="catalog_background_colorful_abstract">Kleurrijk abstract (standaard)</string>
-    <string name="catalog_background_original">Originele OpenNOW</string>
+    <string name="catalog_background_original">Originele NvisNOW</string>
     <string name="catalog_background_absolute_cinema">Absolute Cinema</string>
     <string name="action_choose_image">Afbeelding kiezen</string>
     <string name="action_use_default">Standaard gebruiken</string>
@@ -306,12 +306,12 @@
     <string name="action_mute_music">Muziek dempen</string>
     <string name="settings_stretch_stream_to_fit">Stream uitrekken om te vullen</string>
     <string name="settings_session_counter">Slimme sessietimer</string>
-    <string name="settings_thanks_body">Dank aan iedereen die OpenNOW voor iedereen helpt verbeteren.</string>
+    <string name="settings_thanks_body">Dank aan iedereen die NvisNOW voor iedereen helpt verbeteren.</string>
     <string name="settings_thanks_darkevilpt">DarkevilPT</string>
     <string name="settings_thanks_darkevilpt_note">Communityondersteuning</string>
     <string name="settings_donate">Doneren</string>
     <string name="settings_donate_link_copied">Donatielink gekopieerd</string>
-    <string name="accent_opennow">OpenNOW</string>
+    <string name="accent_opennow">NvisNOW</string>
     <string name="accent_pixel">Pixelblauw</string>
     <string name="accent_hot_pink">Felroze</string>
     <string name="accent_lime">Limoen</string>
@@ -384,8 +384,8 @@
     <string name="stream_controller_hidden">De controller op het scherm is verborgen omdat er een fysieke controller is aangesloten.</string>
     <string name="common_dont_show_again">Niet meer tonen</string>
     <string name="tv_pair_starting">Telefoonkoppeling starten…</string>
-    <string name="tv_pair_start">Koppelen met de OpenNOW-telefoonapp</string>
-    <string name="tv_pair_instructions">Installeer en open eerst OpenNOW op je Android-telefoon. Verbind de telefoon en tv met hetzelfde wifi-netwerk en scan deze QR-code met de telefooncamera. De link verloopt na vijf minuten.</string>
+    <string name="tv_pair_start">Koppelen met de NvisNOW-telefoonapp</string>
+    <string name="tv_pair_instructions">Installeer en open eerst NvisNOW op je Android-telefoon. Verbind de telefoon en tv met hetzelfde wifi-netwerk en scan deze QR-code met de telefooncamera. De link verloopt na vijf minuten.</string>
     <string name="tv_pair_settings_title">Tv koppelen</string>
     <string name="tv_pair_phone_title">Koppelen met een tv</string>
     <string name="tv_pair_phone_instructions">Houd deze telefoon en de tv op hetzelfde wifi-netwerk. Scan hier de QR-code van de tv, of zoek de tv en voer de 4-cijferige code in.</string>
@@ -410,7 +410,7 @@
     <string name="settings_touch_skin_tint">Kleur van touchcontroller</string>
     <string name="settings_touch_button_labels">Knopletters</string>
     <string name="settings_touch_gyro">Richten met gyroscoop</string>
-    <string name="tv_pair_none_found">Er is geen OpenNOW-tv gevonden op dit netwerk.</string>
+    <string name="tv_pair_none_found">Er is geen NvisNOW-tv gevonden op dit netwerk.</string>
     <string name="profile_menu_description">Accountprofiel openen</string>
     <string name="profile_username">Gebruikersnaam</string>
     <string name="profile_tier">Niveau</string>
@@ -421,7 +421,7 @@
     <string name="settings_category_developer">Ontwikkelaarsopties</string>
     <string name="settings_category_developer_summary">Stromen resetten, de runtime inspecteren en lokale status opnieuw opbouwen</string>
     <string name="dev_notice_title">Voor ontwikkeling en ondersteuning</string>
-    <string name="dev_notice_body">Deze acties resetten alleen de eigen lokale status van OpenNOW en tonen informatie die al in de diagnostische export staat. Destructieve acties vragen eerst om bevestiging. Je kunt deze pagina onderaan de lijst weer verbergen.</string>
+    <string name="dev_notice_body">Deze acties resetten alleen de eigen lokale status van NvisNOW en tonen informatie die al in de diagnostische export staat. Destructieve acties vragen eerst om bevestiging. Je kunt deze pagina onderaan de lijst weer verbergen.</string>
     <string name="dev_section_flows">Stromen en meldingen</string>
     <string name="dev_section_catalog">Catalogus en winkels</string>
     <string name="dev_section_stream">Stream</string>
@@ -476,10 +476,10 @@
     <string name="dev_check_update_desc">Voert de updatecontrole meteen uit</string>
     <string name="dev_sign_out_all">Uitloggen bij alle accounts</string>
     <string name="dev_sign_out_all_desc">%1$d opgeslagen</string>
-    <string name="dev_sign_out_all_confirm">Elk opgeslagen account wordt van dit apparaat verwijderd en OpenNOW keert terug naar het inlogscherm.</string>
+    <string name="dev_sign_out_all_confirm">Elk opgeslagen account wordt van dit apparaat verwijderd en NvisNOW keert terug naar het inlogscherm.</string>
     <string name="dev_wipe_app_data">Appgegevens wissen en opnieuw starten</string>
-    <string name="dev_wipe_app_data_desc">Zet OpenNOW terug naar een verse installatie</string>
-    <string name="dev_wipe_app_data_confirm">Accounts, instellingen, opgeslagen spellen en lokale bestanden worden verwijderd, en OpenNOW start opnieuw als een verse installatie. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="dev_wipe_app_data_desc">Zet NvisNOW terug naar een verse installatie</string>
+    <string name="dev_wipe_app_data_confirm">Accounts, instellingen, opgeslagen spellen en lokale bestanden worden verwijderd, en NvisNOW start opnieuw als een verse installatie. Dit kan niet ongedaan worden gemaakt.</string>
     <string name="dev_lock">Ontwikkelaarsopties verbergen</string>
     <string name="dev_lock_desc">Tik tien keer op het buildnummer in Over om ze terug te halen</string>
     <string name="dev_env_build">Build</string>
@@ -530,7 +530,7 @@
     <string name="stream_joysticks_lock_zone_summary">Sleep ergens in de rechterzone om snel te richten met de rechterstick van de controller.</string>
     <string name="stream_joysticks_aim_zone_label">RICHTZONE</string>
     <string name="discord_community_title">Discord-community</string>
-    <string name="discord_community_bug_report_summary">Krijg hulp en volg foutrapporten op met de OpenNOW-community.</string>
+    <string name="discord_community_bug_report_summary">Krijg hulp en volg foutrapporten op met de NvisNOW-community.</string>
     <string name="discord_community_credits_summary">Communityondersteuning en opvolging van foutrapporten</string>
     <string name="discord_community_action">Deelnemen</string>
     <string name="discord_community_link_copied">Discord-uitnodiging gekopieerd</string>
@@ -554,9 +554,9 @@
     <string name="settings_local_apps">Mijn eigen apps toevoegen</string>
     <string name="settings_local_apps_desc">Toont een plank in de Bibliotheek waar je geïnstalleerde Android-apps en -spellen kunt toevoegen, starten en verwijderen.</string>
     <string name="settings_default_launcher">Als standaardlauncher instellen</string>
-    <string name="settings_default_launcher_desc">Opent de launcherkiezer van Android zodat OpenNOW het startscherm kan worden. Je kunt dit later weer wijzigen in de Android-instellingen.</string>
+    <string name="settings_default_launcher_desc">Opent de launcherkiezer van Android zodat NvisNOW het startscherm kan worden. Je kunt dit later weer wijzigen in de Android-instellingen.</string>
     <string name="settings_default_launcher_action">Launcher kiezen</string>
-    <string name="settings_default_launcher_selected">OpenNOW is de standaard</string>
+    <string name="settings_default_launcher_selected">NvisNOW is de standaard</string>
     <string name="settings_default_launcher_manage">Beheren</string>
     <string name="library_local_apps">Mijn eigen apps</string>
     <string name="library_add_local_app">App toevoegen</string>
@@ -655,7 +655,7 @@
     <string name="setup_streaming_custom_desc">Kies hieronder de resolutie, codec, beeldsnelheid en bitrate</string>
     <string name="setup_streaming_membership">%1$s-abonnement</string>
     <string name="setup_streaming_membership_ceiling">Jouw abonnement streamt tot %1$s bij %2$d FPS. Hogere opties staan vermeld met het niveau dat ze ontgrendelt.</string>
-    <string name="setup_streaming_membership_upgrade">Je GeForce NOW-abonnement upgraden verhoogt deze limiet — OpenNOW beperkt hem niet.</string>
+    <string name="setup_streaming_membership_upgrade">Je GeForce NOW-abonnement upgraden verhoogt deze limiet — NvisNOW beperkt hem niet.</string>
     <string name="setup_play_title">Tijdens het spelen</string>
     <string name="setup_play_subtitle">Kies de bediening en statusinformatie voor tijdens de stream.</string>
     <string name="setup_play_preview">Voorbeeld</string>
@@ -697,7 +697,7 @@
     <string name="settings_run_setup_again_desc">Bekijk uiterlijk, streamkwaliteit, spelbesturing, status en foutrapportage opnieuw</string>
     <string name="membership_gate_title">Vereist %1$s</string>
     <string name="membership_gate_body">GeForce NOW vermeldt %1$s alleen als %2$s, en dit account gebruikt %3$s. De sessie wordt hoogstwaarschijnlijk geweigerd of teruggezet naar een lager profiel.</string>
-    <string name="membership_gate_hint">Het recht op toegang wordt bepaald door GeForce NOW, niet door OpenNOW, en de catalogus is soms verouderd — je kunt het dus nog steeds proberen.</string>
+    <string name="membership_gate_hint">Het recht op toegang wordt bepaald door GeForce NOW, niet door NvisNOW, en de catalogus is soms verouderd — je kunt het dus nog steeds proberen.</string>
     <string name="membership_gate_continue">Toch proberen</string>
     <string name="action_copy_error">Fout kopiëren</string>
     <string name="action_disconnect">Ontkoppelen</string>
@@ -717,7 +717,7 @@
     <string name="bug_report_collected_redaction">Het automatische logboek verwijdert accountnamen, inloggegevens, sessie-ID’s en netwerkadressen vóór het uploaden. De ruwe apparaat-ID wordt niet verzonden.</string>
     <string name="bug_report_collected_title">Wat wordt er verzameld?</string>
     <string name="bug_report_collected_verbatim">De titel en beschrijving die je typt worden precies zo verzonden als je ze schrijft, dus vermeld geen persoonlijke of gevoelige informatie.</string>
-    <string name="bug_report_collected_viewers">Beheerders van PrintedWaste en OpenNOW kunnen de rapporttekst, appversie/-build, apparaatmodel, Android-versie, aanbieder en abonnementscategorie, huidige spel, streamstatus/-instellingen, een pseudonieme installatie-identificatie ter voorkoming van misbruik, en een geschoond diagnostisch logboek inzien.</string>
+    <string name="bug_report_collected_viewers">Beheerders van PrintedWaste en NvisNOW kunnen de rapporttekst, appversie/-build, apparaatmodel, Android-versie, aanbieder en abonnementscategorie, huidige spel, streamstatus/-instellingen, een pseudonieme installatie-identificatie ter voorkoming van misbruik, en een geschoond diagnostisch logboek inzien.</string>
     <string name="bug_report_confirm_body">Dit rapport en de bijgevoegde geschoonde diagnostiek naar de PrintedWaste-API sturen?</string>
     <string name="bug_report_confirm_title">Foutrapport verzenden?</string>
     <string name="bug_report_consent">Ik geef toestemming om dit rapport te verzenden.</string>
@@ -726,9 +726,9 @@
     <string name="bug_report_description_label">Wat is er gebeurd?</string>
     <string name="bug_report_description_placeholder">Wat was je aan het doen, wat ging er mis, en kun je het reproduceren?</string>
     <string name="bug_report_english_required">Engels vereist</string>
-    <string name="bug_report_english_required_body">Stel OpenNOW of de apparaattaal in op Engels voordat je rapporteert.</string>
+    <string name="bug_report_english_required_body">Stel NvisNOW of de apparaattaal in op Engels voordat je rapporteert.</string>
     <string name="bug_report_inline_subtitle">Beschrijf het probleem zonder je spel te verlaten.</string>
-    <string name="bug_report_known_issue_override">Ik begrijp dat OpenNOW een waarschijnlijke oorzaak heeft gevonden. Toch verzenden; ik kan toekomstige rapportagetoegang verliezen.</string>
+    <string name="bug_report_known_issue_override">Ik begrijp dat NvisNOW een waarschijnlijke oorzaak heeft gevonden. Toch verzenden; ik kan toekomstige rapportagetoegang verliezen.</string>
     <string name="bug_report_matched_suggestions">OVEREENKOMENDE SUGGESTIES</string>
     <string name="bug_report_no_suggestions">Er worden geen irrelevante oplossingen voorgesteld voor deze controle.</string>
     <string name="bug_report_preflight_subtitle">Live controles van dit apparaat en deze sessie</string>
@@ -746,7 +746,7 @@
     <string name="bug_report_upload_action">Rapport uploaden</string>
     <string name="bug_report_upload_confirm_title">Foutrapport uploaden?</string>
     <string name="bug_report_uploading">Rapport uploaden…</string>
-    <string name="bug_report_use_english">Engels gebruiken voor OpenNOW</string>
+    <string name="bug_report_use_english">Engels gebruiken voor NvisNOW</string>
     <string name="catalog_checking_queues">PrintedWaste-wachtrijen en vertraging controleren</string>
     <string name="catalog_description">Beschrijving</string>
     <string name="catalog_filters">Filters</string>
@@ -756,7 +756,7 @@
     <string name="common_details">Details</string>
     <string name="diagnostics_clipboard_body">Het apparaat, accounttype, streamprofiel, de huidige status en de tijdelijke URL zijn naar het klembord gekopieerd.</string>
     <string name="diagnostics_copied_title">Diagnostiek gekopieerd</string>
-    <string name="diagnostics_create_body">OpenNOW verwijdert tokens, account-identificaties, e-mailadressen, sessie-ID’s en netwerkadressen vóór het uploaden.</string>
+    <string name="diagnostics_create_body">NvisNOW verwijdert tokens, account-identificaties, e-mailadressen, sessie-ID’s en netwerkadressen vóór het uploaden.</string>
     <string name="diagnostics_create_caveat">De willekeurige link staat niet in een lijst maar is niet versleuteld, en de dienst verwijdert uploads binnen 24 uur.</string>
     <string name="diagnostics_create_title">Tijdelijke diagnostische link maken?</string>
     <string name="diagnostics_preparing_body">Gevoelige waarden verwijderen en een tijdelijke link maken…</string>
@@ -774,7 +774,7 @@
     <string name="login_logs_exported">Logboeken geëxporteerd</string>
     <string name="login_pairing_code">KOPPELCODE</string>
     <string name="login_tagline">Native GeForce NOW-client voor Android</string>
-    <string name="login_token_body">Plak een NVIDIA-toegangstoken of de JSON van het tokenantwoord. OpenNOW verifieert het toegangstoken voordat het account wordt opgeslagen.</string>
+    <string name="login_token_body">Plak een NVIDIA-toegangstoken of de JSON van het tokenantwoord. NvisNOW verifieert het toegangstoken voordat het account wordt opgeslagen.</string>
     <string name="login_token_title">Inloggen met token</string>
     <string name="login_token_warning">Gebruik alleen inloggegevens van een account dat van jou is.</string>
     <string name="login_tools_body">Log in met een token zonder browser, of exporteer diagnostiek voordat je inlogt.</string>
@@ -803,18 +803,18 @@
     <string name="settings_developer_label">Ontwikkelaar</string>
     <string name="settings_no_storage_addon">Voor dit account is geen add-on voor permanente opslag actief.</string>
     <string name="settings_release_notes">Release-opmerkingen</string>
-    <string name="settings_reset_body">Accounts, instellingen, opgeslagen spellen, tutorialstatus en lokale appbestanden worden verwijderd. OpenNOW start opnieuw als een verse installatie.</string>
-    <string name="settings_reset_explainer">‘Tutorial resetten’ laat alleen de streamgids opnieuw verschijnen. ‘Instellingen resetten’ is destructief: het wist lokale appgegevens en start OpenNOW opnieuw.</string>
+    <string name="settings_reset_body">Accounts, instellingen, opgeslagen spellen, tutorialstatus en lokale appbestanden worden verwijderd. NvisNOW start opnieuw als een verse installatie.</string>
+    <string name="settings_reset_explainer">‘Tutorial resetten’ laat alleen de streamgids opnieuw verschijnen. ‘Instellingen resetten’ is destructief: het wist lokale appgegevens en start NvisNOW opnieuw.</string>
     <string name="settings_reset_title">Instellingen en appgegevens resetten?</string>
     <string name="settings_select_provider">Selecteer de GeForce NOW-aanbieder voor het nieuwe account.</string>
     <string name="settings_storage_usage">Opslaggebruik</string>
     <string name="settings_store_connections">Winkelverbindingen</string>
     <string name="settings_upload_logs_desc">Gevoelige waarden worden verwijderd voordat er een niet-vermelde, tijdelijke link wordt gemaakt. Scan de QR-code met je telefoon om die te delen.</string>
     <string name="settings_upload_logs_qr">Logboeken uploaden en QR tonen</string>
-    <string name="stream_diag_confirm_body">Dit stuurt de samenvatting van de profielwijziging en de waarschijnlijke oorzaak naar de beheerders van PrintedWaste en OpenNOW zodat zij het kunnen onderzoeken.</string>
+    <string name="stream_diag_confirm_body">Dit stuurt de samenvatting van de profielwijziging en de waarschijnlijke oorzaak naar de beheerders van PrintedWaste en NvisNOW zodat zij het kunnen onderzoeken.</string>
     <string name="stream_diag_confirm_title">Streamdiagnostiek verzenden?</string>
     <string name="stream_diag_send">Diagnostiek verzenden</string>
-    <string name="stream_no_local_stream">OpenNOW heeft op dit moment geen lokale stream gekoppeld.</string>
+    <string name="stream_no_local_stream">NvisNOW heeft op dit moment geen lokale stream gekoppeld.</string>
     <string name="stream_profile_changed_title">Streamprofiel gewijzigd</string>
     <string name="stream_profile_changed_why">Waarom het gebeurde</string>
     <string name="stream_profile_sending">Het rapport en de geschoonde diagnostiek verzenden…</string>
@@ -824,7 +824,7 @@
     <string name="stream_text_placeholder">Streamtekst typen of bewerken</string>
     <string name="toast_cache_already_clear">De spelcache was al leeg</string>
     <string name="toast_cache_cleared">Spelcache gewist</string>
-    <string name="toast_clearing_app_data">Appgegevens wissen en OpenNOW opnieuw starten</string>
+    <string name="toast_clearing_app_data">Appgegevens wissen en NvisNOW opnieuw starten</string>
     <string name="toast_signed_in_from_phone">Veilig ingelogd vanaf de telefoon</string>
     <string name="toast_store_disconnected">Winkel ontkoppeld</string>
     <string name="toast_tutorial_reset">De tutorial wordt bij de volgende stream getoond</string>
@@ -836,7 +836,7 @@
     </plurals>
 
     <!-- Additional Android features -->
-    <string name="action_close_opennow">OpenNOW sluiten</string>
+    <string name="action_close_opennow">NvisNOW sluiten</string>
     <string name="settings_show_controller_prompt_again">Controllermelding opnieuw tonen</string>
     <string name="settings_show_controller_prompt_again_desc">Toont de melding over aanraakbediening opnieuw bij de volgende stream. Controllerinvoer blijft ongewijzigd.</string>
     <string name="store_remove_from_continue_playing">%1$s verwijderen uit Verder spelen</string>
@@ -877,7 +877,7 @@
     <string name="settings_multi_controller">Meerdere controllers</string>
     <string name="settings_multi_controller_description">Vraagt vier afzonderlijke controllerplaatsen aan bij GeForce NOW. Start na wijziging een nieuwe sessie.</string>
     <string name="stream_touch_controller_requires_new_session">Deze sessie gebruikt directe aanraakbediening. Schakel die uit en start een nieuwe sessie om de schermcontroller te gebruiken.</string>
-    <string name="settings_native_touch_mode_desc">Directe aanraakbediening stuurt vingeraanrakingen rechtstreeks naar het gestreamde spel. Schakel dit vóór de sessie uit om de schermcontroller van OpenNOW te gebruiken.</string>
+    <string name="settings_native_touch_mode_desc">Directe aanraakbediening stuurt vingeraanrakingen rechtstreeks naar het gestreamde spel. Schakel dit vóór de sessie uit om de schermcontroller van NvisNOW te gebruiken.</string>
     <string name="settings_browser_client_mode">Webclientmodus</string>
     <string name="settings_browser_client_mode_desc">Gebruikt de browseridentiteit van GeForce NOW voor nieuwe NVIDIA-sessies. Probeert het webplatform voor spellen zoals Fortnite Save the World. Directe aanraakbediening is niet beschikbaar; gebruik de schermcontroller of toetsenbord en muis. GeForce NOW kan sommige streaminstellingen weigeren.</string>
     <string name="stream_joysticks_aim_zone_scale">Schaal van richtgebied</string>
@@ -917,12 +917,12 @@
     <string name="settings_dynamic_minimum_bitrate">Aangevraagde minimale bitsnelheid</string>
     <string name="settings_dynamic_minimum_bitrate_desc">Lagere waarden laten meer verlaging toe bij netwerkdrukte; hogere waarden geven meer detail, maar kunnen haperingen vergroten. De gekozen streambitsnelheid blijft het maximum. De server kan zelf een snelheid kiezen.</string>
     <string name="settings_hdr_ten_bit_badge">Niet beschikbaar met HDR</string>
-    <string name="settings_hdr_ten_bit_warning">GFN-servers kunnen geen 10-bits kleuren verwerken als HDR is ingeschakeld. OpenNOW dwingt 8-bits 4:2:0 af voor HDR-sessies.</string>
+    <string name="settings_hdr_ten_bit_warning">GFN-servers kunnen geen 10-bits kleuren verwerken als HDR is ingeschakeld. NvisNOW dwingt 8-bits 4:2:0 af voor HDR-sessies.</string>
     <string name="settings_advanced_controller_customization">Geavanceerde controlleraanpassing</string>
     <string name="settings_advanced_controller_customization_desc">Toont instellingen voor knoptoewijzing, zichtbaarheid, gyroscoop, grootte, dekking en indeling.</string>
     <string name="settings_battery_optimization_title">Batterijoptimalisatie</string>
     <string name="battery_queue_prompt_title">Streamen op de achtergrond toestaan?</string>
-    <string name="battery_queue_prompt_body">Batterijoptimalisatie kan %1$s onderbreken tijdens wachten of streamen. OpenNOW zonder batterijbeperkingen laten werken voordat je doorgaat?</string>
+    <string name="battery_queue_prompt_body">Batterijoptimalisatie kan %1$s onderbreken tijdens wachten of streamen. NvisNOW zonder batterijbeperkingen laten werken voordat je doorgaat?</string>
     <string name="battery_queue_prompt_continue">Nee, doorgaan</string>
     <string name="launch_recovery_title">Sessie kon niet starten</string>
     <string name="launch_recovery_lower_settings_body">GFN heeft dit streamprofiel vóór het spelen geweigerd. Je kunt één keer opnieuw proberen met 1080p, 60 FPS, H.264, 8-bits SDR en experimentele transportfuncties uitgeschakeld.</string>
@@ -1115,7 +1115,7 @@
     <string name="touch_preset_delete">Verwijderen</string>
     <string name="touch_preset_import">Importeren</string>
     <string name="touch_preset_code">YAML-profiel</string>
-    <string name="touch_preset_code_hint">Kopieer deze YAML naar een .yaml-bestand of deel als tekst. Ondersteunde waarden kun je vóór import aanpassen. Bestaande OpenNOW-JSON-profielcodes blijven werken.</string>
+    <string name="touch_preset_code_hint">Kopieer deze YAML naar een .yaml-bestand of deel als tekst. Ondersteunde waarden kun je vóór import aanpassen. Bestaande NvisNOW-JSON-profielcodes blijven werken.</string>
     <string name="touch_preset_invalid">Deze voorinstelling is ongeldig of niet veilig om te importeren.</string>
     <string name="touch_preset_applied">Toegepast op de huidige bediening.</string>
     <string name="touch_preset_saved">Profiel opgeslagen.</string>
@@ -1282,10 +1282,10 @@
     <string name="setup_gfn_action_acknowledge">Begrepen</string>
     <string name="setup_gfn_title">Over GeForce NOW</string>
     <string name="setup_gfn_subtitle">Wie de dienst achter deze app beheert</string>
-    <string name="setup_gfn_boundaries_title">OpenNOW en NVIDIA</string>
-    <string name="setup_gfn_client_point">OpenNOW is een onafhankelijke, onofficiële app. Meld je aan met je eigen GeForce NOW-account.</string>
+    <string name="setup_gfn_boundaries_title">NvisNOW en NVIDIA</string>
+    <string name="setup_gfn_client_point">NvisNOW is een onafhankelijke, onofficiële app. Meld je aan met je eigen GeForce NOW-account.</string>
     <string name="setup_gfn_servers_point">NVIDIA of je regionale GeForce NOW Alliance-partner voert je games uit op eigen servers en streamt ze van daaruit.</string>
-    <string name="setup_gfn_queues_point">OpenNOW kan geen games aan GeForce NOW toevoegen of de servercapaciteit wijzigen. Je aanbieder bepaalt welke games beschikbaar zijn. Aanmeldregels, abonnementseisen, wachtrijen en sessielimieten blijven gelden.</string>
+    <string name="setup_gfn_queues_point">NvisNOW kan geen games aan GeForce NOW toevoegen of de servercapaciteit wijzigen. Je aanbieder bepaalt welke games beschikbaar zijn. Aanmeldregels, abonnementseisen, wachtrijen en sessielimieten blijven gelden.</string>
     <string name="setup_gfn_membership_check_title">GFN-abonnement controleren</string>
     <string name="setup_gfn_checking_title">Account controleren…</string>
     <string name="setup_gfn_checking_body">Een NVIDIA- of provideraccount is niet genoeg. Activeer minimaal het gratis GFN-abonnement.</string>
@@ -1300,7 +1300,7 @@
     <string name="setup_gfn_action_membership">Abonnement kiezen</string>
     <string name="setup_gfn_action_recheck">Opnieuw controleren</string>
     <string name="launch_no_gfn_plan_title">GeForce NOW heeft de start geweigerd</string>
-    <string name="launch_no_gfn_plan_body">Het abonnement van het aangemelde account kon niet worden bevestigd. Is je gratis abonnement actief, controleer het NVIDIA-account en meld je af en weer aan in OpenNOW.</string>
+    <string name="launch_no_gfn_plan_body">Het abonnement van het aangemelde account kon niet worden bevestigd. Is je gratis abonnement actief, controleer het NVIDIA-account en meld je af en weer aan in NvisNOW.</string>
     <string name="launch_no_gfn_plan_action">Abonnementen openen</string>
     <string name="settings_static_outlines">Statische contouren</string>
     <string name="settings_static_outlines_desc">Voegt dunne contouren toe aan spelafbeeldingen, bovenbalk en horizontale navigatie. Schakel uit voor lichter glas zonder bewegende randen uit te schakelen.</string>
@@ -1318,7 +1318,7 @@
     <string name="bug_report_inbox_back_to_list">Terug naar meldingen</string>
     <string name="bug_report_inbox_expand">Melding openen</string>
     <string name="bug_report_inbox_collapse">Melding sluiten</string>
-    <string name="bug_report_inbox_version">OpenNOW %1$s (%2$s)</string>
+    <string name="bug_report_inbox_version">NvisNOW %1$s (%2$s)</string>
     <string name="bug_report_inbox_attachments">Bijlagen</string>
     <string name="bug_report_inbox_original_report">Oorspronkelijke melding</string>
     <string name="bug_report_inbox_conversation">Gesprek</string>
@@ -1435,7 +1435,7 @@
     <string name="controls_aim_zone_behaviour">Gedrag van de richtzone</string>
     <string name="controls_aim_continuous">Continu</string>
     <string name="controls_aim_swipe">Vegen</string>
-    <string name="stream_recovery_exhausted">OpenNOW kon na meerdere pogingen geen verbinding herstellen. Probeer de cloudsessie te hervatten vanaf het startscherm.</string>
+    <string name="stream_recovery_exhausted">NvisNOW kon na meerdere pogingen geen verbinding herstellen. Probeer de cloudsessie te hervatten vanaf het startscherm.</string>
     <string name="settings_stream_bitrate_help">De maximale bitrate begrenst de hoeveelheid videodata, niet de FPS. Hogere waarden kunnen bij beweging meer details behouden, maar vereisen stabiele bandbreedte. Een te hoge waarde kan haperingen veroorzaken.</string>
     <string name="settings_stream_codec_help">H.264 werkt op de meeste apparaten. H.265 en AV1 kunnen bandbreedte besparen, maar vereisen geschikte hardware. Probeer H.264 of Aanbevolen bij trage decodering. AV1 gebruikt 8-bits kleur.</string>
     <string name="settings_stream_color_help">8-bits 4:2:0 is standaard. 10-bits maakt kleurovergangen vloeiender en 4:4:4 geeft meer kleurdetail. Hogere formaten vereisen decoderondersteuning en bandbreedte en verhogen de FPS niet.</string>
@@ -1484,9 +1484,9 @@
     <string name="ad_support_id">Support-ID voor advertenties</string>
     <string name="ad_support_copy">Kopiëren</string>
     <string name="ad_support_copied">Support-ID voor advertenties gekopieerd</string>
-    <string name="support_notice_title">Een bericht van OpenNOW</string>
-    <string name="support_notice_body">Hallo,\n\nBedankt allemaal voor het gebruiken van OpenNOW. Ik weet dat veel mensen plezier hebben van de app. Ik ben blij dat ik steeds meer apparaten kan ondersteunen en gamers wereldwijd games kan laten spelen die ze eerder niet konden spelen.\n\nDeze apps ontwikkelen naast school levert soms stress op. Ik betaal zelf voor testhulpmiddelen en automatische controles die ernstige fouten vóór publicatie opsporen. De laatste tijd zit ik krap bij kas. Ik ben iedereen die heeft gedoneerd dankbaar, maar helaas zijn de donaties nog niet genoeg om de ontwikkelkosten te dekken. Ik heb drie verschillende Android-telefoons alleen al om te testen. Zo serieus neem ik dit.\n\nOp voorstel van veel gebruikers ga ik een klein aantal advertenties toevoegen. Zelf heb ik een hekel aan advertenties, dus ik wil ze zo onopvallend mogelijk maken. Ik beloof dat je ze alleen op deze plekken zult zien:\n\n- Winkel\n- Bibliotheek\n- Wachtrijkiezer\n- Wachtrijscherm\n- App aanpassen (één video, daar blijft het bij)\n\nZoals altijd kun je suggesties doorgeven via de functie om bugs te melden. Nogmaals, ik zal nooit pop-upadvertenties plaatsen en zal mijn best doen om de advertenties zo in te passen dat je ze nauwelijks merkt. Als er genoeg donaties binnenkomen, schakel ik ze helemaal uit.\n\nBedankt voor jullie begrip.</string>
-    <string name="appearance_unlock_description">Bekijk één advertentie om kleuren en achtergronden voor deze installatie van OpenNOW permanent te ontgrendelen.</string>
+    <string name="support_notice_title">Een bericht van NvisNOW</string>
+    <string name="support_notice_body">Hallo,\n\nBedankt allemaal voor het gebruiken van NvisNOW. Ik weet dat veel mensen plezier hebben van de app. Ik ben blij dat ik steeds meer apparaten kan ondersteunen en gamers wereldwijd games kan laten spelen die ze eerder niet konden spelen.\n\nDeze apps ontwikkelen naast school levert soms stress op. Ik betaal zelf voor testhulpmiddelen en automatische controles die ernstige fouten vóór publicatie opsporen. De laatste tijd zit ik krap bij kas. Ik ben iedereen die heeft gedoneerd dankbaar, maar helaas zijn de donaties nog niet genoeg om de ontwikkelkosten te dekken. Ik heb drie verschillende Android-telefoons alleen al om te testen. Zo serieus neem ik dit.\n\nOp voorstel van veel gebruikers ga ik een klein aantal advertenties toevoegen. Zelf heb ik een hekel aan advertenties, dus ik wil ze zo onopvallend mogelijk maken. Ik beloof dat je ze alleen op deze plekken zult zien:\n\n- Winkel\n- Bibliotheek\n- Wachtrijkiezer\n- Wachtrijscherm\n- App aanpassen (één video, daar blijft het bij)\n\nZoals altijd kun je suggesties doorgeven via de functie om bugs te melden. Nogmaals, ik zal nooit pop-upadvertenties plaatsen en zal mijn best doen om de advertenties zo in te passen dat je ze nauwelijks merkt. Als er genoeg donaties binnenkomen, schakel ik ze helemaal uit.\n\nBedankt voor jullie begrip.</string>
+    <string name="appearance_unlock_description">Bekijk één advertentie om kleuren en achtergronden voor deze installatie van NvisNOW permanent te ontgrendelen.</string>
     <string name="appearance_unlock_watch">Eén advertentie bekijken</string>
     <string name="appearance_unlock_loading">Advertentie laden…</string>
     <string name="appearance_unlock_unavailable">Er is nu geen advertentie beschikbaar. Probeer het later opnieuw.</string>
@@ -1502,10 +1502,10 @@
     <string name="game_remove_bookmark">Bladwijzer verwijderen</string>
     <string name="game_delete">Verwijderen</string>
     <string name="game_shortcut_add_to_home_screen">Toevoegen aan startscherm</string>
-    <string name="game_shortcut_desktop_hint">Geen pictogram? Geef OpenNOW in Instellingen toestemming onder Bureaubladsnelkoppelingen en probeer het opnieuw.</string>
-    <string name="game_shortcut_pin_failed">Kan de snelkoppeling naar de game niet toevoegen. Probeer het opnieuw vanuit OpenNOW.</string>
+    <string name="game_shortcut_desktop_hint">Geen pictogram? Geef NvisNOW in Instellingen toestemming onder Bureaubladsnelkoppelingen en probeer het opnieuw.</string>
+    <string name="game_shortcut_pin_failed">Kan de snelkoppeling naar de game niet toevoegen. Probeer het opnieuw vanuit NvisNOW.</string>
     <string name="game_shortcut_sign_in">Meld je aan bij GeForce NOW en tik opnieuw op de snelkoppeling naar de game.</string>
-    <string name="game_shortcut_finish_setup">Rond de configuratie van OpenNOW af en tik opnieuw op de snelkoppeling naar de game.</string>
+    <string name="game_shortcut_finish_setup">Rond de configuratie van NvisNOW af en tik opnieuw op de snelkoppeling naar de game.</string>
     <string name="game_shortcut_launch_busy">Rond het opstarten af of beëindig de huidige sessie voordat je een andere game start.</string>
     <string name="boosteroid_name">Boosteroid</string>
     <string name="login_service_nvidia">NVIDIA</string>
@@ -1566,7 +1566,7 @@
     <string name="setup_stream_custom_hint">Resolutie, codec, FPS en bitrate</string>
     <string name="setup_stream_codec_h264">H.264 werkt op de meeste apparaten. Probeer deze codec eerst als het beeld hapert.</string>
     <string name="setup_stream_codec_h265">H.265 kan bij dezelfde bitrate meer details behouden. Deze codec werkt het beste met hardwaredecodering.</string>
-    <string name="setup_stream_codec_av1">AV1 kan op ondersteunde apparaten bandbreedte besparen. OpenNOW gebruikt 8-bits kleur met AV1, dus HDR staat uit.</string>
+    <string name="setup_stream_codec_av1">AV1 kan op ondersteunde apparaten bandbreedte besparen. NvisNOW gebruikt 8-bits kleur met AV1, dus HDR staat uit.</string>
     <string name="setup_stream_bitrate_hint">De bitrate begrenst hoeveel data de video per seconde mag gebruiken. Laat wat bandbreedte over voor andere apparaten in je netwerk. Probeer een lagere limiet als de stream hapert.</string>
     <string name="setup_space_tv_hint">Blader door games met de D-pad. Druk in Ontdekken bij een game omlaag om de volledige catalogus te openen.</string>
     <string name="setup_space_handheld_hint">Blader door games met de D-pad. Wissel met de schouderknoppen tussen Ontdekken, Bibliotheek en Instellingen.</string>
@@ -1619,7 +1619,7 @@
     <string name="settings_category_updates_summary">Controleer op updates en bekijk de geïnstalleerde versie</string>
     <string name="settings_request_game">Game aanvragen</string>
     <string name="settings_request_game_summary">Een game voorstellen aan NVIDIA</string>
-    <string name="settings_request_game_body">OpenNOW is een onofficiële app voor GeForce NOW. NVIDIA of je regionale partner beheert de servers en bepaalt welke games beschikbaar zijn. We kunnen geen games toevoegen of hun regels omzeilen. We zijn ook niet van plan hun regels te omzeilen.</string>
+    <string name="settings_request_game_body">NvisNOW is een onofficiële app voor GeForce NOW. NVIDIA of je regionale partner beheert de servers en bepaalt welke games beschikbaar zijn. We kunnen geen games toevoegen of hun regels omzeilen. We zijn ook niet van plan hun regels te omzeilen.</string>
     <string name="settings_request_game_tip">Gebruik Feedback verzenden in de officiële GeForce NOW-app om een game aan te vragen.</string>
     <string name="settings_test_network">Netwerk testen</string>
     <string name="settings_test_network_summary">Controleer je verbinding en vergelijk de ping van servers</string>
@@ -1671,7 +1671,7 @@
     <string name="network_test_weak">Ga dichter bij de router zitten of probeer ethernet.</string>
     <string name="network_test_mobile">Probeer wifi voor een stabielere verbinding.</string>
     <string name="network_test_vpn">Test eens zonder VPN.</string>
-    <string name="network_test_distance">De ping is in alle regio’s hoog. OpenNOW kan vertraging door afstand niet verhelpen.</string>
+    <string name="network_test_distance">De ping is in alle regio’s hoog. NvisNOW kan vertraging door afstand niet verhelpen.</string>
     <string name="network_test_partial">Sommige regio’s gaven te weinig antwoorden. Test opnieuw om ze te vergelijken.</string>
     <string name="bug_report_reply_channel">Reacties op bugmeldingen</string>
     <string name="bug_report_reply_title">Nieuwe reactie op %1$s</string>
@@ -1694,7 +1694,7 @@
     <string name="published_bugs_details">Details bekijken</string>
     <string name="published_bugs_load_more">Meer bugs laden</string>
     <string name="published_bugs_share_title">Foutopsporingslogboeken delen?</string>
-    <string name="published_bugs_share_body">Je huidige foutopsporingslogboeken worden voor het OpenNOW-team aan deze bug toegevoegd. Ze bevatten gegevens over de app, je apparaat en je sessie. Opgeslagen wachtwoorden en verificatietokens worden verwijderd. Een bericht is niet nodig.</string>
+    <string name="published_bugs_share_body">Je huidige foutopsporingslogboeken worden voor het NvisNOW-team aan deze bug toegevoegd. Ze bevatten gegevens over de app, je apparaat en je sessie. Opgeslagen wachtwoorden en verificatietokens worden verwijderd. Een bericht is niet nodig.</string>
     <string name="published_bugs_share_action">Logboeken uploaden</string>
     <string name="published_bugs_uploaded">Logboeken gedeeld. Bedankt voor je hulp bij het onderzoek.</string>
     <string name="published_bugs_logs_paused">Het verzamelen van logboeken is gepauzeerd. We hebben voorlopig genoeg diagnostische gegevens.</string>

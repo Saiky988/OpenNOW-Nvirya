@@ -148,7 +148,7 @@ struct QueueActivityPresentation {
     }
 
     var detail: String {
-        if isStale { return "Open OpenNOW to check your session." }
+        if isStale { return "Open NvisNOW to check your session." }
         if state.phase == .waiting, progress == nil { return "Setting up your cloud rig" }
         return state.detail
     }
@@ -172,7 +172,7 @@ struct QueueActivityPresentation {
     }
 
     var accessibilityValue: String {
-        if isStale { return "Status out of date. Open OpenNOW to check your session." }
+        if isStale { return "Status out of date. Open NvisNOW to check your session." }
         let status = queuePosition.map { "Queue position \($0)" } ?? phaseLabel
         let description = detail.isEmpty ? status : "\(status). \(detail)"
         guard let progress, !canResume else { return description }

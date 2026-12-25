@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenNOW</string>
-    <string name="status_starting_opennow">正在启动 OpenNOW</string>
+    <string name="app_name">NvisNOW</string>
+    <string name="status_starting_opennow">正在启动 NvisNOW</string>
     <string name="login_with_provider">使用 %1$s 登录</string>
     <string name="login_tv_start">在另一台设备上使用 %1$s 登录</string>
     <string name="login_tv_title">使用此代码登录</string>
@@ -102,8 +102,8 @@
     <string name="stream_panel_direct_click">直接点击</string>
     <string name="stream_panel_touch_controller">触控控制器</string>
     <string name="stream_touch_builtin_title">检测到游戏内置触控</string>
-    <string name="stream_touch_builtin_available">此游戏支持内置触控。如果愿意，你仍可在下方开启 OpenNOW 触控控制器。</string>
-    <string name="stream_touch_builtin_overridden">此游戏支持内置触控。本次会话已启用 OpenNOW 触控控制器。</string>
+    <string name="stream_touch_builtin_available">此游戏支持内置触控。如果愿意，你仍可在下方开启 NvisNOW 触控控制器。</string>
+    <string name="stream_touch_builtin_overridden">此游戏支持内置触控。本次会话已启用 NvisNOW 触控控制器。</string>
     <string name="stream_touch_builtin_active">内置触控已启用</string>
     <string name="stream_panel_joysticks">摇杆</string>
     <string name="stream_panel_joystick_fixed">固定</string>
@@ -241,7 +241,7 @@
     <string name="settings_color">颜色</string>
     <string name="settings_av1_ten_bit_badge">仅限 H.264/H.265</string>
     <string name="settings_av1_ten_bit_hint">AV1 使用 8 位色。若要在兼容的显示器上使用 10 位色和 HDR，请选择 H.265。</string>
-    <string name="settings_av1_ten_bit_downgraded">OpenNOW 中的 AV1 使用 8 位色彩。已切换为 8 位并关闭 HDR。若要使用 10 位，请选择 H.265 或 H.264。</string>
+    <string name="settings_av1_ten_bit_downgraded">NvisNOW 中的 AV1 使用 8 位色彩。已切换为 8 位并关闭 HDR。若要使用 10 位，请选择 H.265 或 H.264。</string>
     <string name="settings_hdr">HDR（Performance &amp; Ultimate）</string>
     <string name="settings_hdr_android_handheld_hint">HDR 需要能报告亮度范围的 HDR10 显示器，以及支持所选分辨率和帧率的 H.265 Main10 硬件解码器。</string>
     <string name="settings_hdr_android_tv_compatibility_hint">HDR 需要能报告亮度范围的 HDR10 显示器和 H.265 Main10 硬件解码支持，最高支持 3840 × 2160、60 FPS。</string>
@@ -265,7 +265,7 @@
     <string name="settings_cloud_gsync_desc">当设备、显示器、会员方案和 GFN 会话均支持时，请求使用可变刷新率。</string>
     <string name="settings_microphone">麦克风</string>
     <string name="settings_microphone_desc">将 Android 默认麦克风发送到远程游戏。你可以在串流控制中将其静音。</string>
-    <string name="settings_microphone_permission_denied">未授予麦克风权限。OpenNOW 将保持麦克风串流关闭。</string>
+    <string name="settings_microphone_permission_denied">未授予麦克风权限。NvisNOW 将保持麦克风串流关闭。</string>
     <string name="settings_dynamic_color">使用系统颜色</string>
     <string name="settings_accent">强调色</string>
     <string name="settings_launch_page">启动页面</string>
@@ -282,7 +282,7 @@
     <string name="settings_catalog_background_image_custom">自定义图片</string>
     <string name="settings_catalog_background_built_in">内置背景</string>
     <string name="catalog_background_colorful_abstract">彩色抽象（默认）</string>
-    <string name="catalog_background_original">原版 OpenNOW</string>
+    <string name="catalog_background_original">原版 NvisNOW</string>
     <string name="catalog_background_absolute_cinema">Absolute Cinema</string>
     <string name="action_choose_image">选择图片</string>
     <string name="action_use_default">使用默认值</string>
@@ -306,12 +306,12 @@
     <string name="action_mute_music">音乐静音</string>
     <string name="settings_stretch_stream_to_fit">拉伸串流以填满屏幕</string>
     <string name="settings_session_counter">智能会话计时器</string>
-    <string name="settings_thanks_body">感谢所有帮助 OpenNOW 为大家变得更好的人。</string>
+    <string name="settings_thanks_body">感谢所有帮助 NvisNOW 为大家变得更好的人。</string>
     <string name="settings_thanks_darkevilpt">DarkevilPT</string>
     <string name="settings_thanks_darkevilpt_note">社区支持</string>
     <string name="settings_donate">捐赠</string>
     <string name="settings_donate_link_copied">已复制捐赠链接</string>
-    <string name="accent_opennow">OpenNOW</string>
+    <string name="accent_opennow">NvisNOW</string>
     <string name="accent_pixel">Pixel 蓝</string>
     <string name="accent_hot_pink">亮粉色</string>
     <string name="accent_lime">青柠色</string>
@@ -384,8 +384,8 @@
     <string name="stream_controller_hidden">因已连接实体控制器，屏幕控制器已隐藏。</string>
     <string name="common_dont_show_again">不再显示</string>
     <string name="tv_pair_starting">正在启动手机配对…</string>
-    <string name="tv_pair_start">与 OpenNOW 手机应用配对</string>
-    <string name="tv_pair_instructions">请先在 Android 手机上安装并打开 OpenNOW。将手机和电视连接到同一 Wi‑Fi，然后用手机摄像头扫描此二维码。链接将在五分钟后失效。</string>
+    <string name="tv_pair_start">与 NvisNOW 手机应用配对</string>
+    <string name="tv_pair_instructions">请先在 Android 手机上安装并打开 NvisNOW。将手机和电视连接到同一 Wi‑Fi，然后用手机摄像头扫描此二维码。链接将在五分钟后失效。</string>
     <string name="tv_pair_settings_title">电视配对</string>
     <string name="tv_pair_phone_title">与电视配对</string>
     <string name="tv_pair_phone_instructions">请让手机和电视连接到同一 Wi‑Fi。在此扫描电视上的二维码，或查找电视并输入其 4 位代码。</string>
@@ -410,7 +410,7 @@
     <string name="settings_touch_skin_tint">触控手柄颜色</string>
     <string name="settings_touch_button_labels">按钮字母</string>
     <string name="settings_touch_gyro">陀螺仪瞄准</string>
-    <string name="tv_pair_none_found">在此网络中未找到 OpenNOW 电视。</string>
+    <string name="tv_pair_none_found">在此网络中未找到 NvisNOW 电视。</string>
     <string name="profile_menu_description">打开账号资料</string>
     <string name="profile_username">用户名</string>
     <string name="profile_tier">等级</string>
@@ -421,7 +421,7 @@
     <string name="settings_category_developer">开发者选项</string>
     <string name="settings_category_developer_summary">重置流程、查看运行环境并重建本地状态</string>
     <string name="dev_notice_title">用于开发与支持</string>
-    <string name="dev_notice_body">这些操作只会重置 OpenNOW 自身的本地状态，并显示诊断导出中已有的信息。具有破坏性的操作会先询问。你可以在列表底部重新隐藏此页面。</string>
+    <string name="dev_notice_body">这些操作只会重置 NvisNOW 自身的本地状态，并显示诊断导出中已有的信息。具有破坏性的操作会先询问。你可以在列表底部重新隐藏此页面。</string>
     <string name="dev_section_flows">流程与提示</string>
     <string name="dev_section_catalog">目录与商店</string>
     <string name="dev_section_stream">串流</string>
@@ -476,10 +476,10 @@
     <string name="dev_check_update_desc">立即执行更新检查</string>
     <string name="dev_sign_out_all">退出所有账号</string>
     <string name="dev_sign_out_all_desc">已保存 %1$d 个</string>
-    <string name="dev_sign_out_all_confirm">所有已保存的账号都会从本设备移除，OpenNOW 将返回登录界面。</string>
+    <string name="dev_sign_out_all_confirm">所有已保存的账号都会从本设备移除，NvisNOW 将返回登录界面。</string>
     <string name="dev_wipe_app_data">清除应用数据并重启</string>
-    <string name="dev_wipe_app_data_desc">将 OpenNOW 恢复到全新安装状态</string>
-    <string name="dev_wipe_app_data_confirm">账号、设置、缓存的游戏和本地文件都会被删除，OpenNOW 会像全新安装一样重启。此操作无法撤销。</string>
+    <string name="dev_wipe_app_data_desc">将 NvisNOW 恢复到全新安装状态</string>
+    <string name="dev_wipe_app_data_confirm">账号、设置、缓存的游戏和本地文件都会被删除，NvisNOW 会像全新安装一样重启。此操作无法撤销。</string>
     <string name="dev_lock">隐藏开发者选项</string>
     <string name="dev_lock_desc">在「关于」中连点十次版本号即可重新显示</string>
     <string name="dev_env_build">构建</string>
@@ -530,7 +530,7 @@
     <string name="stream_joysticks_lock_zone_summary">在右侧区域的任意位置拖动，即可模拟手柄右摇杆快速瞄准。</string>
     <string name="stream_joysticks_aim_zone_label">瞄准区域</string>
     <string name="discord_community_title">Discord 社区</string>
-    <string name="discord_community_bug_report_summary">在 OpenNOW 社区获取帮助并跟进错误报告。</string>
+    <string name="discord_community_bug_report_summary">在 NvisNOW 社区获取帮助并跟进错误报告。</string>
     <string name="discord_community_credits_summary">社区支持与错误报告跟进</string>
     <string name="discord_community_action">加入</string>
     <string name="discord_community_link_copied">已复制 Discord 邀请链接</string>
@@ -554,9 +554,9 @@
     <string name="settings_local_apps">添加我自己的应用</string>
     <string name="settings_local_apps_desc">在库中显示一个货架，可添加、启动和移除已安装的 Android 应用和游戏。</string>
     <string name="settings_default_launcher">设为默认启动器</string>
-    <string name="settings_default_launcher_desc">打开 Android 的启动器选择界面，让 OpenNOW 可以成为主屏幕。你可以随时在 Android 设置中改回来。</string>
+    <string name="settings_default_launcher_desc">打开 Android 的启动器选择界面，让 NvisNOW 可以成为主屏幕。你可以随时在 Android 设置中改回来。</string>
     <string name="settings_default_launcher_action">选择启动器</string>
-    <string name="settings_default_launcher_selected">OpenNOW 是默认启动器</string>
+    <string name="settings_default_launcher_selected">NvisNOW 是默认启动器</string>
     <string name="settings_default_launcher_manage">管理</string>
     <string name="library_local_apps">我自己的应用</string>
     <string name="library_add_local_app">添加应用</string>
@@ -655,7 +655,7 @@
     <string name="setup_streaming_custom_desc">在下方选择分辨率、编解码器、帧率和码率</string>
     <string name="setup_streaming_membership">%1$s 会员</string>
     <string name="setup_streaming_membership_ceiling">你的套餐最高可串流 %1$s、%2$d FPS。更高的选项会标注解锁所需的等级。</string>
-    <string name="setup_streaming_membership_upgrade">升级 GeForce NOW 会员即可提高此上限——这并非 OpenNOW 的限制。</string>
+    <string name="setup_streaming_membership_upgrade">升级 GeForce NOW 会员即可提高此上限——这并非 NvisNOW 的限制。</string>
     <string name="setup_play_title">游玩时</string>
     <string name="setup_play_subtitle">选择串流期间需要的控件和状态信息。</string>
     <string name="setup_play_preview">预览</string>
@@ -697,7 +697,7 @@
     <string name="settings_run_setup_again_desc">重新检视外观、串流画质、游玩操作、状态栏和错误报告</string>
     <string name="membership_gate_title">需要 %1$s</string>
     <string name="membership_gate_body">GeForce NOW 将 %1$s 标记为仅限 %2$s，而此账号为 %3$s。会话很可能会被拒绝，或被降级到更低的配置。</string>
-    <string name="membership_gate_hint">是否有权游玩由 GeForce NOW 决定，而非 OpenNOW，而且目录有时并不及时——所以你仍然可以试试。</string>
+    <string name="membership_gate_hint">是否有权游玩由 GeForce NOW 决定，而非 NvisNOW，而且目录有时并不及时——所以你仍然可以试试。</string>
     <string name="membership_gate_continue">仍要尝试</string>
     <string name="action_copy_error">复制错误</string>
     <string name="action_disconnect">断开连接</string>
@@ -717,7 +717,7 @@
     <string name="bug_report_collected_redaction">自动日志会在上传前移除账号名称、凭据、会话 ID 和网络地址。原始设备 ID 不会被发送。</string>
     <string name="bug_report_collected_title">会收集哪些信息？</string>
     <string name="bug_report_collected_verbatim">你输入的标题和描述会原样发送，因此请不要填写个人或敏感信息。</string>
-    <string name="bug_report_collected_viewers">PrintedWaste 和 OpenNOW 的维护者可以查看报告正文、应用版本／构建号、设备型号、Android 版本、提供方与会员类别、当前游戏、串流状态与设置、用于防滥用的匿名安装标识符，以及脱敏后的诊断日志。</string>
+    <string name="bug_report_collected_viewers">PrintedWaste 和 NvisNOW 的维护者可以查看报告正文、应用版本／构建号、设备型号、Android 版本、提供方与会员类别、当前游戏、串流状态与设置、用于防滥用的匿名安装标识符，以及脱敏后的诊断日志。</string>
     <string name="bug_report_confirm_body">要把此报告和随附的脱敏诊断信息发送到 PrintedWaste API 吗？</string>
     <string name="bug_report_confirm_title">发送错误报告？</string>
     <string name="bug_report_consent">我同意发送此报告。</string>
@@ -726,9 +726,9 @@
     <string name="bug_report_description_label">发生了什么？</string>
     <string name="bug_report_description_placeholder">你当时在做什么，出了什么问题，能否复现？</string>
     <string name="bug_report_english_required">需要使用英文</string>
-    <string name="bug_report_english_required_body">提交报告前，请将 OpenNOW 或设备语言设为英文。</string>
+    <string name="bug_report_english_required_body">提交报告前，请将 NvisNOW 或设备语言设为英文。</string>
     <string name="bug_report_inline_subtitle">无需退出游戏即可描述问题。</string>
-    <string name="bug_report_known_issue_override">我了解 OpenNOW 已找到可能的原因。仍要发送；我可能会失去今后的报告权限。</string>
+    <string name="bug_report_known_issue_override">我了解 NvisNOW 已找到可能的原因。仍要发送；我可能会失去今后的报告权限。</string>
     <string name="bug_report_matched_suggestions">匹配的建议</string>
     <string name="bug_report_no_suggestions">本次检查不会提示无关的解决方案。</string>
     <string name="bug_report_preflight_subtitle">来自本设备与本次会话的实时检查</string>
@@ -746,7 +746,7 @@
     <string name="bug_report_upload_action">上传报告</string>
     <string name="bug_report_upload_confirm_title">上传错误报告？</string>
     <string name="bug_report_uploading">正在上传报告…</string>
-    <string name="bug_report_use_english">将 OpenNOW 设为英文</string>
+    <string name="bug_report_use_english">将 NvisNOW 设为英文</string>
     <string name="catalog_checking_queues">正在检查 PrintedWaste 队列与延迟</string>
     <string name="catalog_description">简介</string>
     <string name="catalog_filters">筛选</string>
@@ -756,7 +756,7 @@
     <string name="common_details">详情</string>
     <string name="diagnostics_clipboard_body">设备、账号类型、串流配置、当前状态和临时链接已复制到剪贴板。</string>
     <string name="diagnostics_copied_title">诊断信息已复制</string>
-    <string name="diagnostics_create_body">OpenNOW 会在上传前移除令牌、账号标识符、电子邮件地址、会话 ID 和网络地址。</string>
+    <string name="diagnostics_create_body">NvisNOW 会在上传前移除令牌、账号标识符、电子邮件地址、会话 ID 和网络地址。</string>
     <string name="diagnostics_create_caveat">随机生成的链接不会公开列出，但并未加密，该服务会在 24 小时内删除上传内容。</string>
     <string name="diagnostics_create_title">创建临时诊断链接？</string>
     <string name="diagnostics_preparing_body">正在移除敏感信息并创建临时链接…</string>
@@ -774,7 +774,7 @@
     <string name="login_logs_exported">日志已导出</string>
     <string name="login_pairing_code">配对码</string>
     <string name="login_tagline">Android 原生 GeForce NOW 客户端</string>
-    <string name="login_token_body">粘贴 NVIDIA 访问令牌或令牌响应 JSON。OpenNOW 会先验证访问令牌，再保存账号。</string>
+    <string name="login_token_body">粘贴 NVIDIA 访问令牌或令牌响应 JSON。NvisNOW 会先验证访问令牌，再保存账号。</string>
     <string name="login_token_title">使用令牌登录</string>
     <string name="login_token_warning">请仅使用你本人拥有的账号凭据。</string>
     <string name="login_tools_body">使用令牌免浏览器登录，或在登录前导出诊断信息。</string>
@@ -803,18 +803,18 @@
     <string name="settings_developer_label">开发者</string>
     <string name="settings_no_storage_addon">此账号未启用持久存储附加服务。</string>
     <string name="settings_release_notes">版本说明</string>
-    <string name="settings_reset_body">账号、设置、缓存的游戏、教程状态和本地应用文件都会被移除。OpenNOW 将像全新安装一样重启。</string>
-    <string name="settings_reset_explainer">「重置教程」只是让串流指南重新出现。「重置设置」具有破坏性：它会清除本地应用数据并重启 OpenNOW。</string>
+    <string name="settings_reset_body">账号、设置、缓存的游戏、教程状态和本地应用文件都会被移除。NvisNOW 将像全新安装一样重启。</string>
+    <string name="settings_reset_explainer">「重置教程」只是让串流指南重新出现。「重置设置」具有破坏性：它会清除本地应用数据并重启 NvisNOW。</string>
     <string name="settings_reset_title">重置设置和应用数据？</string>
     <string name="settings_select_provider">选择新账号要使用的 GeForce NOW 提供方。</string>
     <string name="settings_storage_usage">存储用量</string>
     <string name="settings_store_connections">游戏商店关联</string>
     <string name="settings_upload_logs_desc">在创建未公开列出的临时链接前，敏感信息会被移除。用手机扫描二维码即可分享。</string>
     <string name="settings_upload_logs_qr">上传日志并显示二维码</string>
-    <string name="stream_diag_confirm_body">这会把配置变更摘要和可能的原因发送给 PrintedWaste 和 OpenNOW 的维护者，以便他们排查。</string>
+    <string name="stream_diag_confirm_body">这会把配置变更摘要和可能的原因发送给 PrintedWaste 和 NvisNOW 的维护者，以便他们排查。</string>
     <string name="stream_diag_confirm_title">发送串流诊断信息？</string>
     <string name="stream_diag_send">发送诊断信息</string>
-    <string name="stream_no_local_stream">OpenNOW 目前没有关联的本地串流。</string>
+    <string name="stream_no_local_stream">NvisNOW 目前没有关联的本地串流。</string>
     <string name="stream_profile_changed_title">串流配置已更改</string>
     <string name="stream_profile_changed_why">为何会这样</string>
     <string name="stream_profile_sending">正在发送报告和脱敏诊断信息…</string>
@@ -824,7 +824,7 @@
     <string name="stream_text_placeholder">输入或编辑要发送到串流的文字</string>
     <string name="toast_cache_already_clear">游戏缓存本来就是空的</string>
     <string name="toast_cache_cleared">已清除游戏缓存</string>
-    <string name="toast_clearing_app_data">正在清除应用数据并重启 OpenNOW</string>
+    <string name="toast_clearing_app_data">正在清除应用数据并重启 NvisNOW</string>
     <string name="toast_signed_in_from_phone">已通过手机安全登录</string>
     <string name="toast_store_disconnected">已断开商店连接</string>
     <string name="toast_tutorial_reset">教程将在下次串流时显示</string>
@@ -835,7 +835,7 @@
     </plurals>
 
     <!-- Additional Android features -->
-    <string name="action_close_opennow">关闭 OpenNOW</string>
+    <string name="action_close_opennow">关闭 NvisNOW</string>
     <string name="settings_show_controller_prompt_again">再次显示手柄提示</string>
     <string name="settings_show_controller_prompt_again_desc">下次串流时再次显示触控提示，不影响手柄输入。</string>
     <string name="store_remove_from_continue_playing">从“继续游玩”中移除 %1$s</string>
@@ -876,7 +876,7 @@
     <string name="settings_multi_controller">多手柄</string>
     <string name="settings_multi_controller_description">向 GeForce NOW 请求四个独立手柄槽位。更改后请启动新会话。</string>
     <string name="stream_touch_controller_requires_new_session">本会话使用原生触控。要使用屏幕手柄，请关闭“原生触控”并启动新会话。</string>
-    <string name="settings_native_touch_mode_desc">原生触控将手指触摸直接发送至串流游戏。要使用 OpenNOW 屏幕手柄，请在启动会话前将其关闭。</string>
+    <string name="settings_native_touch_mode_desc">原生触控将手指触摸直接发送至串流游戏。要使用 NvisNOW 屏幕手柄，请在启动会话前将其关闭。</string>
     <string name="settings_browser_client_mode">网页客户端模式</string>
     <string name="settings_browser_client_mode_desc">在新的 NVIDIA 会话中使用 GeForce NOW 浏览器身份。为 Fortnite Save the World 等游戏尝试网页平台。原生触控不可用；请使用屏幕手柄或键盘和鼠标。GeForce NOW 可能拒绝部分串流设置。</string>
     <string name="stream_joysticks_aim_zone_scale">瞄准区域缩放</string>
@@ -916,12 +916,12 @@
     <string name="settings_dynamic_minimum_bitrate">请求的最低码率</string>
     <string name="settings_dynamic_minimum_bitrate_desc">较低值允许在网络拥堵时更大幅度降低码率；较高值侧重细节，但可能增加卡顿。所选串流码率仍为上限。服务器可能自行选择码率。</string>
     <string name="settings_hdr_ten_bit_badge">HDR 下不可用</string>
-    <string name="settings_hdr_ten_bit_warning">启用 HDR 时，GFN 服务器无法处理 10 位色彩。OpenNOW 在 HDR 会话中强制使用 8 位 4:2:0。</string>
+    <string name="settings_hdr_ten_bit_warning">启用 HDR 时，GFN 服务器无法处理 10 位色彩。NvisNOW 在 HDR 会话中强制使用 8 位 4:2:0。</string>
     <string name="settings_advanced_controller_customization">高级手柄自定义</string>
     <string name="settings_advanced_controller_customization_desc">显示按键映射、可见性、陀螺仪、大小、不透明度和布局控件。</string>
     <string name="settings_battery_optimization_title">电池优化</string>
     <string name="battery_queue_prompt_title">允许后台串流？</string>
-    <string name="battery_queue_prompt_body">电池优化可能在排队或串流期间中断 %1$s。是否先允许 OpenNOW 不受电池限制地运行，然后再继续？</string>
+    <string name="battery_queue_prompt_body">电池优化可能在排队或串流期间中断 %1$s。是否先允许 NvisNOW 不受电池限制地运行，然后再继续？</string>
     <string name="battery_queue_prompt_continue">否，继续</string>
     <string name="launch_recovery_title">无法启动会话</string>
     <string name="launch_recovery_lower_settings_body">GFN 在游戏开始前拒绝了此串流配置。可使用 1080p、60 FPS、H.264、8 位 SDR 并关闭实验性传输功能重试一次。</string>
@@ -1114,7 +1114,7 @@
     <string name="touch_preset_delete">删除</string>
     <string name="touch_preset_import">导入</string>
     <string name="touch_preset_code">YAML 预设</string>
-    <string name="touch_preset_code_hint">将此 YAML 复制到 .yaml 文件或以文本分享。导入前可修改支持的值。仍支持旧的 OpenNOW JSON 预设代码。</string>
+    <string name="touch_preset_code_hint">将此 YAML 复制到 .yaml 文件或以文本分享。导入前可修改支持的值。仍支持旧的 NvisNOW JSON 预设代码。</string>
     <string name="touch_preset_invalid">此预设无效或存在导入风险。</string>
     <string name="touch_preset_applied">已应用至当前控件。</string>
     <string name="touch_preset_saved">预设已保存。</string>
@@ -1281,10 +1281,10 @@
     <string name="setup_gfn_action_acknowledge">知道了</string>
     <string name="setup_gfn_title">关于 GeForce NOW</string>
     <string name="setup_gfn_subtitle">谁在运营此应用背后的服务</string>
-    <string name="setup_gfn_boundaries_title">OpenNOW 与 NVIDIA</string>
-    <string name="setup_gfn_client_point">OpenNOW 是一款独立的非官方应用。请使用你自己的 GeForce NOW 账号登录。</string>
+    <string name="setup_gfn_boundaries_title">NvisNOW 与 NVIDIA</string>
+    <string name="setup_gfn_client_point">NvisNOW 是一款独立的非官方应用。请使用你自己的 GeForce NOW 账号登录。</string>
     <string name="setup_gfn_servers_point">NVIDIA 或你所在地区的 GeForce NOW Alliance 合作伙伴在其服务器上运行游戏并向你串流。</string>
-    <string name="setup_gfn_queues_point">OpenNOW 无法向 GeForce NOW 添加游戏或更改服务器容量。可用游戏由你的服务商决定。登录规则、会员要求、排队机制和会话限制仍然适用。</string>
+    <string name="setup_gfn_queues_point">NvisNOW 无法向 GeForce NOW 添加游戏或更改服务器容量。可用游戏由你的服务商决定。登录规则、会员要求、排队机制和会话限制仍然适用。</string>
     <string name="setup_gfn_membership_check_title">GFN 会员检查</string>
     <string name="setup_gfn_checking_title">正在检查账户…</string>
     <string name="setup_gfn_checking_body">仅有 NVIDIA 或服务商账户不足以游玩。还须至少激活 GFN 免费会员。</string>
@@ -1299,7 +1299,7 @@
     <string name="setup_gfn_action_membership">选择会员</string>
     <string name="setup_gfn_action_recheck">重新检查</string>
     <string name="launch_no_gfn_plan_title">GeForce NOW 拒绝启动</string>
-    <string name="launch_no_gfn_plan_body">GeForce NOW 无法验证已登录账户的会员资格。若免费会员已激活，请确认使用同一 NVIDIA 账户，再退出 OpenNOW 并重新登录。</string>
+    <string name="launch_no_gfn_plan_body">GeForce NOW 无法验证已登录账户的会员资格。若免费会员已激活，请确认使用同一 NVIDIA 账户，再退出 NvisNOW 并重新登录。</string>
     <string name="launch_no_gfn_plan_action">打开会员页面</string>
     <string name="settings_static_outlines">静态轮廓</string>
     <string name="settings_static_outlines_desc">为游戏图片、顶栏和横向导航添加细轮廓。关闭后玻璃效果更轻盈，不影响动态边框。</string>
@@ -1317,7 +1317,7 @@
     <string name="bug_report_inbox_back_to_list">返回报告列表</string>
     <string name="bug_report_inbox_expand">打开报告</string>
     <string name="bug_report_inbox_collapse">关闭报告</string>
-    <string name="bug_report_inbox_version">OpenNOW %1$s (%2$s)</string>
+    <string name="bug_report_inbox_version">NvisNOW %1$s (%2$s)</string>
     <string name="bug_report_inbox_attachments">附件</string>
     <string name="bug_report_inbox_original_report">原始报告</string>
     <string name="bug_report_inbox_conversation">对话</string>
@@ -1428,7 +1428,7 @@
     <string name="controls_aim_zone_behaviour">瞄准区域操作方式</string>
     <string name="controls_aim_continuous">连续</string>
     <string name="controls_aim_swipe">滑动</string>
-    <string name="stream_recovery_exhausted">OpenNOW 多次尝试后仍无法重新连接。请尝试从首页恢复云端会话。</string>
+    <string name="stream_recovery_exhausted">NvisNOW 多次尝试后仍无法重新连接。请尝试从首页恢复云端会话。</string>
     <string name="settings_stream_bitrate_help">最大码率限制的是视频数据量，不影响帧率。提高码率有助于保留动态画面的细节，但需要稳定的带宽，过高可能导致卡顿。</string>
     <string name="settings_stream_codec_help">H.264 兼容性最好。H.265 和 AV1 可节省带宽，但需要硬件支持。解码慢时请尝试 H.264 或「推荐」。AV1 使用 8 位色。</string>
     <string name="settings_stream_color_help">标准格式为 8 位 4:2:0。10 位让渐变更平滑，4:4:4 可保留更多色彩细节。更高规格需要解码器支持和更多带宽，无法提高帧率。</string>
@@ -1477,9 +1477,9 @@
     <string name="ad_support_id">广告支持 ID</string>
     <string name="ad_support_copy">复制</string>
     <string name="ad_support_copied">已复制广告支持 ID</string>
-    <string name="support_notice_title">来自 OpenNOW 的一封信</string>
-    <string name="support_notice_body">大家好！\n\n感谢大家使用 OpenNOW。我知道这款应用帮到了很多人。很高兴能支持更多设备，让世界各地的玩家体验以前玩不到的游戏。\n\n开发这些应用让我在学业上承受了不少压力。我还得自掏腰包购买测试工具和自动化错误检测服务，避免严重问题进入正式版。最近我手头有点紧。非常感谢捐赠过的朋友，可惜目前的捐款还不足以支付开发这款应用的费用。我专门准备了 3 部不同的 Android 手机用于测试，大家可以看出我有多认真。\n\n按照许多用户的建议，我会在应用中加入极少量广告。我自己也很讨厌广告，所以会尽量减少干扰，并承诺只在以下位置展示广告：\n\n- 商店\n- 游戏库\n- 队列选择器\n- 排队界面\n- 应用自定义（只看一个视频，绝不会再加）\n\n和以往一样，有任何建议都欢迎通过错误报告功能告诉我。再次保证，绝不会有弹窗广告。我会尽力让广告自然融入界面，让大家几乎感觉不到。如果捐款足够，我就会彻底关闭广告。\n\n感谢大家的理解。</string>
-    <string name="appearance_unlock_description">观看一次广告，即可在本次安装的 OpenNOW 中永久解锁配色和背景。</string>
+    <string name="support_notice_title">来自 NvisNOW 的一封信</string>
+    <string name="support_notice_body">大家好！\n\n感谢大家使用 NvisNOW。我知道这款应用帮到了很多人。很高兴能支持更多设备，让世界各地的玩家体验以前玩不到的游戏。\n\n开发这些应用让我在学业上承受了不少压力。我还得自掏腰包购买测试工具和自动化错误检测服务，避免严重问题进入正式版。最近我手头有点紧。非常感谢捐赠过的朋友，可惜目前的捐款还不足以支付开发这款应用的费用。我专门准备了 3 部不同的 Android 手机用于测试，大家可以看出我有多认真。\n\n按照许多用户的建议，我会在应用中加入极少量广告。我自己也很讨厌广告，所以会尽量减少干扰，并承诺只在以下位置展示广告：\n\n- 商店\n- 游戏库\n- 队列选择器\n- 排队界面\n- 应用自定义（只看一个视频，绝不会再加）\n\n和以往一样，有任何建议都欢迎通过错误报告功能告诉我。再次保证，绝不会有弹窗广告。我会尽力让广告自然融入界面，让大家几乎感觉不到。如果捐款足够，我就会彻底关闭广告。\n\n感谢大家的理解。</string>
+    <string name="appearance_unlock_description">观看一次广告，即可在本次安装的 NvisNOW 中永久解锁配色和背景。</string>
     <string name="appearance_unlock_watch">观看一次广告</string>
     <string name="appearance_unlock_loading">正在加载广告…</string>
     <string name="appearance_unlock_unavailable">目前没有可用的广告，请稍后重试。</string>
@@ -1495,10 +1495,10 @@
     <string name="game_remove_bookmark">移除书签</string>
     <string name="game_delete">删除</string>
     <string name="game_shortcut_add_to_home_screen">添加到主屏幕</string>
-    <string name="game_shortcut_desktop_hint">如果未出现图标，请在设置的「桌面快捷方式」中允许 OpenNOW 创建快捷方式，然后重试。</string>
-    <string name="game_shortcut_pin_failed">无法添加游戏快捷方式。请从 OpenNOW 重试。</string>
+    <string name="game_shortcut_desktop_hint">如果未出现图标，请在设置的「桌面快捷方式」中允许 NvisNOW 创建快捷方式，然后重试。</string>
+    <string name="game_shortcut_pin_failed">无法添加游戏快捷方式。请从 NvisNOW 重试。</string>
     <string name="game_shortcut_sign_in">请登录 GeForce NOW，然后再次点按游戏快捷方式。</string>
-    <string name="game_shortcut_finish_setup">请完成 OpenNOW 设置，然后再次点按游戏快捷方式。</string>
+    <string name="game_shortcut_finish_setup">请完成 NvisNOW 设置，然后再次点按游戏快捷方式。</string>
     <string name="game_shortcut_launch_busy">请等待当前启动过程完成或结束当前会话，再启动其他游戏。</string>
     <string name="boosteroid_name">Boosteroid</string>
     <string name="login_service_nvidia">NVIDIA</string>
@@ -1559,7 +1559,7 @@
     <string name="setup_stream_custom_hint">分辨率、编解码器、帧率和码率</string>
     <string name="setup_stream_codec_h264">H.264 兼容的设备最多。视频卡顿时请先试用它。</string>
     <string name="setup_stream_codec_h265">在相同码率下，H.265 可保留更多细节。配合硬件解码效果最佳。</string>
-    <string name="setup_stream_codec_av1">AV1 可在支持的设备上节省带宽。OpenNOW 使用 AV1 时采用 8 位色，因此会关闭 HDR。</string>
+    <string name="setup_stream_codec_av1">AV1 可在支持的设备上节省带宽。NvisNOW 使用 AV1 时采用 8 位色，因此会关闭 HDR。</string>
     <string name="setup_stream_bitrate_hint">码率限制视频每秒可使用的数据量。请为网络中的其他设备预留一些带宽。如果串流卡顿，请尝试降低上限。</string>
     <string name="setup_space_tv_hint">使用方向键浏览游戏。在「发现」中选中游戏后按下方向键，即可打开完整目录。</string>
     <string name="setup_space_handheld_hint">使用方向键浏览游戏。使用肩键在「发现」「游戏库」和「设置」之间切换。</string>
@@ -1612,7 +1612,7 @@
     <string name="settings_category_updates_summary">检查更新并查看已安装的版本</string>
     <string name="settings_request_game">申请添加游戏</string>
     <string name="settings_request_game_summary">如何向 NVIDIA 推荐游戏</string>
-    <string name="settings_request_game_body">OpenNOW 是非官方 GeForce NOW 应用。服务器由 NVIDIA 或你所在地区的合作伙伴运营，可用游戏也由他们决定。我们无法添加游戏，也不能且无意绕过他们的规则。</string>
+    <string name="settings_request_game_body">NvisNOW 是非官方 GeForce NOW 应用。服务器由 NVIDIA 或你所在地区的合作伙伴运营，可用游戏也由他们决定。我们无法添加游戏，也不能且无意绕过他们的规则。</string>
     <string name="settings_request_game_tip">请在 GeForce NOW 官方应用中使用「发送反馈」申请添加游戏。</string>
     <string name="settings_test_network">测试网络</string>
     <string name="settings_test_network_summary">检查连接并比较服务器延迟</string>
@@ -1664,7 +1664,7 @@
     <string name="network_test_weak">请靠近路由器或尝试有线网络。</string>
     <string name="network_test_mobile">尝试使用 Wi-Fi 以提高连接稳定性。</string>
     <string name="network_test_vpn">请尝试关闭 VPN 后测试。</string>
-    <string name="network_test_distance">所有地区的延迟都很高。OpenNOW 无法解决距离造成的延迟。</string>
+    <string name="network_test_distance">所有地区的延迟都很高。NvisNOW 无法解决距离造成的延迟。</string>
     <string name="network_test_partial">部分地区的响应过少，请重新测试以便比较。</string>
     <string name="bug_report_reply_channel">错误报告回复</string>
     <string name="bug_report_reply_title">%1$s 有新回复</string>
@@ -1687,7 +1687,7 @@
     <string name="published_bugs_details">查看详情</string>
     <string name="published_bugs_load_more">加载更多问题</string>
     <string name="published_bugs_share_title">分享调试日志？</string>
-    <string name="published_bugs_share_body">当前调试日志将附加到此问题中，供 OpenNOW 团队查看。日志包含应用、设备和会话详情，已移除保存的密码和身份验证令牌。无需留言。</string>
+    <string name="published_bugs_share_body">当前调试日志将附加到此问题中，供 NvisNOW 团队查看。日志包含应用、设备和会话详情，已移除保存的密码和身份验证令牌。无需留言。</string>
     <string name="published_bugs_share_action">上传日志</string>
     <string name="published_bugs_uploaded">日志已分享。感谢你帮助我们调查。</string>
     <string name="published_bugs_logs_paused">已暂停收集日志。目前已有足够的诊断信息。</string>

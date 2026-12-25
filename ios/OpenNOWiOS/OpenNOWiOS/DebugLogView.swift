@@ -77,7 +77,7 @@ struct DebugLogView: View {
                             systemImage: entries.isEmpty ? "text.append" : "magnifyingglass"
                         ) {
                             Text(entries.isEmpty
-                                 ? "Calls appear here as OpenNOW talks to GeForce NOW. Try loading the catalog or starting a session."
+                                 ? "Calls appear here as NvisNOW talks to GeForce NOW. Try loading the catalog or starting a session."
                                  : "Try a different search, or turn off Failures only.")
                         }
                     }

@@ -285,7 +285,7 @@ private final class NativeStreamHEVCVideoDecoder: NSObject, RTCVideoDecoder {
         )
         if status != noErr {
             metadataRef.release()
-            NSLog("[OpenNOW] HEVC decode failed status=%d", status)
+            NSLog("[NvisNOW] HEVC decode failed status=%d", status)
             if status == kVTInvalidSessionErr {
                 discardSession(decompressionSession)
             }
@@ -338,13 +338,13 @@ private final class NativeStreamHEVCVideoDecoder: NSObject, RTCVideoDecoder {
             )
         }
         guard formatStatus == noErr, let nextFormatDescription else {
-            NSLog("[OpenNOW] HEVC format description failed status=%d", formatStatus)
+            NSLog("[NvisNOW] HEVC format description failed status=%d", formatStatus)
             return Int(formatStatus)
         }
 
         guard let sourceDepth = NativeStreamHEVCOutput.bitDepth(sps: sps),
               sourceDepth == 8 || sourceDepth == 10 else {
-            NSLog("[OpenNOW] HEVC SPS has unsupported or invalid source bit depth")
+            NSLog("[NvisNOW] HEVC SPS has unsupported or invalid source bit depth")
             return -1
         }
 
@@ -375,7 +375,7 @@ private final class NativeStreamHEVCVideoDecoder: NSObject, RTCVideoDecoder {
             decompressionSessionOut: &nextSession
         )
         guard sessionStatus == noErr, let nextSession else {
-            NSLog("[OpenNOW] HEVC decompression session failed status=%d", sessionStatus)
+            NSLog("[NvisNOW] HEVC decompression session failed status=%d", sessionStatus)
             return Int(sessionStatus)
         }
         VTSessionSetProperty(nextSession, key: kVTDecompressionPropertyKey_RealTime, value: kCFBooleanTrue)
@@ -389,7 +389,7 @@ private final class NativeStreamHEVCVideoDecoder: NSObject, RTCVideoDecoder {
             parameterSetKey = nextKey
             loggedFirstFrame = false
         }
-        NSLog("[OpenNOW] HEVC decompression session ready output=%u", NativeStreamHEVCOutput.pixelFormat(sps: sps))
+        NSLog("[NvisNOW] HEVC decompression session ready output=%u", NativeStreamHEVCOutput.pixelFormat(sps: sps))
         return 0
     }
 
@@ -452,7 +452,7 @@ private final class NativeStreamHEVCVideoDecoder: NSObject, RTCVideoDecoder {
     ) {
         guard status == noErr, let imageBuffer, let metadata else {
             if status != noErr {
-                NSLog("[OpenNOW] HEVC output callback failed status=%d", status)
+                NSLog("[NvisNOW] HEVC output callback failed status=%d", status)
             }
             return
         }
@@ -475,7 +475,7 @@ private final class NativeStreamHEVCVideoDecoder: NSObject, RTCVideoDecoder {
             return true
         }
         if shouldLogFirstFrame {
-            NSLog("[OpenNOW] HEVC decoded first frame format=%u color=%@", CVPixelBufferGetPixelFormatType(imageBuffer), NativeStreamHDRTransfer.colorMode(in: imageBuffer))
+            NSLog("[NvisNOW] HEVC decoded first frame format=%u color=%@", CVPixelBufferGetPixelFormatType(imageBuffer), NativeStreamHDRTransfer.colorMode(in: imageBuffer))
         }
     }
 

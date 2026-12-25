@@ -38,7 +38,7 @@ internal class RecordingCameraCapture(
         }
         val camera = enumerator.createCapturer(name, events) ?: error("Could not create camera capture")
         capturer = camera
-        val textureHelper = SurfaceTextureHelper.create("OpenNOW-recording-camera", sharedContext)
+        val textureHelper = SurfaceTextureHelper.create("NvisNOW-recording-camera", sharedContext)
             ?: error("Could not create camera surface")
         helper = textureHelper
         camera.initialize(textureHelper, context, object : CapturerObserver {

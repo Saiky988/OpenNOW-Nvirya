@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenNOW</string>
-    <string name="status_starting_opennow">Uruchamianie OpenNOW</string>
+    <string name="app_name">NvisNOW</string>
+    <string name="status_starting_opennow">Uruchamianie NvisNOW</string>
     <string name="login_with_provider">Zaloguj się przez %1$s</string>
     <string name="login_tv_start">Zaloguj się na innym urządzeniu przez %1$s</string>
     <string name="login_tv_title">Użyj tego kodu, aby się zalogować</string>
@@ -102,8 +102,8 @@
     <string name="stream_panel_direct_click">Kliknięcie bezpośrednie</string>
     <string name="stream_panel_touch_controller">Kontroler dotykowy</string>
     <string name="stream_touch_builtin_title">Wykryto wbudowane sterowanie dotykowe</string>
-    <string name="stream_touch_builtin_available">Ta gra obsługuje wbudowane sterowanie dotykowe. Jeśli wolisz, możesz również włączyć poniżej kontroler dotykowy OpenNOW.</string>
-    <string name="stream_touch_builtin_overridden">Ta gra obsługuje wbudowane sterowanie dotykowe. W tej sesji kontroler dotykowy OpenNOW jest włączony.</string>
+    <string name="stream_touch_builtin_available">Ta gra obsługuje wbudowane sterowanie dotykowe. Jeśli wolisz, możesz również włączyć poniżej kontroler dotykowy NvisNOW.</string>
+    <string name="stream_touch_builtin_overridden">Ta gra obsługuje wbudowane sterowanie dotykowe. W tej sesji kontroler dotykowy NvisNOW jest włączony.</string>
     <string name="stream_touch_builtin_active">Wbudowane sterowanie aktywne</string>
     <string name="stream_panel_joysticks">Drążki</string>
     <string name="stream_panel_joystick_fixed">Stałe</string>
@@ -241,7 +241,7 @@
     <string name="settings_color">Kolor</string>
     <string name="settings_av1_ten_bit_badge">Tylko H.264/H.265</string>
     <string name="settings_av1_ten_bit_hint">AV1 używa 8-bitowego koloru. Wybierz H.265, aby korzystać z 10-bitowego koloru i HDR na zgodnych ekranach.</string>
-    <string name="settings_av1_ten_bit_downgraded">AV1 używa 8-bitowego koloru w OpenNOW. Przełączono na 8 bitów i wyłączono HDR. Wybierz H.265 lub H.264, aby użyć 10 bitów.</string>
+    <string name="settings_av1_ten_bit_downgraded">AV1 używa 8-bitowego koloru w NvisNOW. Przełączono na 8 bitów i wyłączono HDR. Wybierz H.265 lub H.264, aby użyć 10 bitów.</string>
     <string name="settings_hdr">HDR (Performance &amp; Ultimate)</string>
     <string name="settings_hdr_android_handheld_hint">HDR wymaga ekranu HDR10, który zgłasza zakres luminancji, i sprzętowego dekodera H.265 Main10 obsługującego wybraną rozdzielczość i liczbę FPS.</string>
     <string name="settings_hdr_android_tv_compatibility_hint">HDR wymaga ekranu HDR10, który zgłasza zakres luminancji, i sprzętowego dekodowania H.265 Main10. Obsługiwana rozdzielczość to maksymalnie 3840 × 2160 przy 60 FPS.</string>
@@ -265,7 +265,7 @@
     <string name="settings_cloud_gsync_desc">Wysyła żądanie zmiennej częstotliwości odświeżania, gdy obsługują ją urządzenie, ekran, abonament i sesja GFN.</string>
     <string name="settings_microphone">Mikrofon</string>
     <string name="settings_microphone_desc">Przesyła domyślny mikrofon Androida do zdalnej gry. Możesz go wyciszyć w sterowaniu strumieniem.</string>
-    <string name="settings_microphone_permission_denied">Nie przyznano uprawnienia do mikrofonu. OpenNOW pozostawi strumieniowanie mikrofonu wyłączone.</string>
+    <string name="settings_microphone_permission_denied">Nie przyznano uprawnienia do mikrofonu. NvisNOW pozostawi strumieniowanie mikrofonu wyłączone.</string>
     <string name="settings_dynamic_color">Użyj kolorów systemu</string>
     <string name="settings_accent">Akcent</string>
     <string name="settings_launch_page">Strona startowa</string>
@@ -282,7 +282,7 @@
     <string name="settings_catalog_background_image_custom">Własny obraz</string>
     <string name="settings_catalog_background_built_in">Wbudowane tło</string>
     <string name="catalog_background_colorful_abstract">Kolorowa abstrakcja (domyślnie)</string>
-    <string name="catalog_background_original">Oryginalne OpenNOW</string>
+    <string name="catalog_background_original">Oryginalne NvisNOW</string>
     <string name="catalog_background_absolute_cinema">Absolute Cinema</string>
     <string name="action_choose_image">Wybierz obraz</string>
     <string name="action_use_default">Użyj domyślnego</string>
@@ -306,12 +306,12 @@
     <string name="action_mute_music">Wycisz muzykę</string>
     <string name="settings_stretch_stream_to_fit">Rozciągnij strumień, aby wypełnić ekran</string>
     <string name="settings_session_counter">Inteligentny licznik sesji</string>
-    <string name="settings_thanks_body">Dziękujemy osobom, które pomagają ulepszać OpenNOW dla wszystkich.</string>
+    <string name="settings_thanks_body">Dziękujemy osobom, które pomagają ulepszać NvisNOW dla wszystkich.</string>
     <string name="settings_thanks_darkevilpt">DarkevilPT</string>
     <string name="settings_thanks_darkevilpt_note">Wsparcie społeczności</string>
     <string name="settings_donate">Wesprzyj</string>
     <string name="settings_donate_link_copied">Skopiowano link do wsparcia</string>
-    <string name="accent_opennow">OpenNOW</string>
+    <string name="accent_opennow">NvisNOW</string>
     <string name="accent_pixel">Błękit Pixel</string>
     <string name="accent_hot_pink">Jaskrawy róż</string>
     <string name="accent_lime">Limonkowy</string>
@@ -384,8 +384,8 @@
     <string name="stream_controller_hidden">Kontroler ekranowy został ukryty, ponieważ podłączono kontroler fizyczny.</string>
     <string name="common_dont_show_again">Nie pokazuj ponownie</string>
     <string name="tv_pair_starting">Uruchamianie parowania telefonu…</string>
-    <string name="tv_pair_start">Sparuj z aplikacją OpenNOW na telefonie</string>
-    <string name="tv_pair_instructions">Najpierw zainstaluj i otwórz OpenNOW na telefonie z Androidem. Połącz telefon i telewizor z tą samą siecią Wi‑Fi, a następnie zeskanuj ten kod QR aparatem telefonu. Łącze wygaśnie po pięciu minutach.</string>
+    <string name="tv_pair_start">Sparuj z aplikacją NvisNOW na telefonie</string>
+    <string name="tv_pair_instructions">Najpierw zainstaluj i otwórz NvisNOW na telefonie z Androidem. Połącz telefon i telewizor z tą samą siecią Wi‑Fi, a następnie zeskanuj ten kod QR aparatem telefonu. Łącze wygaśnie po pięciu minutach.</string>
     <string name="tv_pair_settings_title">Parowanie z telewizorem</string>
     <string name="tv_pair_phone_title">Sparuj z telewizorem</string>
     <string name="tv_pair_phone_instructions">Telefon i telewizor muszą być w tej samej sieci Wi‑Fi. Zeskanuj tutaj kod QR telewizora albo znajdź telewizor i wpisz jego 4-cyfrowy kod.</string>
@@ -410,7 +410,7 @@
     <string name="settings_touch_skin_tint">Kolor kontrolera dotykowego</string>
     <string name="settings_touch_button_labels">Litery przycisków</string>
     <string name="settings_touch_gyro">Celowanie żyroskopem</string>
-    <string name="tv_pair_none_found">Nie znaleziono telewizora OpenNOW w tej sieci.</string>
+    <string name="tv_pair_none_found">Nie znaleziono telewizora NvisNOW w tej sieci.</string>
     <string name="profile_menu_description">Otwórz profil konta</string>
     <string name="profile_username">Nazwa użytkownika</string>
     <string name="profile_tier">Poziom</string>
@@ -421,7 +421,7 @@
     <string name="settings_category_developer">Opcje programisty</string>
     <string name="settings_category_developer_summary">Resetuj przepływy, sprawdzaj środowisko i odbuduj stan lokalny</string>
     <string name="dev_notice_title">Do celów rozwojowych i wsparcia</string>
-    <string name="dev_notice_body">Te działania resetują wyłącznie lokalny stan OpenNOW i pokazują informacje, które są już w eksporcie diagnostycznym. Destrukcyjne wymagają potwierdzenia. Możesz ponownie ukryć tę stronę na dole listy.</string>
+    <string name="dev_notice_body">Te działania resetują wyłącznie lokalny stan NvisNOW i pokazują informacje, które są już w eksporcie diagnostycznym. Destrukcyjne wymagają potwierdzenia. Możesz ponownie ukryć tę stronę na dole listy.</string>
     <string name="dev_section_flows">Przepływy i komunikaty</string>
     <string name="dev_section_catalog">Katalog i sklepy</string>
     <string name="dev_section_stream">Transmisja</string>
@@ -476,10 +476,10 @@
     <string name="dev_check_update_desc">Uruchamia sprawdzanie aktualizacji natychmiast</string>
     <string name="dev_sign_out_all">Wyloguj się ze wszystkich kont</string>
     <string name="dev_sign_out_all_desc">%1$d zapisanych</string>
-    <string name="dev_sign_out_all_confirm">Wszystkie zapisane konta zostaną usunięte z tego urządzenia, a OpenNOW wróci do ekranu logowania.</string>
+    <string name="dev_sign_out_all_confirm">Wszystkie zapisane konta zostaną usunięte z tego urządzenia, a NvisNOW wróci do ekranu logowania.</string>
     <string name="dev_wipe_app_data">Wymaż dane aplikacji i uruchom ponownie</string>
-    <string name="dev_wipe_app_data_desc">Przywraca OpenNOW do stanu świeżej instalacji</string>
-    <string name="dev_wipe_app_data_confirm">Konta, ustawienia, zapisane gry i pliki lokalne zostaną usunięte, a OpenNOW uruchomi się ponownie jak świeża instalacja. Tej operacji nie można cofnąć.</string>
+    <string name="dev_wipe_app_data_desc">Przywraca NvisNOW do stanu świeżej instalacji</string>
+    <string name="dev_wipe_app_data_confirm">Konta, ustawienia, zapisane gry i pliki lokalne zostaną usunięte, a NvisNOW uruchomi się ponownie jak świeża instalacja. Tej operacji nie można cofnąć.</string>
     <string name="dev_lock">Ukryj opcje programisty</string>
     <string name="dev_lock_desc">Dotknij dziesięć razy numeru kompilacji w sekcji Informacje, aby je przywrócić</string>
     <string name="dev_env_build">Kompilacja</string>
@@ -530,7 +530,7 @@
     <string name="stream_joysticks_lock_zone_summary">Przeciągnij w dowolnym miejscu prawej strefy, aby szybko celować prawym drążkiem kontrolera.</string>
     <string name="stream_joysticks_aim_zone_label">STREFA CELOWANIA</string>
     <string name="discord_community_title">Społeczność Discord</string>
-    <string name="discord_community_bug_report_summary">Uzyskaj pomoc i śledź zgłoszenia błędów razem ze społecznością OpenNOW.</string>
+    <string name="discord_community_bug_report_summary">Uzyskaj pomoc i śledź zgłoszenia błędów razem ze społecznością NvisNOW.</string>
     <string name="discord_community_credits_summary">Wsparcie społeczności i śledzenie zgłoszeń błędów</string>
     <string name="discord_community_action">Dołącz</string>
     <string name="discord_community_link_copied">Skopiowano zaproszenie do Discorda</string>
@@ -554,9 +554,9 @@
     <string name="settings_local_apps">Dodaj własne aplikacje</string>
     <string name="settings_local_apps_desc">Pokazuje półkę w Bibliotece, na której możesz dodawać, uruchamiać i usuwać zainstalowane aplikacje i gry Android.</string>
     <string name="settings_default_launcher">Ustaw jako domyślny launcher</string>
-    <string name="settings_default_launcher_desc">Otwiera wybór launchera w Androidzie, aby OpenNOW mógł zostać ekranem głównym. Możesz to zmienić ponownie w ustawieniach Androida.</string>
+    <string name="settings_default_launcher_desc">Otwiera wybór launchera w Androidzie, aby NvisNOW mógł zostać ekranem głównym. Możesz to zmienić ponownie w ustawieniach Androida.</string>
     <string name="settings_default_launcher_action">Wybierz launcher</string>
-    <string name="settings_default_launcher_selected">OpenNOW jest domyślny</string>
+    <string name="settings_default_launcher_selected">NvisNOW jest domyślny</string>
     <string name="settings_default_launcher_manage">Zarządzaj</string>
     <string name="library_local_apps">Moje aplikacje</string>
     <string name="library_add_local_app">Dodaj aplikację</string>
@@ -655,7 +655,7 @@
     <string name="setup_streaming_custom_desc">Wybierz poniżej rozdzielczość, kodek, liczbę klatek na sekundę i przepływność</string>
     <string name="setup_streaming_membership">Abonament %1$s</string>
     <string name="setup_streaming_membership_ceiling">Twój plan transmituje do %1$s przy %2$d FPS. Wyższe opcje są wymienione wraz z poziomem, który je odblokowuje.</string>
-    <string name="setup_streaming_membership_upgrade">Podniesienie abonamentu GeForce NOW zwiększa ten limit — OpenNOW go nie ogranicza.</string>
+    <string name="setup_streaming_membership_upgrade">Podniesienie abonamentu GeForce NOW zwiększa ten limit — NvisNOW go nie ogranicza.</string>
     <string name="setup_play_title">Podczas gry</string>
     <string name="setup_play_subtitle">Wybierz sterowanie i informacje o stanie widoczne podczas transmisji.</string>
     <string name="setup_play_preview">Podgląd</string>
@@ -697,7 +697,7 @@
     <string name="settings_run_setup_again_desc">Przejrzyj wygląd, jakość transmisji, sterowanie w grze, pasek stanu i zgłaszanie błędów</string>
     <string name="membership_gate_title">Wymaga %1$s</string>
     <string name="membership_gate_body">GeForce NOW podaje %1$s tylko jako %2$s, a to konto korzysta z %3$s. Sesja najprawdopodobniej zostanie odrzucona lub obniżona do niższego profilu.</string>
-    <string name="membership_gate_hint">O uprawnieniach decyduje GeForce NOW, a nie OpenNOW, a katalog bywa nieaktualny — więc i tak możesz spróbować.</string>
+    <string name="membership_gate_hint">O uprawnieniach decyduje GeForce NOW, a nie NvisNOW, a katalog bywa nieaktualny — więc i tak możesz spróbować.</string>
     <string name="membership_gate_continue">Spróbuj mimo to</string>
     <string name="action_copy_error">Kopiuj błąd</string>
     <string name="action_disconnect">Odłącz</string>
@@ -717,7 +717,7 @@
     <string name="bug_report_collected_redaction">Automatyczny dziennik usuwa nazwy kont, dane logowania, identyfikatory sesji i adresy sieciowe przed wysłaniem. Surowy identyfikator urządzenia nie jest wysyłany.</string>
     <string name="bug_report_collected_title">Co jest zbierane?</string>
     <string name="bug_report_collected_verbatim">Wpisany przez Ciebie tytuł i opis są wysyłane dokładnie tak, jak je napiszesz, więc nie umieszczaj w nich informacji osobistych ani wrażliwych.</string>
-    <string name="bug_report_collected_viewers">Opiekunowie PrintedWaste i OpenNOW mogą zobaczyć treść zgłoszenia, wersję aplikacji, model urządzenia, wersję Androida, dostawcę i kategorię abonamentu, bieżącą grę, stan i ustawienia transmisji, pseudonimowy identyfikator instalacji służący zapobieganiu nadużyciom oraz oczyszczony dziennik diagnostyczny.</string>
+    <string name="bug_report_collected_viewers">Opiekunowie PrintedWaste i NvisNOW mogą zobaczyć treść zgłoszenia, wersję aplikacji, model urządzenia, wersję Androida, dostawcę i kategorię abonamentu, bieżącą grę, stan i ustawienia transmisji, pseudonimowy identyfikator instalacji służący zapobieganiu nadużyciom oraz oczyszczony dziennik diagnostyczny.</string>
     <string name="bug_report_confirm_body">Wysłać to zgłoszenie i załączoną oczyszczoną diagnostykę do API PrintedWaste?</string>
     <string name="bug_report_confirm_title">Wysłać zgłoszenie błędu?</string>
     <string name="bug_report_consent">Wyrażam zgodę na wysłanie tego zgłoszenia.</string>
@@ -726,9 +726,9 @@
     <string name="bug_report_description_label">Co się stało?</string>
     <string name="bug_report_description_placeholder">Co robiłeś, co poszło nie tak i czy potrafisz to powtórzyć?</string>
     <string name="bug_report_english_required">Wymagany język angielski</string>
-    <string name="bug_report_english_required_body">Ustaw OpenNOW lub język urządzenia na angielski przed zgłoszeniem.</string>
+    <string name="bug_report_english_required_body">Ustaw NvisNOW lub język urządzenia na angielski przed zgłoszeniem.</string>
     <string name="bug_report_inline_subtitle">Opisz problem bez wychodzenia z gry.</string>
-    <string name="bug_report_known_issue_override">Rozumiem, że OpenNOW znalazł prawdopodobną przyczynę. Wyślij mimo to; mogę stracić przyszły dostęp do zgłaszania.</string>
+    <string name="bug_report_known_issue_override">Rozumiem, że NvisNOW znalazł prawdopodobną przyczynę. Wyślij mimo to; mogę stracić przyszły dostęp do zgłaszania.</string>
     <string name="bug_report_matched_suggestions">DOPASOWANE SUGESTIE</string>
     <string name="bug_report_no_suggestions">Dla tej kontroli nie są sugerowane nieistotne rozwiązania.</string>
     <string name="bug_report_preflight_subtitle">Kontrole na żywo z tego urządzenia i tej sesji</string>
@@ -746,7 +746,7 @@
     <string name="bug_report_upload_action">Prześlij zgłoszenie</string>
     <string name="bug_report_upload_confirm_title">Przesłać zgłoszenie błędu?</string>
     <string name="bug_report_uploading">Przesyłanie zgłoszenia…</string>
-    <string name="bug_report_use_english">Użyj angielskiego w OpenNOW</string>
+    <string name="bug_report_use_english">Użyj angielskiego w NvisNOW</string>
     <string name="catalog_checking_queues">Sprawdzanie kolejek i opóźnień PrintedWaste</string>
     <string name="catalog_description">Opis</string>
     <string name="catalog_filters">Filtry</string>
@@ -756,7 +756,7 @@
     <string name="common_details">Szczegóły</string>
     <string name="diagnostics_clipboard_body">Urządzenie, typ konta, profil transmisji, bieżący stan i tymczasowy adres URL zostały skopiowane do schowka.</string>
     <string name="diagnostics_copied_title">Skopiowano diagnostykę</string>
-    <string name="diagnostics_create_body">OpenNOW usunie tokeny, identyfikatory kont, adresy e-mail, identyfikatory sesji i adresy sieciowe przed wysłaniem.</string>
+    <string name="diagnostics_create_body">NvisNOW usunie tokeny, identyfikatory kont, adresy e-mail, identyfikatory sesji i adresy sieciowe przed wysłaniem.</string>
     <string name="diagnostics_create_caveat">Losowy link nie jest publiczny, ale nie jest szyfrowany, a serwis usuwa przesłane dane w ciągu 24 godzin.</string>
     <string name="diagnostics_create_title">Utworzyć tymczasowy link diagnostyczny?</string>
     <string name="diagnostics_preparing_body">Usuwanie danych wrażliwych i tworzenie tymczasowego linku…</string>
@@ -774,7 +774,7 @@
     <string name="login_logs_exported">Wyeksportowano dzienniki</string>
     <string name="login_pairing_code">KOD PAROWANIA</string>
     <string name="login_tagline">Natywny klient GeForce NOW na Androida</string>
-    <string name="login_token_body">Wklej token dostępu NVIDIA lub odpowiedź JSON z tokenem. OpenNOW weryfikuje token dostępu przed zapisaniem konta.</string>
+    <string name="login_token_body">Wklej token dostępu NVIDIA lub odpowiedź JSON z tokenem. NvisNOW weryfikuje token dostępu przed zapisaniem konta.</string>
     <string name="login_token_title">Zaloguj się tokenem</string>
     <string name="login_token_warning">Używaj wyłącznie danych logowania do konta, które należy do Ciebie.</string>
     <string name="login_tools_body">Zaloguj się tokenem bez przeglądarki lub wyeksportuj diagnostykę przed zalogowaniem.</string>
@@ -803,18 +803,18 @@
     <string name="settings_developer_label">Programista</string>
     <string name="settings_no_storage_addon">Dla tego konta nie jest aktywny żaden dodatek trwałego magazynu.</string>
     <string name="settings_release_notes">Informacje o wydaniu</string>
-    <string name="settings_reset_body">Konta, ustawienia, zapisane gry, stan samouczka i lokalne pliki aplikacji zostaną usunięte. OpenNOW uruchomi się ponownie jak świeża instalacja.</string>
-    <string name="settings_reset_explainer">„Resetuj samouczek” sprawia tylko, że przewodnik transmisji pojawi się ponownie. „Resetuj ustawienia” jest destrukcyjne: czyści lokalne dane aplikacji i ponownie uruchamia OpenNOW.</string>
+    <string name="settings_reset_body">Konta, ustawienia, zapisane gry, stan samouczka i lokalne pliki aplikacji zostaną usunięte. NvisNOW uruchomi się ponownie jak świeża instalacja.</string>
+    <string name="settings_reset_explainer">„Resetuj samouczek” sprawia tylko, że przewodnik transmisji pojawi się ponownie. „Resetuj ustawienia” jest destrukcyjne: czyści lokalne dane aplikacji i ponownie uruchamia NvisNOW.</string>
     <string name="settings_reset_title">Zresetować ustawienia i dane aplikacji?</string>
     <string name="settings_select_provider">Wybierz dostawcę GeForce NOW dla nowego konta.</string>
     <string name="settings_storage_usage">Wykorzystanie magazynu</string>
     <string name="settings_store_connections">Połączenia ze sklepami</string>
     <string name="settings_upload_logs_desc">Dane wrażliwe są usuwane przed utworzeniem niepublicznego, tymczasowego linku. Zeskanuj kod QR telefonem, aby go udostępnić.</string>
     <string name="settings_upload_logs_qr">Prześlij dzienniki i pokaż kod QR</string>
-    <string name="stream_diag_confirm_body">To wysyła podsumowanie zmiany profilu i prawdopodobną przyczynę do opiekunów PrintedWaste i OpenNOW, aby mogli to zbadać.</string>
+    <string name="stream_diag_confirm_body">To wysyła podsumowanie zmiany profilu i prawdopodobną przyczynę do opiekunów PrintedWaste i NvisNOW, aby mogli to zbadać.</string>
     <string name="stream_diag_confirm_title">Wysłać diagnostykę transmisji?</string>
     <string name="stream_diag_send">Wyślij diagnostykę</string>
-    <string name="stream_no_local_stream">OpenNOW nie ma teraz podłączonej lokalnej transmisji.</string>
+    <string name="stream_no_local_stream">NvisNOW nie ma teraz podłączonej lokalnej transmisji.</string>
     <string name="stream_profile_changed_title">Profil transmisji się zmienił</string>
     <string name="stream_profile_changed_why">Dlaczego tak się stało</string>
     <string name="stream_profile_sending">Wysyłanie zgłoszenia i oczyszczonej diagnostyki…</string>
@@ -824,7 +824,7 @@
     <string name="stream_text_placeholder">Wpisz lub edytuj tekst transmisji</string>
     <string name="toast_cache_already_clear">Pamięć podręczna gier była już pusta</string>
     <string name="toast_cache_cleared">Wyczyszczono pamięć podręczną gier</string>
-    <string name="toast_clearing_app_data">Czyszczenie danych aplikacji i ponowne uruchamianie OpenNOW</string>
+    <string name="toast_clearing_app_data">Czyszczenie danych aplikacji i ponowne uruchamianie NvisNOW</string>
     <string name="toast_signed_in_from_phone">Zalogowano bezpiecznie z telefonu</string>
     <string name="toast_store_disconnected">Odłączono sklep</string>
     <string name="toast_tutorial_reset">Samouczek pojawi się przy następnej transmisji</string>
@@ -838,7 +838,7 @@
     </plurals>
 
     <!-- Additional Android features -->
-    <string name="action_close_opennow">Zamknij OpenNOW</string>
+    <string name="action_close_opennow">Zamknij NvisNOW</string>
     <string name="settings_show_controller_prompt_again">Pokaż ponownie pytanie o kontroler</string>
     <string name="settings_show_controller_prompt_again_desc">Ponownie pokazuje pytanie o sterowanie dotykowe przy następnej transmisji. Nie wpływa na obsługę kontrolera.</string>
     <string name="store_remove_from_continue_playing">Usuń %1$s z Kontynuuj grę</string>
@@ -879,7 +879,7 @@
     <string name="settings_multi_controller">Wiele kontrolerów</string>
     <string name="settings_multi_controller_description">Żąda czterech oddzielnych miejsc dla kontrolerów w GeForce NOW. Po zmianie rozpocznij nową sesję.</string>
     <string name="stream_touch_controller_requires_new_session">Ta sesja używa natywnego dotyku. Aby użyć kontrolera ekranowego, wyłącz natywny dotyk i rozpocznij nową sesję.</string>
-    <string name="settings_native_touch_mode_desc">Natywny dotyk wysyła dotknięcia palców bezpośrednio do transmitowanej gry. Aby użyć kontrolera ekranowego OpenNOW, wyłącz go przed rozpoczęciem sesji.</string>
+    <string name="settings_native_touch_mode_desc">Natywny dotyk wysyła dotknięcia palców bezpośrednio do transmitowanej gry. Aby użyć kontrolera ekranowego NvisNOW, wyłącz go przed rozpoczęciem sesji.</string>
     <string name="settings_browser_client_mode">Tryb klienta internetowego</string>
     <string name="settings_browser_client_mode_desc">Używa tożsamości przeglądarkowej GeForce NOW w nowych sesjach NVIDIA. Próbuje platformy internetowej dla gier takich jak Fortnite Ratowanie Świata. Natywny dotyk jest niedostępny; użyj kontrolera ekranowego lub klawiatury i myszy. GeForce NOW może odrzucić niektóre ustawienia transmisji.</string>
     <string name="stream_joysticks_aim_zone_scale">Skala obszaru celowania</string>
@@ -919,12 +919,12 @@
     <string name="settings_dynamic_minimum_bitrate">Żądana minimalna przepływność</string>
     <string name="settings_dynamic_minimum_bitrate_desc">Niższe wartości pozwalają bardziej zmniejszyć przepływność przy przeciążeniu; wyższe sprzyjają szczegółom, ale mogą zwiększać zacięcia. Wybrana przepływność transmisji pozostaje maksimum. Serwer może wybrać własną wartość.</string>
     <string name="settings_hdr_ten_bit_badge">Niedostępne z HDR</string>
-    <string name="settings_hdr_ten_bit_warning">Serwery GFN nie obsługują 10-bitowych kolorów przy włączonym HDR. OpenNOW wymusza 8-bitowe 4:2:0 w sesjach HDR.</string>
+    <string name="settings_hdr_ten_bit_warning">Serwery GFN nie obsługują 10-bitowych kolorów przy włączonym HDR. NvisNOW wymusza 8-bitowe 4:2:0 w sesjach HDR.</string>
     <string name="settings_advanced_controller_customization">Zaawansowane dostosowanie kontrolera</string>
     <string name="settings_advanced_controller_customization_desc">Pokazuje ustawienia przypisania przycisków, widoczności, żyroskopu, rozmiaru, nieprzezroczystości i układu.</string>
     <string name="settings_battery_optimization_title">Optymalizacja baterii</string>
     <string name="battery_queue_prompt_title">Zezwolić na transmisję w tle?</string>
-    <string name="battery_queue_prompt_body">Optymalizacja baterii może przerwać %1$s podczas oczekiwania lub transmisji. Zezwolić OpenNOW na działanie bez ograniczeń baterii przed kontynuowaniem?</string>
+    <string name="battery_queue_prompt_body">Optymalizacja baterii może przerwać %1$s podczas oczekiwania lub transmisji. Zezwolić NvisNOW na działanie bez ograniczeń baterii przed kontynuowaniem?</string>
     <string name="battery_queue_prompt_continue">Nie, kontynuuj</string>
     <string name="launch_recovery_title">Nie udało się uruchomić sesji</string>
     <string name="launch_recovery_lower_settings_body">GFN odrzucił ten profil przed rozpoczęciem gry. Możesz spróbować ponownie raz z 1080p, 60 FPS, H.264, 8-bitowym SDR i wyłączonymi eksperymentalnymi funkcjami transportu.</string>
@@ -1117,7 +1117,7 @@
     <string name="touch_preset_delete">Usuń</string>
     <string name="touch_preset_import">Importuj</string>
     <string name="touch_preset_code">Profil YAML</string>
-    <string name="touch_preset_code_hint">Skopiuj YAML do pliku .yaml lub udostępnij tekst. Obsługiwane wartości można edytować przed importem. Stare kody JSON OpenNOW nadal działają.</string>
+    <string name="touch_preset_code_hint">Skopiuj YAML do pliku .yaml lub udostępnij tekst. Obsługiwane wartości można edytować przed importem. Stare kody JSON NvisNOW nadal działają.</string>
     <string name="touch_preset_invalid">Ten profil jest nieprawidłowy lub jego import jest niebezpieczny.</string>
     <string name="touch_preset_applied">Zastosowano do bieżącego sterowania.</string>
     <string name="touch_preset_saved">Profil zapisany.</string>
@@ -1284,10 +1284,10 @@
     <string name="setup_gfn_action_acknowledge">Rozumiem</string>
     <string name="setup_gfn_title">O GeForce NOW</string>
     <string name="setup_gfn_subtitle">Kto obsługuje usługę tej aplikacji</string>
-    <string name="setup_gfn_boundaries_title">OpenNOW i NVIDIA</string>
-    <string name="setup_gfn_client_point">OpenNOW to niezależna, nieoficjalna aplikacja. Zaloguj się na własne konto GeForce NOW.</string>
+    <string name="setup_gfn_boundaries_title">NvisNOW i NVIDIA</string>
+    <string name="setup_gfn_client_point">NvisNOW to niezależna, nieoficjalna aplikacja. Zaloguj się na własne konto GeForce NOW.</string>
     <string name="setup_gfn_servers_point">NVIDIA lub Twój regionalny partner GeForce NOW Alliance uruchamia gry na swoich serwerach i przesyła z nich obraz gry.</string>
-    <string name="setup_gfn_queues_point">OpenNOW nie może dodawać gier do GeForce NOW ani zmieniać pojemności serwerów. Twój operator decyduje o dostępności gier. Nadal obowiązują zasady logowania, wymagania abonamentowe, kolejki i limity sesji.</string>
+    <string name="setup_gfn_queues_point">NvisNOW nie może dodawać gier do GeForce NOW ani zmieniać pojemności serwerów. Twój operator decyduje o dostępności gier. Nadal obowiązują zasady logowania, wymagania abonamentowe, kolejki i limity sesji.</string>
     <string name="setup_gfn_membership_check_title">Weryfikacja abonamentu GFN</string>
     <string name="setup_gfn_checking_title">Sprawdzanie konta…</string>
     <string name="setup_gfn_checking_body">Samo konto NVIDIA lub dostawcy nie wystarczy. Aktywuj co najmniej darmowy abonament GFN.</string>
@@ -1302,7 +1302,7 @@
     <string name="setup_gfn_action_membership">Wybierz abonament</string>
     <string name="setup_gfn_action_recheck">Sprawdź ponownie</string>
     <string name="launch_no_gfn_plan_title">GeForce NOW odrzucił uruchomienie</string>
-    <string name="launch_no_gfn_plan_body">Nie udało się zweryfikować abonamentu konta. Jeśli plan darmowy jest aktywny, sprawdź konto NVIDIA, wyloguj się z OpenNOW i zaloguj ponownie.</string>
+    <string name="launch_no_gfn_plan_body">Nie udało się zweryfikować abonamentu konta. Jeśli plan darmowy jest aktywny, sprawdź konto NVIDIA, wyloguj się z NvisNOW i zaloguj ponownie.</string>
     <string name="launch_no_gfn_plan_action">Otwórz abonamenty</string>
     <string name="settings_static_outlines">Statyczne kontury</string>
     <string name="settings_static_outlines_desc">Dodaje cienkie obrysy grafikom gier, górnemu paskowi i poziomej nawigacji. Wyłącz dla lżejszego szkła bez usuwania animowanych krawędzi.</string>
@@ -1320,7 +1320,7 @@
     <string name="bug_report_inbox_back_to_list">Powrót do zgłoszeń</string>
     <string name="bug_report_inbox_expand">Otwórz zgłoszenie</string>
     <string name="bug_report_inbox_collapse">Zamknij zgłoszenie</string>
-    <string name="bug_report_inbox_version">OpenNOW %1$s (%2$s)</string>
+    <string name="bug_report_inbox_version">NvisNOW %1$s (%2$s)</string>
     <string name="bug_report_inbox_attachments">Załączniki</string>
     <string name="bug_report_inbox_original_report">Pierwotne zgłoszenie</string>
     <string name="bug_report_inbox_conversation">Rozmowa</string>
@@ -1449,7 +1449,7 @@
     <string name="controls_aim_zone_behaviour">Działanie strefy celowania</string>
     <string name="controls_aim_continuous">Ciągłe</string>
     <string name="controls_aim_swipe">Przesunięcie</string>
-    <string name="stream_recovery_exhausted">Mimo kilku prób OpenNOW nie udało się ponownie połączyć. Spróbuj wznowić sesję w chmurze z ekranu głównego.</string>
+    <string name="stream_recovery_exhausted">Mimo kilku prób NvisNOW nie udało się ponownie połączyć. Spróbuj wznowić sesję w chmurze z ekranu głównego.</string>
     <string name="settings_stream_bitrate_help">Maksymalna przepływność ogranicza ilość danych wideo, a nie liczbę klatek na sekundę. Wyższe wartości mogą zachować więcej szczegółów w ruchu, ale wymagają stabilnego łącza. Zbyt wysokie mogą powodować zacięcia.</string>
     <string name="settings_stream_codec_help">H.264 zapewnia największą zgodność. H.265 i AV1 mogą zmniejszyć zużycie pasma, ale wymagają odpowiedniego sprzętu. Jeśli dekodowanie jest wolne, wybierz H.264 lub „Zalecane”. AV1 używa 8-bitowego koloru.</string>
     <string name="settings_stream_color_help">Standard to 8 bitów i 4:2:0. 10 bitów wygładza przejścia tonalne, a 4:4:4 zwiększa szczegółowość kolorów. Wyższe formaty wymagają obsługi przez dekoder i większego pasma. Nie zwiększają liczby FPS.</string>
@@ -1498,9 +1498,9 @@
     <string name="ad_support_id">Identyfikator pomocy dotyczącej reklam</string>
     <string name="ad_support_copy">Kopiuj</string>
     <string name="ad_support_copied">Skopiowano identyfikator pomocy dotyczącej reklam</string>
-    <string name="support_notice_title">Wiadomość od OpenNOW</string>
-    <string name="support_notice_body">Cześć!\n\nChcę Wam wszystkim podziękować za korzystanie z OpenNOW. Wiem, że aplikacja przydaje się wielu osobom. Cieszę się, że mogę obsługiwać coraz więcej urządzeń i udostępniać graczom na całym świecie gry, w które wcześniej nie mogli zagrać.\n\nŁączenie pracy nad aplikacjami ze szkołą bywa stresujące. Z własnej kieszeni płacę za narzędzia do testowania i automatyczne kontrole, które wychwytują poważne błędy przed publikacją. Ostatnio brakuje mi pieniędzy. Dziękuję wszystkim za darowizny, ale niestety nie wystarczają one na pokrycie kosztów rozwoju aplikacji. Mam trzy różne telefony z Androidem przeznaczone wyłącznie do testów. To pokazuje, jak poważnie do tego podchodzę.\n\nZa radą wielu z Was wprowadzę do aplikacji niewielką liczbę reklam. Sam nie znoszę reklam, więc postaram się, żeby były jak najmniej uciążliwe. Obiecuję, że pojawią się tylko w tych miejscach:\n\n- Sklep\n- Biblioteka\n- Wybór kolejki\n- Ekran oczekiwania w kolejce\n- Personalizacja aplikacji (tylko jeden film i na tym koniec)\n\nJak zawsze możecie przesyłać mi sugestie za pomocą funkcji zgłaszania błędów. Powtórzę, że nigdy nie będzie wyskakujących reklam. Zrobię wszystko, żeby reklamy były ledwo zauważalne. Jeśli zbiorę wystarczająco dużo darowizn, całkowicie je wyłączę.\n\nDziękuję za zrozumienie.</string>
-    <string name="appearance_unlock_description">Obejrzyj jedną reklamę, aby na stałe odblokować kolory i tła w tej instalacji OpenNOW.</string>
+    <string name="support_notice_title">Wiadomość od NvisNOW</string>
+    <string name="support_notice_body">Cześć!\n\nChcę Wam wszystkim podziękować za korzystanie z NvisNOW. Wiem, że aplikacja przydaje się wielu osobom. Cieszę się, że mogę obsługiwać coraz więcej urządzeń i udostępniać graczom na całym świecie gry, w które wcześniej nie mogli zagrać.\n\nŁączenie pracy nad aplikacjami ze szkołą bywa stresujące. Z własnej kieszeni płacę za narzędzia do testowania i automatyczne kontrole, które wychwytują poważne błędy przed publikacją. Ostatnio brakuje mi pieniędzy. Dziękuję wszystkim za darowizny, ale niestety nie wystarczają one na pokrycie kosztów rozwoju aplikacji. Mam trzy różne telefony z Androidem przeznaczone wyłącznie do testów. To pokazuje, jak poważnie do tego podchodzę.\n\nZa radą wielu z Was wprowadzę do aplikacji niewielką liczbę reklam. Sam nie znoszę reklam, więc postaram się, żeby były jak najmniej uciążliwe. Obiecuję, że pojawią się tylko w tych miejscach:\n\n- Sklep\n- Biblioteka\n- Wybór kolejki\n- Ekran oczekiwania w kolejce\n- Personalizacja aplikacji (tylko jeden film i na tym koniec)\n\nJak zawsze możecie przesyłać mi sugestie za pomocą funkcji zgłaszania błędów. Powtórzę, że nigdy nie będzie wyskakujących reklam. Zrobię wszystko, żeby reklamy były ledwo zauważalne. Jeśli zbiorę wystarczająco dużo darowizn, całkowicie je wyłączę.\n\nDziękuję za zrozumienie.</string>
+    <string name="appearance_unlock_description">Obejrzyj jedną reklamę, aby na stałe odblokować kolory i tła w tej instalacji NvisNOW.</string>
     <string name="appearance_unlock_watch">Obejrzyj jedną reklamę</string>
     <string name="appearance_unlock_loading">Wczytywanie reklamy…</string>
     <string name="appearance_unlock_unavailable">Reklama jest teraz niedostępna. Spróbuj później.</string>
@@ -1516,10 +1516,10 @@
     <string name="game_remove_bookmark">Usuń zakładkę</string>
     <string name="game_delete">Usuń</string>
     <string name="game_shortcut_add_to_home_screen">Dodaj do ekranu głównego</string>
-    <string name="game_shortcut_desktop_hint">Jeśli ikona się nie pojawi, zezwól aplikacji OpenNOW na tworzenie skrótów w ustawieniach skrótów na pulpicie i spróbuj ponownie.</string>
-    <string name="game_shortcut_pin_failed">Nie udało się dodać skrótu do gry. Spróbuj ponownie w OpenNOW.</string>
+    <string name="game_shortcut_desktop_hint">Jeśli ikona się nie pojawi, zezwól aplikacji NvisNOW na tworzenie skrótów w ustawieniach skrótów na pulpicie i spróbuj ponownie.</string>
+    <string name="game_shortcut_pin_failed">Nie udało się dodać skrótu do gry. Spróbuj ponownie w NvisNOW.</string>
     <string name="game_shortcut_sign_in">Zaloguj się do GeForce NOW i ponownie stuknij skrót do gry.</string>
-    <string name="game_shortcut_finish_setup">Dokończ konfigurację OpenNOW i ponownie stuknij skrót do gry.</string>
+    <string name="game_shortcut_finish_setup">Dokończ konfigurację NvisNOW i ponownie stuknij skrót do gry.</string>
     <string name="game_shortcut_launch_busy">Przed uruchomieniem innej gry zakończ bieżące uruchamianie lub sesję.</string>
     <string name="boosteroid_name">Boosteroid</string>
     <string name="login_service_nvidia">NVIDIA</string>
@@ -1580,7 +1580,7 @@
     <string name="setup_stream_custom_hint">Rozdzielczość, kodek, FPS i przepływność</string>
     <string name="setup_stream_codec_h264">H.264 działa na największej liczbie urządzeń. Wypróbuj go najpierw, jeśli obraz się zacina.</string>
     <string name="setup_stream_codec_h265">H.265 może zachować więcej szczegółów przy tej samej przepływności. Najlepiej działa z dekodowaniem sprzętowym.</string>
-    <string name="setup_stream_codec_av1">AV1 może oszczędzać pasmo na zgodnych urządzeniach. OpenNOW używa z AV1 8-bitowego koloru, więc HDR jest wyłączony.</string>
+    <string name="setup_stream_codec_av1">AV1 może oszczędzać pasmo na zgodnych urządzeniach. NvisNOW używa z AV1 8-bitowego koloru, więc HDR jest wyłączony.</string>
     <string name="setup_stream_bitrate_hint">Przepływność ogranicza ilość danych wideo na sekundę. Zostaw część pasma dla innych urządzeń w sieci. Jeśli obraz się zacina, wypróbuj niższy limit.</string>
     <string name="setup_space_tv_hint">Przeglądaj gry krzyżakiem. W sekcji Odkrywaj wybierz grę i naciśnij w dół, aby otworzyć cały katalog.</string>
     <string name="setup_space_handheld_hint">Przeglądaj gry krzyżakiem. Przyciskami naramiennymi przełączaj się między sekcjami Odkrywaj, Biblioteka i Ustawienia.</string>
@@ -1633,7 +1633,7 @@
     <string name="settings_category_updates_summary">Sprawdź aktualizacje i zobacz zainstalowaną wersję</string>
     <string name="settings_request_game">Zaproponuj grę</string>
     <string name="settings_request_game_summary">Jak zaproponować grę firmie NVIDIA</string>
-    <string name="settings_request_game_body">OpenNOW to nieoficjalna aplikacja GeForce NOW. NVIDIA lub Twój regionalny partner obsługuje serwery i decyduje o dostępności gier. Nie możemy dodawać gier ani omijać zasad operatora. Nie zamierzamy też ich omijać.</string>
+    <string name="settings_request_game_body">NvisNOW to nieoficjalna aplikacja GeForce NOW. NVIDIA lub Twój regionalny partner obsługuje serwery i decyduje o dostępności gier. Nie możemy dodawać gier ani omijać zasad operatora. Nie zamierzamy też ich omijać.</string>
     <string name="settings_request_game_tip">Aby zaproponować grę, użyj funkcji Wyślij opinię w oficjalnej aplikacji GeForce NOW.</string>
     <string name="settings_test_network">Przetestuj sieć</string>
     <string name="settings_test_network_summary">Sprawdź połączenie i porównaj ping serwerów</string>
@@ -1685,7 +1685,7 @@
     <string name="network_test_weak">Zbliż się do routera lub wypróbuj Ethernet.</string>
     <string name="network_test_mobile">Wypróbuj Wi-Fi, aby uzyskać stabilniejsze połączenie.</string>
     <string name="network_test_vpn">Spróbuj przeprowadzić test bez VPN.</string>
-    <string name="network_test_distance">Ping jest wysoki we wszystkich regionach. OpenNOW nie może usunąć opóźnień wynikających z odległości.</string>
+    <string name="network_test_distance">Ping jest wysoki we wszystkich regionach. NvisNOW nie może usunąć opóźnień wynikających z odległości.</string>
     <string name="network_test_partial">Z niektórych regionów nadeszło za mało odpowiedzi. Powtórz test, aby je porównać.</string>
     <string name="bug_report_reply_channel">Odpowiedzi na zgłoszenia błędów</string>
     <string name="bug_report_reply_title">Nowa odpowiedź na %1$s</string>
@@ -1708,7 +1708,7 @@
     <string name="published_bugs_details">Zobacz szczegóły</string>
     <string name="published_bugs_load_more">Wczytaj więcej błędów</string>
     <string name="published_bugs_share_title">Udostępnić dzienniki debugowania?</string>
-    <string name="published_bugs_share_body">Bieżące dzienniki debugowania zostaną dołączone do tego błędu dla zespołu OpenNOW. Zawierają dane aplikacji, urządzenia i sesji. Zapisane hasła i tokeny uwierzytelniania zostaną usunięte. Nie musisz dodawać wiadomości.</string>
+    <string name="published_bugs_share_body">Bieżące dzienniki debugowania zostaną dołączone do tego błędu dla zespołu NvisNOW. Zawierają dane aplikacji, urządzenia i sesji. Zapisane hasła i tokeny uwierzytelniania zostaną usunięte. Nie musisz dodawać wiadomości.</string>
     <string name="published_bugs_share_action">Prześlij dzienniki</string>
     <string name="published_bugs_uploaded">Dzienniki udostępnione. Dziękujemy za pomoc w analizie.</string>
     <string name="published_bugs_logs_paused">Wstrzymano zbieranie dzienników. Na razie mamy wystarczająco dużo danych diagnostycznych.</string>

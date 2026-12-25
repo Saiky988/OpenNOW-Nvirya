@@ -17,7 +17,7 @@ struct LoginView: View {
                         BrandLogoView(size: 56)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("OpenNOW").font(.title2.bold())
+                            Text("NvisNOW").font(.title2.bold())
                             Text("GeForce NOW")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)

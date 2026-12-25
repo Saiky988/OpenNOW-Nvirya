@@ -311,7 +311,7 @@ internal class LocalTvConnector(
                 if (response.first != STATUS_OK) error(response.second.ifBlank { "TV rejected pairing" })
                 phoneTarget = PhoneTarget(host, port, phoneKeys, shared)
                 _state.value = LocalTvConnectorState(
-                    connectedTvName = response.second.ifBlank { "OpenNOW TV" },
+                    connectedTvName = response.second.ifBlank { "NvisNOW TV" },
                     requestTrustedAccess = requestTrustedAccess,
                 )
             }.onFailure { error ->
@@ -475,7 +475,7 @@ internal class LocalTvConnector(
     private fun parseDiscoveryResponse(bytes: ByteArray): DiscoveredLocalTv? {
         val lines = bytes.toString(Charsets.UTF_8).lines()
         if (lines.getOrNull(0) != DISCOVERY_RESPONSE) return null
-        val name = lines.getOrNull(1)?.trim()?.take(80)?.ifBlank { "OpenNOW TV" } ?: return null
+        val name = lines.getOrNull(1)?.trim()?.take(80)?.ifBlank { "NvisNOW TV" } ?: return null
         val pairUri = lines.getOrNull(2)?.trim()?.takeIf { raw ->
             val uri = runCatching { Uri.parse(raw) }.getOrNull() ?: return@takeIf false
             isPairUri(uri) && uri.getQueryParameter("c") == null &&
@@ -702,7 +702,7 @@ internal class LocalTvConnector(
             doPhase(peer, true)
             generateSecret()
         }
-        val salt = "OpenNOW-local-tv-v1".toByteArray()
+        val salt = "NvisNOW-local-tv-v1".toByteArray()
         val prk = Mac.getInstance("HmacSHA256").run {
             init(SecretKeySpec(salt, "HmacSHA256"))
             doFinal(sharedSecret)
@@ -743,7 +743,7 @@ internal class LocalTvConnector(
             .distinct()
             .joinToString(" ")
             .take(80)
-            .ifBlank { "OpenNOW Android" }
+            .ifBlank { "NvisNOW Android" }
 
     private fun base64Url(bytes: ByteArray): String =
         Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)

@@ -37,7 +37,7 @@ public final class NvstDtlsIdentity: @unchecked Sendable {
     private let certificate: OpaquePointer
 
     /// Builds a fresh identity. Each session announces a new certificate, as the vendor client does.
-    public init(commonName: String = "OpenNOW") throws {
+    public init(commonName: String = "NvisNOW") throws {
         guard let key = Self.makePrivateKey() else { throw IdentityError.keyGenerationFailed }
         guard let certificate = Self.makeCertificate(privateKey: key, commonName: commonName) else {
             EVP_PKEY_free(key)

@@ -25,6 +25,7 @@ internal const val ANDROID_APP_LANGUAGE_PORTUGUESE = "pt"
 internal const val ANDROID_APP_LANGUAGE_ROMANIAN = "ro"
 internal const val ANDROID_APP_LANGUAGE_RUSSIAN = "ru"
 internal const val ANDROID_APP_LANGUAGE_TURKISH = "tr"
+internal const val ANDROID_APP_LANGUAGE_VIETNAMESE = "vi"
 internal const val ANDROID_APP_LANGUAGE_SIMPLIFIED_CHINESE = "zh-Hans"
 
 internal val ANDROID_APP_LANGUAGE_TAGS = setOf(
@@ -42,6 +43,7 @@ internal val ANDROID_APP_LANGUAGE_TAGS = setOf(
     ANDROID_APP_LANGUAGE_ROMANIAN,
     ANDROID_APP_LANGUAGE_RUSSIAN,
     ANDROID_APP_LANGUAGE_TURKISH,
+    ANDROID_APP_LANGUAGE_VIETNAMESE,
     ANDROID_APP_LANGUAGE_SIMPLIFIED_CHINESE,
 )
 
@@ -118,7 +120,7 @@ internal fun androidAppLanguageSelectionIsSupported(languageTag: String): Boolea
 internal fun setAndroidAppLanguage(context: Context, languageTag: String) {
     val normalized = languageTag.trim().replace('_', '-')
     require(androidAppLanguageSelectionIsSupported(normalized)) {
-        "Unsupported OpenNOW Android app language: $normalized"
+        "Unsupported NvisNOW Android app language: $normalized"
     }
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         context.getSystemService(LocaleManager::class.java)?.applicationLocales =

@@ -97,7 +97,7 @@ internal suspend fun identifyAndroidBugReportLanguage(
             throw IllegalArgumentException(message)
         }
         val strongest = candidates.maxByOrNull(AndroidBugReportLanguageCandidate::confidence)
-            ?: throw IllegalArgumentException("OpenNOW could not verify that this report is written in English")
+            ?: throw IllegalArgumentException("NvisNOW could not verify that this report is written in English")
         AndroidBugReportLanguageCheck(
             languageTag = strongest.languageTag,
             confidence = strongest.confidence,

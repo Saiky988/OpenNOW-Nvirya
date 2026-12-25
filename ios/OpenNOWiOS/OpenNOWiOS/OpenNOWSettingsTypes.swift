@@ -825,6 +825,7 @@ enum AppLanguage {
         ("ro", "Română"),
         ("ru", "Русский"),
         ("tr", "Türkçe"),
+        ("vi", "Tiếng Việt"),
         ("zh-Hans", "简体中文")
     ]
 

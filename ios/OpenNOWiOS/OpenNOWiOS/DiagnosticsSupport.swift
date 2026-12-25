@@ -467,7 +467,7 @@ enum DiagnosticsPasteClient {
         request.httpMethod = "PUT"
         request.timeoutInterval = 45
         request.setValue("text/plain; charset=UTF-8", forHTTPHeaderField: "Content-Type")
-        request.setValue("OpenNOW-iOS-Diagnostics/1.0", forHTTPHeaderField: "User-Agent")
+        request.setValue("NvisNOW-iOS-Diagnostics/1.0", forHTTPHeaderField: "User-Agent")
         request.setValue("604800", forHTTPHeaderField: "Linx-Expiry")
         request.setValue("yes", forHTTPHeaderField: "Linx-Randomize")
         request.httpBody = DiagnosticsSanitizer.sanitize(diagnostics).data(using: .utf8)

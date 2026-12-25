@@ -1,6 +1,6 @@
 package com.opencloudgaming.opennow
 
-private const val DEMO_PLAYER_NAME = "OpenNOW Demo"
+private const val DEMO_PLAYER_NAME = "NvisNOW Demo"
 private const val DEMO_PLAYER_EMAIL = "player@example.com"
 
 /** Display fixtures only. These never enter the ViewModel, auth store, or provider requests. */

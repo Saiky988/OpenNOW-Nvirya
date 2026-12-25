@@ -224,7 +224,7 @@ final class NativeStreamAV1HardwareDecoder {
                 guard status == noErr else { return status }
             }
         } catch {
-            NSLog("[OpenNOW] AV1 configuration rejected: %@", String(describing: error))
+            NSLog("[NvisNOW] AV1 configuration rejected: %@", String(describing: error))
             return kVTVideoDecoderBadDataErr
         }
         guard let session, let format, !payload.isEmpty else { return kVTVideoDecoderBadDataErr }
@@ -313,7 +313,7 @@ final class NativeStreamAV1HardwareDecoder {
         VTSessionSetProperty(nextSession, key: kVTDecompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         if let session { VTDecompressionSessionInvalidate(session) }
         session = nextSession; format = nextFormat; configuration = config
-        NSLog("[OpenNOW] VideoToolbox AV1 ready %dx%d depth=%d primaries=%d transfer=%d matrix=%d pixelFormat=%u",
+        NSLog("[NvisNOW] VideoToolbox AV1 ready %dx%d depth=%d primaries=%d transfer=%d matrix=%d pixelFormat=%u",
               config.width, config.height, config.bitDepth, config.primaries, config.transfer, config.matrix, pixelFormat)
         return noErr
     }
@@ -345,7 +345,7 @@ final class NativeStreamAV1VideoDecoder: NSObject, RTCVideoDecoder {
         return Int(hardware.decode(image.buffer, timestamp: timestamp, asynchronous: true) { [weak self] status, buffer in
             guard let self else { return }
             guard status == noErr, let buffer else {
-                if status != noErr { NSLog("[OpenNOW] AV1 hardware output failed status=%d", status) }
+                if status != noErr { NSLog("[NvisNOW] AV1 hardware output failed status=%d", status) }
                 return
             }
             self.lock.lock(); let callback = self.callback; self.lock.unlock()

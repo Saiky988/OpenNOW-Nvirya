@@ -1777,7 +1777,7 @@ private fun streamPanelPageTransition(
 @Composable
 private fun BugReportSubmissionRequirements(modifier: Modifier = Modifier) {
     Text(
-        "Bug reports require English as the OpenNOW or device language. Descriptions must contain at least $ANDROID_BUG_REPORT_MIN_MEANINGFUL_CHARS meaningful letters or numbers and explain what happened. Non-English, repeated, or random text cannot be sent.",
+        "Bug reports require English as the NvisNOW or device language. Descriptions must contain at least $ANDROID_BUG_REPORT_MIN_MEANINGFUL_CHARS meaningful letters or numbers and explain what happened. Non-English, repeated, or random text cannot be sent.",
         modifier = modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.error,
         fontWeight = FontWeight.Bold,
@@ -1926,7 +1926,7 @@ internal fun BugReportVersionGateCard(
             )
             Text(
                 androidBugReportBlockMessage(update, versionCheck)
-                    ?: "OpenNOW must verify the installed Play Store build before sending a report.",
+                    ?: "NvisNOW must verify the installed Play Store build before sending a report.",
                 color = TextMuted,
                 style = MaterialTheme.typography.bodySmall,
             )

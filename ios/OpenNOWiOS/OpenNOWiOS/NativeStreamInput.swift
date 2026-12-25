@@ -33,7 +33,7 @@ enum NativeStreamControllerRumbleGain {
 final class NativeStreamRumbleDiagnostics {
     static let shared = NativeStreamRumbleDiagnostics()
     private let lock = NSLock()
-    private let writer = DispatchQueue(label: "OpenNOW.rumbleStatus")
+    private let writer = DispatchQueue(label: "NvisNOW.rumbleStatus")
     private var fields: [String: String] = [:]
     private var counts: [String: Int] = [:]
     private var lastWrite = Date.distantPast
@@ -1111,7 +1111,7 @@ final class NativeStreamInputBridge {
         encoder.setProtocolVersion(normalizedVersion)
         encoder.resetGamepadSequences()
         primeReliableChannel()
-        NSLog("[OpenNOW] input handshake protocol=%d bytes=%d", normalizedVersion, bytes.count)
+        NSLog("[NvisNOW] input handshake protocol=%d bytes=%d", normalizedVersion, bytes.count)
         return normalizedVersion
     }
 

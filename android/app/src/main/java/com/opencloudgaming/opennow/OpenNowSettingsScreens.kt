@@ -836,6 +836,7 @@ private fun SettingsContent(
                     ChoiceMenuOption(ANDROID_APP_LANGUAGE_ROMANIAN, stringResource(R.string.app_language_romanian)),
                     ChoiceMenuOption(ANDROID_APP_LANGUAGE_RUSSIAN, stringResource(R.string.app_language_russian)),
                     ChoiceMenuOption(ANDROID_APP_LANGUAGE_TURKISH, stringResource(R.string.app_language_turkish)),
+                    ChoiceMenuOption(ANDROID_APP_LANGUAGE_VIETNAMESE, stringResource(R.string.app_language_vietnamese)),
                     ChoiceMenuOption(ANDROID_APP_LANGUAGE_SIMPLIFIED_CHINESE, stringResource(R.string.app_language_simplified_chinese)),
                 )
                 ChoiceMenuRow(

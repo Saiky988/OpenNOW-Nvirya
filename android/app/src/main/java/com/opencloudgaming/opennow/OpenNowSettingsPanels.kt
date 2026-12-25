@@ -429,7 +429,7 @@ internal fun updateStatusTitle(update: AndroidUpdateState): String =
         AndroidUpdateStatus.Available -> "Update available"
         AndroidUpdateStatus.Downloading -> "Downloading update"
         AndroidUpdateStatus.Downloaded -> "Ready to install"
-        AndroidUpdateStatus.NotAvailable -> "OpenNOW is up to date"
+        AndroidUpdateStatus.NotAvailable -> "NvisNOW is up to date"
         AndroidUpdateStatus.Checking -> "Checking for updates"
         AndroidUpdateStatus.Error -> "Update check failed"
         AndroidUpdateStatus.Idle -> "App updates"
@@ -442,7 +442,7 @@ private fun updateStatusSubtitle(update: AndroidUpdateState): String =
         } else {
             update.availableVersionName?.let { "Version $it is available." } ?: "A new build is available."
         }
-        AndroidUpdateStatus.Downloading -> "Keep OpenNOW open while the APK downloads."
+        AndroidUpdateStatus.Downloading -> "Keep NvisNOW open while the APK downloads."
         AndroidUpdateStatus.Downloaded -> update.availableVersionName?.let { "Version $it has been downloaded." } ?: "The update has been downloaded."
         AndroidUpdateStatus.NotAvailable -> update.message
         AndroidUpdateStatus.Checking -> if (update.installSource.usesGooglePlayUpdates) "Checking Google Play." else "Contacting the update source."
@@ -1160,8 +1160,8 @@ private fun CircularUpdateProgress(progress: AndroidUpdateProgress?) {
 private fun accountUpdateTitle(update: AndroidUpdateState): String =
     when (update.status) {
         AndroidUpdateStatus.Downloaded -> "Update ready"
-        AndroidUpdateStatus.Downloading -> "Downloading OpenNOW"
-        else -> "OpenNOW update available"
+        AndroidUpdateStatus.Downloading -> "Downloading NvisNOW"
+        else -> "NvisNOW update available"
     }
 
 private fun accountUpdateSubtitle(update: AndroidUpdateState): String =
@@ -1519,7 +1519,7 @@ internal fun CodecDiagnosticsPanel(report: RuntimeCodecReport?) {
 }
 
 private fun formatCodecDiagnosticReport(report: RuntimeCodecReport): String = buildString {
-    appendLine("OpenNOW Android codec diagnostics")
+    appendLine("NvisNOW Android codec diagnostics")
     appendLine("nativeRuntimeSummary=${report.nativeRuntimeSummary}")
     appendLine("androidTvProfile=${report.androidTvProfile}")
     appendLine("lowPowerGpuProfile=${report.lowPowerGpuProfile}")
@@ -1692,7 +1692,7 @@ internal fun OpenNowGitHubPanel() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("OpenNOW Repository", color = SettingsText, fontWeight = FontWeight.SemiBold)
+            Text("NvisNOW Repository", color = SettingsText, fontWeight = FontWeight.SemiBold)
             Text("OpenCloudGaming/OpenNOW", color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         OutlinedButton(onClick = {

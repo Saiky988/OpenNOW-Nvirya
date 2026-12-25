@@ -58,7 +58,7 @@ internal fun CopyableBugReportId(
             OutlinedButton(
                 onClick = {
                     context.getSystemService(ClipboardManager::class.java)
-                        ?.setPrimaryClip(ClipData.newPlainText("OpenNOW bug report ID", reportId))
+                        ?.setPrimaryClip(ClipData.newPlainText("NvisNOW bug report ID", reportId))
                     copied = true
                 },
             ) {

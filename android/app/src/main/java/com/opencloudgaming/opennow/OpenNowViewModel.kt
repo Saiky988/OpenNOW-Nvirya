@@ -1548,7 +1548,7 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
         val validationError = when {
             versionBlock != null -> versionBlock
             !appLocale.bugReportsAllowed ->
-                "Set the OpenNOW or device language to English before sending a bug report"
+                "Set the NvisNOW or device language to English before sending a bug report"
             contentError != null -> contentError
             else -> null
         }
@@ -1732,7 +1732,7 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
         if (state.value.androidTvProfile) return
         val uri = value?.trim()?.takeIf(String::isNotBlank)?.let(Uri::parse)
         if (!localTvConnector.isPairUri(uri) || uri == null) {
-            localTvConnector.reportPairingError("That QR code is not an OpenNOW TV pairing code")
+            localTvConnector.reportPairingError("That QR code is not an NvisNOW TV pairing code")
             return
         }
         localTvConnector.pairPhone(uri)
@@ -1904,7 +1904,7 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
             ?: "Unknown"
         val provider = snapshot.authSession?.provider?.displayName?.takeIf { it.isNotBlank() } ?: snapshot.activeCloudAccount?.providerCode ?: "Unknown"
         return buildString {
-            appendLine("OpenNOW Android ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("NvisNOW Android ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
             appendLine("Client: ${if (snapshot.androidTvProfile) "Android TV" else "Android mobile"}")
             appendLine("Hardware: $model · Android ${Build.VERSION.RELEASE}")
             appendLine("Screen: ${recommendation?.displayWidth ?: "?"}x${recommendation?.displayHeight ?: "?"} · processors ${recommendation?.processorCount ?: "?"} · memory ${recommendation?.totalMemoryMiB?.let { "$it MiB" } ?: "unknown"}")
@@ -4944,7 +4944,7 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
             } }))
         }
         val human = buildString {
-            appendLine("OpenNOW Android diagnostics | format=2")
+            appendLine("NvisNOW Android diagnostics | format=2")
             appendLine("Captured: ${diagnosticTimestamp(now)} | timezone=UTC | uptimeMs=${anchor.elapsedMs}")
             appendLine("Input/CPU wall times are anchored at export; uptime preserves event ordering.")
             appendLine()

@@ -54,7 +54,7 @@ abstract class AndroidForegroundService : Service() {
     }
 
     private fun foregroundFailed(error: Throwable, startId: Int? = null) {
-        Log.e("OpenNOWForeground", "${javaClass.simpleName} foreground command failed", error)
+        Log.e("NvisNOWForeground", "${javaClass.simpleName} foreground command failed", error)
         runCatching { stopForegroundService() }
         if (startId == null) stopSelf() else stopSelfResult(startId)
     }

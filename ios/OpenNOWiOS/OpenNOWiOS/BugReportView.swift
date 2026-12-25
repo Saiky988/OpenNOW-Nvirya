@@ -53,7 +53,7 @@ struct BugReportView: View {
             Button("Send Report") { submitConfirmed() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("OpenNOW will attach a redacted debugging file with recent app, API, queue, and stream logs. Account credentials, email addresses, device IDs, session IDs, and network addresses are removed.")
+            Text("NvisNOW will attach a redacted debugging file with recent app, API, queue, and stream logs. Account credentials, email addresses, device IDs, session IDs, and network addresses are removed.")
         }
     }
 
@@ -135,7 +135,7 @@ struct BugReportView: View {
                         .foregroundStyle(OpenNOWPalette.statusPoor)
                 }
             } footer: {
-                Text("Reports are read by the OpenNOW maintainers and may be quoted in a public issue. Don't include anything you would not post publicly.")
+                Text("Reports are read by the NvisNOW maintainers and may be quoted in a public issue. Don't include anything you would not post publicly.")
                     .foregroundStyle(OpenNOWPalette.statusNotice)
             }
         }

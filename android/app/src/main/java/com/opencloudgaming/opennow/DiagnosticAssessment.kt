@@ -101,7 +101,7 @@ internal fun diagnosticFailureAssessment(
                 put("reasonCode", "stream_error_reported")
                 put("category", "stream")
                 put("confidence", "observed_failure")
-                put("possibleReason", "OpenNOW reported a stream error; this message alone does not identify a process crash or root cause.")
+                put("possibleReason", "NvisNOW reported a stream error; this message alone does not identify a process crash or root cause.")
                 put("error", it)
                 put("evidencePaths", JsonArray(listOf(JsonPrimitive("/stream/error"))))
             })

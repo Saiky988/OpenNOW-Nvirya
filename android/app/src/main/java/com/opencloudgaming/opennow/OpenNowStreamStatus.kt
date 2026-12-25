@@ -884,7 +884,7 @@ internal fun initialStreamConnectionStatus(nativeState: String): InitialStreamCo
             normalized.equals("ICE FAILED", ignoreCase = true) -> InitialStreamConnectionStatus(
             phase = "Retrying",
             title = "Connection interrupted",
-            detail = "OpenNOW is retrying the initial stream connection.",
+            detail = "NvisNOW is retrying the initial stream connection.",
         )
         normalized.startsWith("Recovering video", ignoreCase = true) -> InitialStreamConnectionStatus(
             phase = "Recovering video",
@@ -900,7 +900,7 @@ internal fun initialStreamConnectionStatus(nativeState: String): InitialStreamCo
             normalized.startsWith("Timed out waiting for video offer", ignoreCase = true) -> InitialStreamConnectionStatus(
             phase = "Retrying connection",
             title = "Connecting again",
-            detail = "The initial connection did not finish, so OpenNOW is retrying it.",
+            detail = "The initial connection did not finish, so NvisNOW is retrying it.",
         )
         normalized.startsWith("Recovering cloud session", ignoreCase = true) -> InitialStreamConnectionStatus(
             phase = "Checking session",
@@ -915,7 +915,7 @@ internal fun initialStreamConnectionStatus(nativeState: String): InitialStreamCo
         else -> InitialStreamConnectionStatus(
             phase = "Starting stream",
             title = "Preparing your game",
-            detail = "OpenNOW is waiting for the live video to begin.",
+            detail = "NvisNOW is waiting for the live video to begin.",
         )
     }
 }
@@ -960,7 +960,7 @@ internal fun InitialStreamConnectionOverlay(
                     verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Text(
-                        gameTitle?.takeIf { it.isNotBlank() } ?: "OpenNOW stream",
+                        gameTitle?.takeIf { it.isNotBlank() } ?: "NvisNOW stream",
                         color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,

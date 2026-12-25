@@ -39,7 +39,7 @@ internal fun decodeSettingsBackup(input: InputStream): AppSettings {
     }
     val bytes = output.toByteArray()
     val backup = OpenNowJson.decodeFromString<SettingsBackup>(bytes.toString(Charsets.UTF_8))
-    require(backup.format == SETTINGS_BACKUP_FORMAT) { "This is not an OpenNOW settings backup" }
+    require(backup.format == SETTINGS_BACKUP_FORMAT) { "This is not an NvisNOW settings backup" }
     require(backup.version == SETTINGS_BACKUP_VERSION) { "Unsupported settings backup version" }
     // Restoring settings on another device must not bypass its HDR warning.
     return backup.settings.copy(hdrWarningConfirmed = false)

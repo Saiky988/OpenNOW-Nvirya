@@ -54,7 +54,7 @@ private data class SharedTouchPreset(
 
 private val touchPresetJson = Json { encodeDefaults = true }
 private val presetLoadSettings = LoadSettings.builder()
-        .setLabel("OpenNOW touch preset")
+        .setLabel("NvisNOW touch preset")
         .setSchema(JsonSchema())
         .setAllowDuplicateKeys(false)
         .setAllowRecursiveKeys(false)

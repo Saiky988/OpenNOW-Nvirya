@@ -1315,7 +1315,7 @@ internal fun shimmerBandStartX(progress: Float, containerWidth: Float, bandWidth
 internal fun OpenNowMark(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     Image(
         painter = painterResource(R.drawable.opennow_logo_mark),
-        contentDescription = "OpenNOW",
+        contentDescription = "NvisNOW",
         modifier = modifier
             .width(size * 1.85f)
             .height(size),

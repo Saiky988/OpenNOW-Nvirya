@@ -102,7 +102,7 @@ internal class MediaCodecSurfaceVideoDecoder(
             callback = decodeCallback
             failureReason = null
             needsKeyFrame = true
-            callbackThread = HandlerThread("OpenNOW-surface-codec").also { it.start() }
+            callbackThread = HandlerThread("NvisNOW-surface-codec").also { it.start() }
             running = true
         }
         return VideoCodecStatus.OK
@@ -337,7 +337,7 @@ internal class MediaCodecSurfaceVideoDecoder(
         return if (worker?.isAlive == true && Thread.currentThread() !== worker) VideoCodecStatus.TIMEOUT else VideoCodecStatus.OK
     }
 
-    override fun getImplementationName() = "OpenNOW-MediaCodec-${if (hdr) "HDR10" else "SDR"}-Surface"
+    override fun getImplementationName() = "NvisNOW-MediaCodec-${if (hdr) "HDR10" else "SDR"}-Surface"
 
     private fun retainProgressLocked() {
         if (presentedCount == 1 || presentedCount % fps.coerceAtLeast(1) == 0) {

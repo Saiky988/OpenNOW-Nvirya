@@ -216,7 +216,7 @@ internal class NvstTransport(
         ArrayBlockingQueue(128), { task -> Thread({
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY)
             task.run()
-        }, "OpenNOW-NVST-input") }, ThreadPoolExecutor.AbortPolicy())
+        }, "NvisNOW-NVST-input") }, ThreadPoolExecutor.AbortPolicy())
 
     fun start() {
         Thread({
@@ -239,7 +239,7 @@ internal class NvstTransport(
                 runCatching { audio?.close() }
                 finished.countDown()
             }
-        }, "OpenNOW-NVST-media").start()
+        }, "NvisNOW-NVST-media").start()
     }
 
     fun stop() {

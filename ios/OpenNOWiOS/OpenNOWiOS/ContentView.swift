@@ -180,7 +180,7 @@ private struct SplashView: View {
             appBackground
             VStack(spacing: 16) {
                 BrandLogoView(size: 88)
-                Text("OpenNOW")
+                Text("NvisNOW")
                     .font(.largeTitle.bold())
                 ProgressView()
                     .padding(.top, 8)
@@ -472,7 +472,7 @@ struct MainTabView: View {
                 }
             }
             .listStyle(.sidebar)
-            .navigationTitle("OpenNOW")
+            .navigationTitle("NvisNOW")
         } detail: {
             destination(for: selectedTab)
                 // Each tab owns a different navigation path. Replacing the detail without a

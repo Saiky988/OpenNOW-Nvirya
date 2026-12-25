@@ -15,7 +15,7 @@ internal class StreamWifiPerformanceLock(context: Context) {
         runCatching {
             val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
                 else WifiManager.WIFI_MODE_FULL_HIGH_PERF
-            val acquired = wifi?.createWifiLock(mode, "OpenNOW:stream") ?: return
+            val acquired = wifi?.createWifiLock(mode, "NvisNOW:stream") ?: return
             acquired.setReferenceCounted(false)
             acquired.acquire()
             lock = acquired

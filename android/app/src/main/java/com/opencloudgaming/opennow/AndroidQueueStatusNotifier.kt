@@ -22,7 +22,7 @@ private const val QUEUE_SERVICE_ACTION_UPDATE = "com.opencloudgaming.opennow.que
 private const val QUEUE_SERVICE_ACTION_STOP = "com.opencloudgaming.opennow.queue.STOP"
 private const val QUEUE_SERVICE_EXTRA_TITLE = "title"
 private const val QUEUE_SERVICE_EXTRA_TEXT = "text"
-private const val QUEUE_SERVICE_TAG = "OpenNOWQueueService"
+private const val QUEUE_SERVICE_TAG = "NvisNOWQueueService"
 private val QUEUE_NOTIFICATION_SMALL_ICON = R.drawable.ic_tab_stream
 
 class AndroidQueueStatusNotifier(context: Context) {
@@ -46,7 +46,7 @@ class AndroidQueueStatusNotifier(context: Context) {
         // Send a one-shot high-priority heads-up alert only after an observed queue finishes.
         if (!queueReadyAlertSent && queueFinished) {
             queueReadyAlertSent = true
-            val readyTitle = state.streamGame?.title ?: "OpenNOW"
+            val readyTitle = state.streamGame?.title ?: "NvisNOW"
             AndroidServiceCommandDispatcher.dispatch("queue-ready-alert") {
                 if (canPostNotifications()) {
                     ensureQueueAlertChannel(appContext)
@@ -65,7 +65,7 @@ class AndroidQueueStatusNotifier(context: Context) {
         }
         cancellationApplied = false
 
-        val title = state.streamGame?.title ?: "OpenNOW"
+        val title = state.streamGame?.title ?: "NvisNOW"
         val text = localizedQueueLaunchStatusText(appContext, state)
         if (serviceStartRequested && activeTitle == title && activeText == text) return
         serviceStartRequested = true
@@ -148,7 +148,7 @@ class AndroidQueueStatusService : AndroidForegroundService() {
     override fun foregroundServiceType(intent: Intent?): Int = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
 
     override fun foregroundNotification(intent: Intent?): Notification {
-        val title = intent?.getStringExtra(QUEUE_SERVICE_EXTRA_TITLE) ?: "OpenNOW"
+        val title = intent?.getStringExtra(QUEUE_SERVICE_EXTRA_TITLE) ?: "NvisNOW"
         // Bootstrap promotion uses already-loaded resources, without reading locale preferences.
         val text = intent?.getStringExtra(QUEUE_SERVICE_EXTRA_TEXT) ?: getString(R.string.queue_status)
         return buildQueueNotification(this, title, text)
@@ -163,7 +163,7 @@ private fun ensureQueueNotificationChannel(context: Context) {
         "Queue status",
         NotificationManager.IMPORTANCE_LOW,
     ).apply {
-        description = "Shows OpenNOW queue and session startup progress."
+        description = "Shows NvisNOW queue and session startup progress."
         lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         setShowBadge(false)
     }
@@ -193,7 +193,7 @@ private fun buildQueueNotification(context: Context, title: String, text: String
         .setSmallIcon(QUEUE_NOTIFICATION_SMALL_ICON)
         .setContentTitle(title)
         .setContentText(text)
-        .setSubText("OpenNOW")
+        .setSubText("NvisNOW")
         .setCategory(Notification.CATEGORY_PROGRESS)
         .setProgress(0, 0, true)
         .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -243,7 +243,7 @@ private fun buildQueueReadyNotification(context: Context, gameTitle: String): No
         .setSmallIcon(QUEUE_NOTIFICATION_SMALL_ICON)
         .setContentTitle(localizedAndroidContext(context).getString(R.string.queue_ready_title, gameTitle))
         .setContentText(localizedAndroidContext(context).getString(R.string.queue_ready_body))
-        .setSubText("OpenNOW")
+        .setSubText("NvisNOW")
         .setCategory(Notification.CATEGORY_ALARM)
         .setVisibility(Notification.VISIBILITY_PUBLIC)
         .setOngoing(false)

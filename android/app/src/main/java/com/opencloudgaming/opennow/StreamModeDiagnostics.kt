@@ -127,21 +127,21 @@ internal fun activeStreamModeCauseAssessment(
     val lowerReason = recordedReason?.lowercase(Locale.US).orEmpty()
     val profileSummary = when {
         "did not negotiate" in lowerReason ->
-            "WebRTC could not negotiate the requested $requestedCodec codec for this connection, so OpenNOW retried the local video transport with $actualCodec."
+            "WebRTC could not negotiate the requested $requestedCodec codec for this connection, so NvisNOW retried the local video transport with $actualCodec."
         "video offer" in lowerReason ->
-            "The session did not provide a video offer before the startup timeout, so OpenNOW retried the local video transport with $actualCodec."
+            "The session did not provide a video offer before the startup timeout, so NvisNOW retried the local video transport with $actualCodec."
         "no frame rendered" in lowerReason || "first video frame" in lowerReason ->
-            "Video data arrived, but the device did not render a frame before the recovery timeout. OpenNOW applied $saferProfileSummary to restore video."
+            "Video data arrived, but the device did not render a frame before the recovery timeout. NvisNOW applied $saferProfileSummary to restore video."
         "decoder stalled" in lowerReason || "media stall" in lowerReason ->
-            "The device decoder stopped producing video frames during startup. OpenNOW applied $saferProfileSummary while keeping the same cloud session."
+            "The device decoder stopped producing video frames during startup. NvisNOW applied $saferProfileSummary while keeping the same cloud session."
         "decoded at" in lowerReason ->
-            "The decoder produced an unexpected output size for the requested stream mode, so OpenNOW tried the $actualCodec transport profile. Recorded detail: $recordedReason"
+            "The decoder produced an unexpected output size for the requested stream mode, so NvisNOW tried the $actualCodec transport profile. Recorded detail: $recordedReason"
         status.profileChangeSource == ActiveStreamProfileChangeSource.ResumedSession ->
-            "OpenNOW resumed an existing cloud session using its previous stream settings. Start a new session to request your saved profile."
+            "NvisNOW resumed an existing cloud session using its previous stream settings. Start a new session to request your saved profile."
         recordedReason != null ->
-            "OpenNOW recorded this recovery reason: $recordedReason"
+            "NvisNOW recorded this recovery reason: $recordedReason"
         status.profileChangeSource == ActiveStreamProfileChangeSource.LocalProfileAdjustment ->
-            "OpenNOW used a different profile for this connection. No video recovery event was recorded."
+            "NvisNOW used a different profile for this connection. No video recovery event was recorded."
         else -> null
     }
     val resolutionSummary = when (status.resolutionSource) {

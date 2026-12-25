@@ -590,7 +590,7 @@ final class StreamSessionReportAccumulator {
         if recoveryReason != nil || finalProfile != launchProfile.initialProfile {
             if finalProfile == launchProfile.initialProfile,
                finalCodec.caseInsensitiveCompare(launchProfile.requestedCodec) == .orderedSame {
-                var detail = "OpenNOW rebuilt the local media transport while preserving your selected "
+                var detail = "NvisNOW rebuilt the local media transport while preserving your selected "
                     + "\(summary(finalProfile)) profile and cloud session"
                 if let reason = recoveryReason {
                     detail += ". Reason: \(reason.trimmingCharacters(in: CharacterSet(charactersIn: ".")))."
@@ -599,7 +599,7 @@ final class StreamSessionReportAccumulator {
                 }
                 findings.append(SessionReportFinding(title: "Recovered locally", detail: detail, kind: .warning))
             } else {
-                var detail = "OpenNOW changed the live stream from \(summary(launchProfile.initialProfile)) "
+                var detail = "NvisNOW changed the live stream from \(summary(launchProfile.initialProfile)) "
                     + "to \(summary(finalProfile)) to keep the session connected"
                 if let reason = recoveryReason {
                     detail += ". Reason: \(reason.trimmingCharacters(in: CharacterSet(charactersIn: ".")))."
@@ -665,7 +665,7 @@ final class StreamSessionReportAccumulator {
             || averageDecoderDeficit
             || (averageFps.map { $0 < Double(targetFps) * 0.85 } == true
                 && (averageDecodeMs ?? 0) > frameBudgetMs * 0.85) {
-            var detail = "OpenNOW detected a sustained local decoder bottleneck"
+            var detail = "NvisNOW detected a sustained local decoder bottleneck"
             if let averageReceivedFps, let averageDecodedFps {
                 detail += String(
                     format: ": the stream delivered %.1f FPS while the decoder produced %.1f FPS",

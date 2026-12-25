@@ -1778,7 +1778,7 @@ class GfnAuthRepository(
             .filter { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
             .distinctBy { it.lowercase(Locale.US) }
             .joinToString(" ")
-        return model.ifBlank { "OpenNOW Android" }
+        return model.ifBlank { "NvisNOW Android" }
     }
 
     private fun buildAuthUrl(provider: LoginProvider, challenge: String, port: Int): String {
@@ -1834,7 +1834,7 @@ class GfnAuthRepository(
                         }
                         val code = authorizationCodeFromParams(params)
                         if (code != null) {
-                            writeCallbackResponse(callbackSocket, "Login complete. Return to OpenNOW.")
+                            writeCallbackResponse(callbackSocket, "Login complete. Return to NvisNOW.")
                             return@withContext code
                         }
                         writeCallbackResponse(callbackSocket, "Waiting for NVIDIA to finish sign-in.")

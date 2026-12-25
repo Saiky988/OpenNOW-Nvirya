@@ -1734,7 +1734,7 @@ enum CatalogWallpaperStorage {
             create: true
         )
         let directory = applicationSupport
-            .appendingPathComponent("OpenNOW", isDirectory: true)
+            .appendingPathComponent("NvisNOW", isDirectory: true)
             .appendingPathComponent(directoryName, isDirectory: true)
         try FileManager.default.createDirectory(
             at: directory,
@@ -3748,7 +3748,7 @@ actor GFNAPIClient {
             )
             if callbackResult.source == .loopbackServer {
                 TVAuthDiagnostics.record(
-                    "If the sign-in sheet stays open on Apple TV, dismiss it with Back or Menu after returning to OpenNOW."
+                    "If the sign-in sheet stays open on Apple TV, dismiss it with Back or Menu after returning to NvisNOW."
                 )
             }
             #else
@@ -3785,7 +3785,7 @@ actor GFNAPIClient {
             "client_id": GFNConstants.deviceCodeClientId,
             "scope": GFNConstants.scopes,
             "device_id": deviceId,
-            "display_name": "OpenNOW iOS",
+            "display_name": "NvisNOW iOS",
             "idp_id": provider.idpId
         ])
         let formHeaders = [
@@ -3893,7 +3893,7 @@ actor GFNAPIClient {
             )
             if callbackResult.source == .loopbackServer {
                 TVAuthDiagnostics.record(
-                    "If the sign-in sheet stays open on Apple TV, dismiss it with Back or Menu after returning to OpenNOW."
+                    "If the sign-in sheet stays open on Apple TV, dismiss it with Back or Menu after returning to NvisNOW."
                 )
             }
             return try await completeOAuthLogin(pending, callbackURL: callbackURL)
@@ -7006,7 +7006,7 @@ final class OpenNOWStore: ObservableObject {
             .map { "\($0.name)=\(URL(string: $0.url)?.host ?? $0.url)" }
             .joined(separator: ",")
         var lines = [
-            "OpenNOW iOS diagnostics",
+            "NvisNOW iOS diagnostics",
             "generatedAt=\(ISO8601DateFormatter().string(from: Date()))",
             "app.version=\(appVersion) build=\(buildNumber) bundle=\(Bundle.main.bundleIdentifier ?? "unknown")",
             "Distribution: App Store compatible build; no self-updater",
@@ -7315,7 +7315,7 @@ final class OpenNOWStore: ObservableObject {
                 tvBannerUrl: heroURL, launchAppId: steam.appId,
                 launchOptions: [steam, epic], uuid: "debug-store-\(index)",
                 summary: "A preview of the new Store details layout.",
-                longDescription: "OpenNOW brings your GeForce NOW games together. Choose a launcher, check ownership and streaming features, and play when you are ready.",
+                longDescription: "NvisNOW brings your GeForce NOW games together. Choose a launcher, check ownership and streaming features, and play when you are ready.",
                 publisher: "Preview Studio", developer: "Preview Studio", releaseDate: "2026",
                 featureLabels: ["HDR", "RTX"], tags: ["Action", "Controller"],
                 stores: ["STEAM", "EPIC"], playType: "Single Player", membershipTierLabel: nil,
@@ -9381,7 +9381,7 @@ final class OpenNOWStore: ObservableObject {
 
     func submitBugReport(_ draft: BugReportDraft, deck: BugReportPreflightDeck) async -> Result<String, Error> {
         guard let reporterId = BugReportReporter.reporterId(stableDeviceId: persistentDeviceId()) else {
-            return .failure(BugReportError.invalid("This installation has no reporting ID yet. Restart OpenNOW and try again."))
+            return .failure(BugReportError.invalid("This installation has no reporting ID yet. Restart NvisNOW and try again."))
         }
         let diagnostics = await makeDiagnosticsExport()
         let diagnosticsAttachment = BugReportAttachment(
@@ -9832,7 +9832,7 @@ final class OpenNOWStore: ObservableObject {
         if !matches.isEmpty { return matches }
         guard let id = reference.launchID else {
             throw NSError(domain: "OpenNOW.GameImport", code: 3, userInfo: [NSLocalizedDescriptionKey:
-                "NVIDIA did not return this game for your account and region. Try its GeForce NOW app ID or shared OpenNOW link."])
+                "NVIDIA did not return this game for your account and region. Try its GeForce NOW app ID or shared NvisNOW link."])
         }
         let store = normalizeGameStore(reference.store ?? storefront)
         let suppliedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)

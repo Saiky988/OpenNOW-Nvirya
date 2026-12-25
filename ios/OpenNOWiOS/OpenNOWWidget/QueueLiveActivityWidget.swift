@@ -135,9 +135,9 @@ struct LockScreenQueueLiveActivityView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(palette.background)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("OpenNOW")
+        .accessibilityLabel("NvisNOW")
         .accessibilityValue(Text(verbatim: presentation.accessibilityValue))
-        .accessibilityHint(presentation.isStale ? "Opens OpenNOW to check the session" : "Opens your session in OpenNOW")
+        .accessibilityHint(presentation.isStale ? "Opens NvisNOW to check the session" : "Opens your session in NvisNOW")
     }
 
     @ViewBuilder private var header: some View {
@@ -213,7 +213,7 @@ private struct QueueActivityTitle: View {
 
     var body: some View {
         if redactionReasons.contains(.privacy) {
-            Text("OpenNOW").unredacted()
+            Text("NvisNOW").unredacted()
         } else {
             Text(verbatim: gameTitle)
                 .privacySensitive()

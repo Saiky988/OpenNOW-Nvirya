@@ -770,7 +770,7 @@ internal fun AndroidUpdatePromptDialog(
         ?: "A new build"
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (update.status == AndroidUpdateStatus.Downloaded) "Update ready" else "OpenNOW update available") },
+        title = { Text(if (update.status == AndroidUpdateStatus.Downloaded) "Update ready" else "NvisNOW update available") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(

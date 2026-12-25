@@ -445,7 +445,7 @@ private fun buildSessionDowngrades(
                 reasonCode = "safe_video_recovery",
                 title = "Safe video recovery",
                 detail = buildString {
-                    append("OpenNOW changed the live transport from ${profileSummary(initial)} to ${profileSummary(finalSettings)} to keep the session connected")
+                    append("NvisNOW changed the live transport from ${profileSummary(initial)} to ${profileSummary(finalSettings)} to keep the session connected")
                     recoveryReason?.let { append(". Reason: ${it.trimEnd('.')}.") } ?: append(".")
                 },
                 kind = SessionReportFindingKind.Warning,
@@ -596,7 +596,7 @@ internal fun buildSessionRecommendations(
                 reasonCode = "decoder_bottleneck",
                 title = "Decoder could not keep up",
                 detail = buildString {
-                    append("OpenNOW detected a sustained local decoder bottleneck")
+                    append("NvisNOW detected a sustained local decoder bottleneck")
                     if (averageReceivedFps != null && averageDecodedFps != null) {
                         append(
                             ": the stream delivered ${"%.1f".format(java.util.Locale.US, averageReceivedFps)} FPS " +

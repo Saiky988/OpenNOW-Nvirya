@@ -45,9 +45,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>OpenNOW uses the camera only when you choose to provide camera input in a compatible streamed game.</string>
+	<string>NvisNOW uses the camera only when you choose to provide camera input in a compatible streamed game.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OpenNOW may access the microphone when you enable voice input in a compatible streamed game.</string>
+	<string>NvisNOW may access the microphone when you enable voice input in a compatible streamed game.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
@@ -66,7 +66,7 @@
 	<key>UIRequiresFullScreen</key>
 	<true/>
 	<key>NSMotionUsageDescription</key>
-	<string>OpenNOW uses motion sensors when Gyro Aim is enabled in Nvirya Toolkit.</string>
+	<string>NvisNOW uses motion sensors when Gyro Aim is enabled in Game Assist.</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

@@ -340,7 +340,7 @@ internal class AndroidStreamRecorder(
         else audioCadence = RecordingAudioCadence(timelineOriginNs)
         synchronized(inputGate) { acceptingInput = true }
         report(StreamRecorderPhase.Starting, null)
-        val thread = Thread(::runWorker, "OpenNOW-stream-recorder")
+        val thread = Thread(::runWorker, "NvisNOW-stream-recorder")
         thread.isDaemon = true
         workerThread = thread
         return try {

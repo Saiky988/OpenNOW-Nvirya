@@ -360,7 +360,7 @@ private fun buildVideoDevicePreflightCard(
         resolutionChanged || codecChanged ->
             "The requested and delivered profiles differ. That difference will be included in the report automatically."
         recommendationOverrides.isNotEmpty() ->
-            "OpenNOW detected a safer profile for this hardware. Higher settings can add decoder, GPU, or network load, so reproduce with Recommended before assigning the lag to the app."
+            "NvisNOW detected a safer profile for this hardware. Higher settings can add decoder, GPU, or network load, so reproduce with Recommended before assigning the lag to the app."
         videoRecommendations.isNotEmpty() ->
             "Only checks that match the current decoder and thermal state are shown below."
         tone == BugReportPreflightTone.Healthy ->

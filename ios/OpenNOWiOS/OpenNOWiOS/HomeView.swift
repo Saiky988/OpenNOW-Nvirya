@@ -444,7 +444,7 @@ struct HomeView: View {
                 HStack(spacing: 12) {
                     BrandLogoView(size: 42)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("OpenNOW").font(.largeTitle.bold())
+                        Text("NvisNOW").font(.largeTitle.bold())
                         Text("Your games, ready to play")
                             .font(.subheadline).foregroundStyle(.secondary)
                     }

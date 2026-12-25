@@ -11,5 +11,5 @@ Native Swift / Metal GeForce NOW client for iOS (`com.nvirya.opennow`), stripped
 
 ## Build Unsigned `.ipa` (GitHub Actions)
 1. Push this repository to GitHub (`main` or `ios` branch).
-2. Open **Actions → Build OpenNOW Nvirya iOS (.ipa) → Run workflow**.
+2. Open **Actions → Build NvisNOW Nvirya iOS (.ipa) → Run workflow**.
 3. Download `NvisNOW-iOS-v4.7-unsigned-ipa` and sign with ESign / SideStore.

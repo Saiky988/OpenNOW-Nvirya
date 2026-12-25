@@ -2262,7 +2262,7 @@ private struct OpenNOWPrivacyPolicyView: View {
     var body: some View {
         List {
             Section("Overview") {
-                Text("OpenNOW is a client for a GeForce NOW account you provide. OpenNOW does not sell personal information, serve its own advertising, or run usage analytics.")
+                Text("NvisNOW is a client for a GeForce NOW account you provide. NvisNOW does not sell personal information, serve its own advertising, or run usage analytics.")
             }
 
             Section("Information on This Device") {
@@ -2271,8 +2271,8 @@ private struct OpenNOWPrivacyPolicyView: View {
 
             Section("Services You Contact") {
                 Text("When you sign in, browse games, link stores, or start a stream, the app communicates directly with NVIDIA and the selected GeForce NOW alliance provider. Those services receive the account, device, network, and session information needed to provide their service under their own privacy terms.")
-                Text("Free-tier server selection can contact PrintedWaste queue endpoints. OpenNOW does not send OAuth passwords to PrintedWaste.")
-                Text("If you explicitly choose Upload Redacted Logs, OpenNOW sends a strictly sanitized diagnostic artifact to paste.rtech.support. The unlisted paste expires after seven days. The app does not upload diagnostics automatically.")
+                Text("Free-tier server selection can contact PrintedWaste queue endpoints. NvisNOW does not send OAuth passwords to PrintedWaste.")
+                Text("If you explicitly choose Upload Redacted Logs, NvisNOW sends a strictly sanitized diagnostic artifact to paste.rtech.support. The unlisted paste expires after seven days. The app does not upload diagnostics automatically.")
             }
 
             Section("Apple Features") {
@@ -2280,11 +2280,11 @@ private struct OpenNOWPrivacyPolicyView: View {
             }
 
             Section("Your Choices") {
-                Text("You can sign out one or all accounts, clear cached images and catalog data, reset settings, or reset the entire app from Settings. Resetting removes locally stored OpenNOW data and Keychain credentials.")
+                Text("You can sign out one or all accounts, clear cached images and catalog data, reset settings, or reset the entire app from Settings. Resetting removes locally stored NvisNOW data and Keychain credentials.")
             }
 
             Section("Contact") {
-                Link("Open an OpenNOW privacy issue", destination: URL(string: "https://github.com/OpenCloudGaming/OpenNOW/issues")!)
+                Link("Open an NvisNOW privacy issue", destination: URL(string: "https://github.com/OpenCloudGaming/OpenNOW/issues")!)
             }
         }
         .navigationTitle("Privacy Policy")

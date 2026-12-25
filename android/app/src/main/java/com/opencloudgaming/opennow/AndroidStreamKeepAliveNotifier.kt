@@ -21,7 +21,7 @@ private const val STREAM_SERVICE_ACTION_STOP = "com.opencloudgaming.opennow.stre
 private const val STREAM_SERVICE_EXTRA_TITLE = "title"
 private const val STREAM_SERVICE_EXTRA_TEXT = "text"
 private const val STREAM_SERVICE_EXTRA_MICROPHONE_CAPTURE = "microphone_capture"
-private const val STREAM_SERVICE_TAG = "OpenNOWStreamService"
+private const val STREAM_SERVICE_TAG = "NvisNOWStreamService"
 
 internal fun shouldKeepAndroidStreamAlive(state: OpenNowUiState): Boolean =
     state.page == AppPage.Stream &&
@@ -62,7 +62,7 @@ class AndroidStreamKeepAliveNotifier(context: Context) {
         }
         cancellationApplied = false
 
-        val title = state.streamGame?.title ?: "OpenNOW"
+        val title = state.streamGame?.title ?: "NvisNOW"
         val microphoneCaptureActive = shouldPrepareAndroidStreamMicrophone(state) {
             appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         }
@@ -161,7 +161,7 @@ class AndroidStreamKeepAliveService : AndroidForegroundService() {
     override fun foregroundNotification(intent: Intent?): Notification {
         return buildStreamNotification(
             this,
-            intent?.getStringExtra(STREAM_SERVICE_EXTRA_TITLE) ?: "OpenNOW",
+            intent?.getStringExtra(STREAM_SERVICE_EXTRA_TITLE) ?: "NvisNOW",
             intent?.getStringExtra(STREAM_SERVICE_EXTRA_TEXT) ?: getString(R.string.stream_background_notification),
         )
     }
@@ -180,7 +180,7 @@ class AndroidStreamKeepAliveService : AndroidForegroundService() {
     private fun acquireStreamWakeLock() {
         if (streamWakeLock?.isHeld == true) return
         streamWakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "OpenNOW:ActiveStream")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "NvisNOW:ActiveStream")
             .apply {
                 setReferenceCounted(false)
                 acquire()
@@ -204,7 +204,7 @@ private fun ensureStreamNotificationChannel(context: Context) {
         "Active stream",
         NotificationManager.IMPORTANCE_LOW,
     ).apply {
-        description = "Keeps an active OpenNOW stream connected while the screen is off."
+        description = "Keeps an active NvisNOW stream connected while the screen is off."
         lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         setShowBadge(false)
     }
@@ -235,7 +235,7 @@ private fun buildStreamNotification(context: Context, title: String, text: Strin
         .setSmallIcon(R.drawable.ic_tab_stream)
         .setContentTitle(title)
         .setContentText(text)
-        .setSubText("OpenNOW")
+        .setSubText("NvisNOW")
         .setCategory(Notification.CATEGORY_TRANSPORT)
         .setVisibility(Notification.VISIBILITY_PUBLIC)
         .setOngoing(true)

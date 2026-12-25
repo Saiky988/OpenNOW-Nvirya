@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenNOW</string>
-    <string name="status_starting_opennow">OpenNOW başlatılıyor</string>
+    <string name="app_name">NvisNOW</string>
+    <string name="status_starting_opennow">NvisNOW başlatılıyor</string>
     <string name="login_with_provider">%1$s ile oturum aç</string>
     <string name="login_tv_start">Başka bir cihazda %1$s ile oturum aç</string>
     <string name="login_tv_title">Oturum açmak için bu kodu kullanın</string>
@@ -102,8 +102,8 @@
     <string name="stream_panel_direct_click">Doğrudan tıklama</string>
     <string name="stream_panel_touch_controller">Dokunmatik kontrolcü</string>
     <string name="stream_touch_builtin_title">Oyunun yerleşik dokunmatik kontrolü algılandı</string>
-    <string name="stream_touch_builtin_available">Bu oyun yerleşik dokunmatik kontrolleri destekliyor. İsterseniz aşağıdan OpenNOW dokunmatik kontrolcüsünü yine de açabilirsiniz.</string>
-    <string name="stream_touch_builtin_overridden">Bu oyun yerleşik dokunmatik kontrolleri destekliyor. Bu oturumda OpenNOW dokunmatik kontrolcüsü etkin.</string>
+    <string name="stream_touch_builtin_available">Bu oyun yerleşik dokunmatik kontrolleri destekliyor. İsterseniz aşağıdan NvisNOW dokunmatik kontrolcüsünü yine de açabilirsiniz.</string>
+    <string name="stream_touch_builtin_overridden">Bu oyun yerleşik dokunmatik kontrolleri destekliyor. Bu oturumda NvisNOW dokunmatik kontrolcüsü etkin.</string>
     <string name="stream_touch_builtin_active">Yerleşik kontrol etkin</string>
     <string name="stream_panel_joysticks">Kumanda çubukları</string>
     <string name="stream_panel_joystick_fixed">Sabit</string>
@@ -241,7 +241,7 @@
     <string name="settings_color">Renk</string>
     <string name="settings_av1_ten_bit_badge">Yalnızca H.264/H.265</string>
     <string name="settings_av1_ten_bit_hint">AV1, 8 bit renk kullanır. Uyumlu ekranlarda 10 bit ve HDR için H.265’i seçin.</string>
-    <string name="settings_av1_ten_bit_downgraded">OpenNOW’da AV1, 8 bit renk kullanır. 8 bite geçildi ve HDR kapatıldı. 10 bit için H.265 veya H.264’ü seçin.</string>
+    <string name="settings_av1_ten_bit_downgraded">NvisNOW’da AV1, 8 bit renk kullanır. 8 bite geçildi ve HDR kapatıldı. 10 bit için H.265 veya H.264’ü seçin.</string>
     <string name="settings_hdr">HDR (Performance &amp; Ultimate)</string>
     <string name="settings_hdr_android_handheld_hint">HDR için parlaklık aralığını bildiren bir HDR10 ekran ve seçilen çözünürlükle FPS değerini destekleyen donanımsal H.265 Main10 kod çözücü gerekir.</string>
     <string name="settings_hdr_android_tv_compatibility_hint">HDR için parlaklık aralığını bildiren bir HDR10 ekran ve donanımsal H.265 Main10 desteği gerekir. Üst sınır 60 FPS’de 3840 × 2160’tır.</string>
@@ -265,7 +265,7 @@
     <string name="settings_cloud_gsync_desc">Cihaz, ekran, abonelik ve GFN oturumu desteklediğinde değişken yenileme zamanlaması ister.</string>
     <string name="settings_microphone">Mikrofon</string>
     <string name="settings_microphone_desc">Varsayılan Android mikrofonunuzu uzak oyuna gönderir. Yayın Kontrollerinden sessize alabilirsiniz.</string>
-    <string name="settings_microphone_permission_denied">Mikrofon izni verilmedi. OpenNOW mikrofon yayınını kapalı tutacak.</string>
+    <string name="settings_microphone_permission_denied">Mikrofon izni verilmedi. NvisNOW mikrofon yayınını kapalı tutacak.</string>
     <string name="settings_dynamic_color">Sistem renklerini kullan</string>
     <string name="settings_accent">Vurgu</string>
     <string name="settings_launch_page">Başlangıç sayfası</string>
@@ -282,7 +282,7 @@
     <string name="settings_catalog_background_image_custom">Özel resim</string>
     <string name="settings_catalog_background_built_in">Yerleşik arka plan</string>
     <string name="catalog_background_colorful_abstract">Renkli soyut (varsayılan)</string>
-    <string name="catalog_background_original">Orijinal OpenNOW</string>
+    <string name="catalog_background_original">Orijinal NvisNOW</string>
     <string name="catalog_background_absolute_cinema">Absolute Cinema</string>
     <string name="action_choose_image">Resim seç</string>
     <string name="action_use_default">Varsayılanı kullan</string>
@@ -306,12 +306,12 @@
     <string name="action_mute_music">Müziği sessize al</string>
     <string name="settings_stretch_stream_to_fit">Yayını ekranı dolduracak şekilde uzat</string>
     <string name="settings_session_counter">Akıllı oturum sayacı</string>
-    <string name="settings_thanks_body">OpenNOW’u herkes için geliştirmeye yardımcı olanlara teşekkürler.</string>
+    <string name="settings_thanks_body">NvisNOW’u herkes için geliştirmeye yardımcı olanlara teşekkürler.</string>
     <string name="settings_thanks_darkevilpt">DarkevilPT</string>
     <string name="settings_thanks_darkevilpt_note">Topluluk desteği</string>
     <string name="settings_donate">Bağış yap</string>
     <string name="settings_donate_link_copied">Bağış bağlantısı kopyalandı</string>
-    <string name="accent_opennow">OpenNOW</string>
+    <string name="accent_opennow">NvisNOW</string>
     <string name="accent_pixel">Pixel mavisi</string>
     <string name="accent_hot_pink">Canlı pembe</string>
     <string name="accent_lime">Limon yeşili</string>
@@ -384,8 +384,8 @@
     <string name="stream_controller_hidden">Fiziksel bir kumanda bağlı olduğu için ekran kumandası gizlendi.</string>
     <string name="common_dont_show_again">Bir daha gösterme</string>
     <string name="tv_pair_starting">Telefon eşleştirmesi başlatılıyor…</string>
-    <string name="tv_pair_start">OpenNOW telefon uygulamasıyla eşleştir</string>
-    <string name="tv_pair_instructions">Önce Android telefonunuza OpenNOW’u yükleyip açın. Telefonu ve TV’yi aynı Wi‑Fi ağına bağlayın, ardından bu QR kodunu telefon kamerasıyla tarayın. Bağlantı beş dakika sonra sona erer.</string>
+    <string name="tv_pair_start">NvisNOW telefon uygulamasıyla eşleştir</string>
+    <string name="tv_pair_instructions">Önce Android telefonunuza NvisNOW’u yükleyip açın. Telefonu ve TV’yi aynı Wi‑Fi ağına bağlayın, ardından bu QR kodunu telefon kamerasıyla tarayın. Bağlantı beş dakika sonra sona erer.</string>
     <string name="tv_pair_settings_title">TV eşleştirme</string>
     <string name="tv_pair_phone_title">Bir TV ile eşleştir</string>
     <string name="tv_pair_phone_instructions">Bu telefonu ve TV’yi aynı Wi‑Fi ağında tutun. TV’nin QR kodunu burada tarayın veya TV’yi bulup 4 haneli kodunu girin.</string>
@@ -410,7 +410,7 @@
     <string name="settings_touch_skin_tint">Dokunmatik kontrolcü rengi</string>
     <string name="settings_touch_button_labels">Düğme harfleri</string>
     <string name="settings_touch_gyro">Jiroskopla nişan alma</string>
-    <string name="tv_pair_none_found">Bu ağda OpenNOW TV bulunamadı.</string>
+    <string name="tv_pair_none_found">Bu ağda NvisNOW TV bulunamadı.</string>
     <string name="profile_menu_description">Hesap profilini aç</string>
     <string name="profile_username">Kullanıcı adı</string>
     <string name="profile_tier">Seviye</string>
@@ -421,7 +421,7 @@
     <string name="settings_category_developer">Geliştirici seçenekleri</string>
     <string name="settings_category_developer_summary">Akışları sıfırla, çalışma ortamını incele ve yerel durumu yeniden oluştur</string>
     <string name="dev_notice_title">Geliştirme ve destek için</string>
-    <string name="dev_notice_body">Bu işlemler yalnızca OpenNOW’un kendi yerel durumunu sıfırlar ve tanılama dışa aktarımında zaten bulunan bilgileri gösterir. Yıkıcı olanlar önce onay ister. Bu sayfayı listenin altından yeniden gizleyebilirsiniz.</string>
+    <string name="dev_notice_body">Bu işlemler yalnızca NvisNOW’un kendi yerel durumunu sıfırlar ve tanılama dışa aktarımında zaten bulunan bilgileri gösterir. Yıkıcı olanlar önce onay ister. Bu sayfayı listenin altından yeniden gizleyebilirsiniz.</string>
     <string name="dev_section_flows">Akışlar ve istemler</string>
     <string name="dev_section_catalog">Katalog ve mağazalar</string>
     <string name="dev_section_stream">Yayın</string>
@@ -476,10 +476,10 @@
     <string name="dev_check_update_desc">Güncelleme denetimini hemen çalıştırır</string>
     <string name="dev_sign_out_all">Tüm hesaplardan çıkış yap</string>
     <string name="dev_sign_out_all_desc">%1$d kayıtlı</string>
-    <string name="dev_sign_out_all_confirm">Kayıtlı her hesap bu cihazdan kaldırılacak ve OpenNOW oturum açma ekranına dönecek.</string>
+    <string name="dev_sign_out_all_confirm">Kayıtlı her hesap bu cihazdan kaldırılacak ve NvisNOW oturum açma ekranına dönecek.</string>
     <string name="dev_wipe_app_data">Uygulama verilerini sil ve yeniden başlat</string>
-    <string name="dev_wipe_app_data_desc">OpenNOW’u yeni kurulmuş haline döndürür</string>
-    <string name="dev_wipe_app_data_confirm">Hesaplar, ayarlar, önbelleğe alınmış oyunlar ve yerel dosyalar silinecek ve OpenNOW yeni kurulmuş gibi yeniden başlayacak. Bu işlem geri alınamaz.</string>
+    <string name="dev_wipe_app_data_desc">NvisNOW’u yeni kurulmuş haline döndürür</string>
+    <string name="dev_wipe_app_data_confirm">Hesaplar, ayarlar, önbelleğe alınmış oyunlar ve yerel dosyalar silinecek ve NvisNOW yeni kurulmuş gibi yeniden başlayacak. Bu işlem geri alınamaz.</string>
     <string name="dev_lock">Geliştirici seçeneklerini gizle</string>
     <string name="dev_lock_desc">Geri getirmek için Hakkında bölümünde derleme numarasına on kez dokunun</string>
     <string name="dev_env_build">Derleme</string>
@@ -530,7 +530,7 @@
     <string name="stream_joysticks_lock_zone_summary">Kumandanın sağ çubuğuyla hızlı nişan almak için sağ bölgenin herhangi bir yerinde sürükleyin.</string>
     <string name="stream_joysticks_aim_zone_label">NİŞAN BÖLGESİ</string>
     <string name="discord_community_title">Discord topluluğu</string>
-    <string name="discord_community_bug_report_summary">OpenNOW topluluğuyla yardım alın ve hata raporlarını takip edin.</string>
+    <string name="discord_community_bug_report_summary">NvisNOW topluluğuyla yardım alın ve hata raporlarını takip edin.</string>
     <string name="discord_community_credits_summary">Topluluk desteği ve hata raporu takibi</string>
     <string name="discord_community_action">Katıl</string>
     <string name="discord_community_link_copied">Discord daveti kopyalandı</string>
@@ -554,9 +554,9 @@
     <string name="settings_local_apps">Kendi uygulamalarımı ekle</string>
     <string name="settings_local_apps_desc">Kitaplıkta yüklü Android uygulamalarını ve oyunlarını ekleyip başlatabileceğiniz ve kaldırabileceğiniz bir raf gösterir.</string>
     <string name="settings_default_launcher">Varsayılan başlatıcın yap</string>
-    <string name="settings_default_launcher_desc">OpenNOW’un ana ekran olabilmesi için Android’in başlatıcı seçiciyi açar. Bunu Android ayarlarından yeniden değiştirebilirsiniz.</string>
+    <string name="settings_default_launcher_desc">NvisNOW’un ana ekran olabilmesi için Android’in başlatıcı seçiciyi açar. Bunu Android ayarlarından yeniden değiştirebilirsiniz.</string>
     <string name="settings_default_launcher_action">Başlatıcı seç</string>
-    <string name="settings_default_launcher_selected">OpenNOW varsayılan</string>
+    <string name="settings_default_launcher_selected">NvisNOW varsayılan</string>
     <string name="settings_default_launcher_manage">Yönet</string>
     <string name="library_local_apps">Kendi uygulamalarım</string>
     <string name="library_add_local_app">Uygulama ekle</string>
@@ -655,7 +655,7 @@
     <string name="setup_streaming_custom_desc">Aşağıdan çözünürlük, kodek, kare hızı ve bit hızını seçin</string>
     <string name="setup_streaming_membership">%1$s üyeliği</string>
     <string name="setup_streaming_membership_ceiling">Planınız %2$d FPS ile %1$s değerine kadar yayın yapar. Daha yüksek seçenekler, onları açan seviyeyle birlikte listelenir.</string>
-    <string name="setup_streaming_membership_upgrade">GeForce NOW üyeliğinizi yükseltmek bu sınırı artırır — OpenNOW onu kısıtlamaz.</string>
+    <string name="setup_streaming_membership_upgrade">GeForce NOW üyeliğinizi yükseltmek bu sınırı artırır — NvisNOW onu kısıtlamaz.</string>
     <string name="setup_play_title">Oyun sırasında</string>
     <string name="setup_play_subtitle">Yayın sırasında istediğiniz kontrolleri ve durum bilgilerini seçin.</string>
     <string name="setup_play_preview">Önizleme</string>
@@ -697,7 +697,7 @@
     <string name="settings_run_setup_again_desc">Görünümü, yayın kalitesini, oyun kontrollerini, durum satırını ve hata raporlamayı yeniden gözden geçirin</string>
     <string name="membership_gate_title">%1$s gerekiyor</string>
     <string name="membership_gate_body">GeForce NOW %1$s oyununu yalnızca %2$s olarak listeliyor ve bu hesap %3$s kullanıyor. Oturum büyük olasılıkla reddedilecek veya daha düşük bir profile indirilecek.</string>
-    <string name="membership_gate_hint">Erişim hakkına OpenNOW değil GeForce NOW karar verir ve katalog bazen güncel olmaz — yine de deneyebilirsiniz.</string>
+    <string name="membership_gate_hint">Erişim hakkına NvisNOW değil GeForce NOW karar verir ve katalog bazen güncel olmaz — yine de deneyebilirsiniz.</string>
     <string name="membership_gate_continue">Yine de dene</string>
     <string name="action_copy_error">Hatayı kopyala</string>
     <string name="action_disconnect">Bağlantıyı kes</string>
@@ -717,7 +717,7 @@
     <string name="bug_report_collected_redaction">Otomatik günlük, yüklemeden önce hesap adlarını, kimlik bilgilerini, oturum kimliklerini ve ağ adreslerini kaldırır. Ham cihaz kimliği gönderilmez.</string>
     <string name="bug_report_collected_title">Neler toplanıyor?</string>
     <string name="bug_report_collected_verbatim">Yazdığınız başlık ve açıklama tam olarak yazdığınız gibi gönderilir; bu yüzden kişisel veya hassas bilgi eklemeyin.</string>
-    <string name="bug_report_collected_viewers">PrintedWaste ve OpenNOW geliştiricileri rapor metnini, uygulama sürümünü/derlemesini, cihaz modelini, Android sürümünü, sağlayıcı ve üyelik kategorisini, geçerli oyunu, yayın durumunu/ayarlarını, kötüye kullanımı önlemeye yönelik takma adlı bir kurulum tanımlayıcısını ve temizlenmiş bir tanılama günlüğünü görebilir.</string>
+    <string name="bug_report_collected_viewers">PrintedWaste ve NvisNOW geliştiricileri rapor metnini, uygulama sürümünü/derlemesini, cihaz modelini, Android sürümünü, sağlayıcı ve üyelik kategorisini, geçerli oyunu, yayın durumunu/ayarlarını, kötüye kullanımı önlemeye yönelik takma adlı bir kurulum tanımlayıcısını ve temizlenmiş bir tanılama günlüğünü görebilir.</string>
     <string name="bug_report_confirm_body">Bu rapor ve ekli temizlenmiş tanılama verileri PrintedWaste API’sine gönderilsin mi?</string>
     <string name="bug_report_confirm_title">Hata raporu gönderilsin mi?</string>
     <string name="bug_report_consent">Bu raporun gönderilmesine izin veriyorum.</string>
@@ -726,9 +726,9 @@
     <string name="bug_report_description_label">Ne oldu?</string>
     <string name="bug_report_description_placeholder">Ne yapıyordunuz, ne ters gitti ve bunu tekrarlayabiliyor musunuz?</string>
     <string name="bug_report_english_required">İngilizce gerekli</string>
-    <string name="bug_report_english_required_body">Rapor göndermeden önce OpenNOW’u veya cihaz dilini İngilizce yapın.</string>
+    <string name="bug_report_english_required_body">Rapor göndermeden önce NvisNOW’u veya cihaz dilini İngilizce yapın.</string>
     <string name="bug_report_inline_subtitle">Oyununuzdan çıkmadan sorunu açıklayın.</string>
-    <string name="bug_report_known_issue_override">OpenNOW’un olası bir neden bulduğunu anlıyorum. Yine de gönder; ileride rapor gönderme erişimimi kaybedebilirim.</string>
+    <string name="bug_report_known_issue_override">NvisNOW’un olası bir neden bulduğunu anlıyorum. Yine de gönder; ileride rapor gönderme erişimimi kaybedebilirim.</string>
     <string name="bug_report_matched_suggestions">EŞLEŞEN ÖNERİLER</string>
     <string name="bug_report_no_suggestions">Bu denetim için alakasız çözümler önerilmiyor.</string>
     <string name="bug_report_preflight_subtitle">Bu cihazdan ve bu oturumdan canlı denetimler</string>
@@ -746,7 +746,7 @@
     <string name="bug_report_upload_action">Raporu yükle</string>
     <string name="bug_report_upload_confirm_title">Hata raporu yüklensin mi?</string>
     <string name="bug_report_uploading">Rapor yükleniyor…</string>
-    <string name="bug_report_use_english">OpenNOW için İngilizce kullan</string>
+    <string name="bug_report_use_english">NvisNOW için İngilizce kullan</string>
     <string name="catalog_checking_queues">PrintedWaste kuyrukları ve gecikme denetleniyor</string>
     <string name="catalog_description">Açıklama</string>
     <string name="catalog_filters">Filtreler</string>
@@ -756,7 +756,7 @@
     <string name="common_details">Ayrıntılar</string>
     <string name="diagnostics_clipboard_body">Cihaz, hesap türü, yayın profili, geçerli durum ve geçici bağlantı adresi panoya kopyalandı.</string>
     <string name="diagnostics_copied_title">Tanılama verileri kopyalandı</string>
-    <string name="diagnostics_create_body">OpenNOW, yüklemeden önce belirteçleri, hesap tanımlayıcılarını, e-posta adreslerini, oturum kimliklerini ve ağ adreslerini kaldıracak.</string>
+    <string name="diagnostics_create_body">NvisNOW, yüklemeden önce belirteçleri, hesap tanımlayıcılarını, e-posta adreslerini, oturum kimliklerini ve ağ adreslerini kaldıracak.</string>
     <string name="diagnostics_create_caveat">Rastgele oluşturulan bağlantı listelenmez ama şifrelenmez ve servis yüklemeleri 24 saat içinde siler.</string>
     <string name="diagnostics_create_title">Geçici tanılama bağlantısı oluşturulsun mu?</string>
     <string name="diagnostics_preparing_body">Hassas değerler kaldırılıyor ve geçici bir bağlantı oluşturuluyor…</string>
@@ -774,7 +774,7 @@
     <string name="login_logs_exported">Günlükler dışa aktarıldı</string>
     <string name="login_pairing_code">EŞLEŞTİRME KODU</string>
     <string name="login_tagline">Android için yerel GeForce NOW istemcisi</string>
-    <string name="login_token_body">Bir NVIDIA erişim belirteci veya belirteç yanıtı JSON’u yapıştırın. OpenNOW, hesabı kaydetmeden önce erişim belirtecini doğrular.</string>
+    <string name="login_token_body">Bir NVIDIA erişim belirteci veya belirteç yanıtı JSON’u yapıştırın. NvisNOW, hesabı kaydetmeden önce erişim belirtecini doğrular.</string>
     <string name="login_token_title">Belirteçle oturum aç</string>
     <string name="login_token_warning">Yalnızca size ait bir hesabın kimlik bilgilerini kullanın.</string>
     <string name="login_tools_body">Tarayıcı olmadan oturum açmak için bir belirteç kullanın veya oturum açmadan önce tanılama verilerini dışa aktarın.</string>
@@ -803,18 +803,18 @@
     <string name="settings_developer_label">Geliştirici</string>
     <string name="settings_no_storage_addon">Bu hesap için etkin bir kalıcı depolama eklentisi yok.</string>
     <string name="settings_release_notes">Sürüm notları</string>
-    <string name="settings_reset_body">Hesaplar, ayarlar, önbelleğe alınmış oyunlar, öğretici durumu ve yerel uygulama dosyaları kaldırılacak. OpenNOW yeni kurulmuş gibi yeniden başlayacak.</string>
-    <string name="settings_reset_explainer">«Öğreticiyi sıfırla» yalnızca yayın kılavuzunun yeniden görünmesini sağlar. «Ayarları sıfırla» yıkıcıdır: yerel uygulama verilerini siler ve OpenNOW’u yeniden başlatır.</string>
+    <string name="settings_reset_body">Hesaplar, ayarlar, önbelleğe alınmış oyunlar, öğretici durumu ve yerel uygulama dosyaları kaldırılacak. NvisNOW yeni kurulmuş gibi yeniden başlayacak.</string>
+    <string name="settings_reset_explainer">«Öğreticiyi sıfırla» yalnızca yayın kılavuzunun yeniden görünmesini sağlar. «Ayarları sıfırla» yıkıcıdır: yerel uygulama verilerini siler ve NvisNOW’u yeniden başlatır.</string>
     <string name="settings_reset_title">Ayarlar ve uygulama verileri sıfırlansın mı?</string>
     <string name="settings_select_provider">Yeni hesap için kullanılacak GeForce NOW sağlayıcısını seçin.</string>
     <string name="settings_storage_usage">Depolama kullanımı</string>
     <string name="settings_store_connections">Mağaza bağlantıları</string>
     <string name="settings_upload_logs_desc">Listelenmeyen geçici bir bağlantı oluşturulmadan önce hassas değerler kaldırılır. Paylaşmak için QR kodunu telefonunuzla tarayın.</string>
     <string name="settings_upload_logs_qr">Günlükleri yükle ve QR göster</string>
-    <string name="stream_diag_confirm_body">Bu, profil değişikliği özetini ve olası nedeni inceleyebilmeleri için PrintedWaste ve OpenNOW geliştiricilerine gönderir.</string>
+    <string name="stream_diag_confirm_body">Bu, profil değişikliği özetini ve olası nedeni inceleyebilmeleri için PrintedWaste ve NvisNOW geliştiricilerine gönderir.</string>
     <string name="stream_diag_confirm_title">Yayın tanılama verileri gönderilsin mi?</string>
     <string name="stream_diag_send">Tanılama gönder</string>
-    <string name="stream_no_local_stream">OpenNOW’a şu anda bağlı bir yerel yayın yok.</string>
+    <string name="stream_no_local_stream">NvisNOW’a şu anda bağlı bir yerel yayın yok.</string>
     <string name="stream_profile_changed_title">Yayın profili değişti</string>
     <string name="stream_profile_changed_why">Neden oldu</string>
     <string name="stream_profile_sending">Rapor ve temizlenmiş tanılama verileri gönderiliyor…</string>
@@ -824,7 +824,7 @@
     <string name="stream_text_placeholder">Yayın metnini yazın veya düzenleyin</string>
     <string name="toast_cache_already_clear">Oyun önbelleği zaten boştu</string>
     <string name="toast_cache_cleared">Oyun önbelleği temizlendi</string>
-    <string name="toast_clearing_app_data">Uygulama verileri siliniyor ve OpenNOW yeniden başlatılıyor</string>
+    <string name="toast_clearing_app_data">Uygulama verileri siliniyor ve NvisNOW yeniden başlatılıyor</string>
     <string name="toast_signed_in_from_phone">Telefondan güvenli şekilde oturum açıldı</string>
     <string name="toast_store_disconnected">Mağaza bağlantısı kesildi</string>
     <string name="toast_tutorial_reset">Öğretici bir sonraki yayında gösterilecek</string>
@@ -836,7 +836,7 @@
     </plurals>
 
     <!-- Additional Android features -->
-    <string name="action_close_opennow">OpenNOW’u kapat</string>
+    <string name="action_close_opennow">NvisNOW’u kapat</string>
     <string name="settings_show_controller_prompt_again">Kontrolcü istemini yeniden göster</string>
     <string name="settings_show_controller_prompt_again_desc">Sonraki yayında dokunmatik kontrol istemini yeniden açar. Kontrolcü girişi etkilenmez.</string>
     <string name="store_remove_from_continue_playing">%1$s oyununu Oynamaya devam et bölümünden kaldır</string>
@@ -877,7 +877,7 @@
     <string name="settings_multi_controller">Birden fazla kontrolcü</string>
     <string name="settings_multi_controller_description">GeForce NOW’dan dört ayrı kontrolcü yuvası ister. Değişiklikten sonra yeni oturum başlatın.</string>
     <string name="stream_touch_controller_requires_new_session">Bu oturum yerel dokunmayı kullanıyor. Ekran kontrolcüsünü kullanmak için Yerel dokunma’yı kapatıp yeni oturum başlatın.</string>
-    <string name="settings_native_touch_mode_desc">Yerel dokunma, parmak dokunuşlarını doğrudan yayındaki oyuna gönderir. OpenNOW ekran kontrolcüsü için oturumdan önce kapatın.</string>
+    <string name="settings_native_touch_mode_desc">Yerel dokunma, parmak dokunuşlarını doğrudan yayındaki oyuna gönderir. NvisNOW ekran kontrolcüsü için oturumdan önce kapatın.</string>
     <string name="settings_browser_client_mode">Web istemcisi modu</string>
     <string name="settings_browser_client_mode_desc">Yeni NVIDIA oturumlarında GeForce NOW’un tarayıcı kimliğini kullanır. Fortnite Save the World gibi oyunlarda web platformunu dener. Yerel dokunma kullanılamaz; ekran kontrolcüsünü veya klavye ve fareyi kullanın. Bazı yayın ayarları GeForce NOW tarafından reddedilebilir.</string>
     <string name="stream_joysticks_aim_zone_scale">Nişan alanı ölçeği</string>
@@ -917,12 +917,12 @@
     <string name="settings_dynamic_minimum_bitrate">İstenen en düşük bit hızı</string>
     <string name="settings_dynamic_minimum_bitrate_desc">Düşük değerler yoğunlukta daha fazla bit hızı düşüşüne izin verir; yüksek değerler ayrıntıyı korur ama takılmayı artırabilir. Seçilen yayın bit hızı üst sınırdır. Sunucu kendi hızını seçebilir.</string>
     <string name="settings_hdr_ten_bit_badge">HDR ile kullanılamaz</string>
-    <string name="settings_hdr_ten_bit_warning">GFN sunucuları HDR açıkken 10 bit renk işleyemez. OpenNOW, HDR oturumlarında 8 bit 4:2:0 kullanmayı zorunlu kılar.</string>
+    <string name="settings_hdr_ten_bit_warning">GFN sunucuları HDR açıkken 10 bit renk işleyemez. NvisNOW, HDR oturumlarında 8 bit 4:2:0 kullanmayı zorunlu kılar.</string>
     <string name="settings_advanced_controller_customization">Gelişmiş kontrolcü özelleştirmesi</string>
     <string name="settings_advanced_controller_customization_desc">Tuş eşleme, görünürlük, jiroskop, boyut, opaklık ve düzen kontrollerini gösterir.</string>
     <string name="settings_battery_optimization_title">Pil optimizasyonu</string>
     <string name="battery_queue_prompt_title">Arka planda yayına izin verilsin mi?</string>
-    <string name="battery_queue_prompt_body">Pil optimizasyonu sırada beklerken veya yayın sırasında %1$s uygulamasını kesintiye uğratabilir. Devam etmeden önce OpenNOW’un pil kısıtlaması olmadan çalışmasına izin verilsin mi?</string>
+    <string name="battery_queue_prompt_body">Pil optimizasyonu sırada beklerken veya yayın sırasında %1$s uygulamasını kesintiye uğratabilir. Devam etmeden önce NvisNOW’un pil kısıtlaması olmadan çalışmasına izin verilsin mi?</string>
     <string name="battery_queue_prompt_continue">Hayır, devam et</string>
     <string name="launch_recovery_title">Oturum başlatılamadı</string>
     <string name="launch_recovery_lower_settings_body">GFN, oyun başlamadan bu yayın profilini reddetti. 1080p, 60 FPS, H.264, 8 bit SDR ve deneysel aktarım özellikleri kapalı olarak bir kez yeniden deneyebilirsiniz.</string>
@@ -1115,7 +1115,7 @@
     <string name="touch_preset_delete">Sil</string>
     <string name="touch_preset_import">İçe aktar</string>
     <string name="touch_preset_code">YAML hazır ayarı</string>
-    <string name="touch_preset_code_hint">Bu YAML’ı .yaml dosyasına kopyalayın veya metin olarak paylaşın. Desteklenen değerleri içe aktarmadan önce düzenleyebilirsiniz. Eski OpenNOW JSON kodları desteklenir.</string>
+    <string name="touch_preset_code_hint">Bu YAML’ı .yaml dosyasına kopyalayın veya metin olarak paylaşın. Desteklenen değerleri içe aktarmadan önce düzenleyebilirsiniz. Eski NvisNOW JSON kodları desteklenir.</string>
     <string name="touch_preset_invalid">Bu ön ayar geçersiz veya içe aktarılması güvenli değil.</string>
     <string name="touch_preset_applied">Mevcut kontrollere uygulandı.</string>
     <string name="touch_preset_saved">Hazır ayar kaydedildi.</string>
@@ -1282,10 +1282,10 @@
     <string name="setup_gfn_action_acknowledge">Anladım</string>
     <string name="setup_gfn_title">GeForce NOW hakkında</string>
     <string name="setup_gfn_subtitle">Uygulamanın arkasındaki hizmeti kim yönetiyor</string>
-    <string name="setup_gfn_boundaries_title">OpenNOW ve NVIDIA</string>
-    <string name="setup_gfn_client_point">OpenNOW bağımsız, resmî olmayan bir uygulamadır. Kendi GeForce NOW hesabınızla oturum açın.</string>
+    <string name="setup_gfn_boundaries_title">NvisNOW ve NVIDIA</string>
+    <string name="setup_gfn_client_point">NvisNOW bağımsız, resmî olmayan bir uygulamadır. Kendi GeForce NOW hesabınızla oturum açın.</string>
     <string name="setup_gfn_servers_point">NVIDIA veya bölgenizdeki GeForce NOW Alliance iş ortağı oyunlarınızı kendi sunucularında çalıştırır ve size yayınlar.</string>
-    <string name="setup_gfn_queues_point">OpenNOW, GeForce NOW’a oyun ekleyemez veya sunucu kapasitesini değiştiremez. Hangi oyunların sunulacağını sağlayıcınız belirler. Oturum açma kuralları, üyelik gereksinimleri, sıralar ve oturum sınırları geçerliliğini korur.</string>
+    <string name="setup_gfn_queues_point">NvisNOW, GeForce NOW’a oyun ekleyemez veya sunucu kapasitesini değiştiremez. Hangi oyunların sunulacağını sağlayıcınız belirler. Oturum açma kuralları, üyelik gereksinimleri, sıralar ve oturum sınırları geçerliliğini korur.</string>
     <string name="setup_gfn_membership_check_title">GFN üyelik kontrolü</string>
     <string name="setup_gfn_checking_title">Hesabınız kontrol ediliyor…</string>
     <string name="setup_gfn_checking_body">Yalnız NVIDIA veya sağlayıcı hesabı yetmez. En az Ücretsiz GFN üyeliğini etkinleştirin.</string>
@@ -1300,7 +1300,7 @@
     <string name="setup_gfn_action_membership">Üyelik seç</string>
     <string name="setup_gfn_action_recheck">Yeniden kontrol et</string>
     <string name="launch_no_gfn_plan_title">GeForce NOW başlatmayı reddetti</string>
-    <string name="launch_no_gfn_plan_body">Hesabın üyeliği doğrulanamadı. Ücretsiz planınız etkinse aynı NVIDIA hesabını kullandığınızı doğrulayın, OpenNOW’dan çıkıp tekrar giriş yapın.</string>
+    <string name="launch_no_gfn_plan_body">Hesabın üyeliği doğrulanamadı. Ücretsiz planınız etkinse aynı NVIDIA hesabını kullandığınızı doğrulayın, NvisNOW’dan çıkıp tekrar giriş yapın.</string>
     <string name="launch_no_gfn_plan_action">Üyelikleri aç</string>
     <string name="settings_static_outlines">Sabit dış çizgiler</string>
     <string name="settings_static_outlines_desc">Oyun görselleri, üst çubuk ve yatay gezinmeye ince çizgi ekler. Hareketli kenarları kapatmadan daha hafif cam için kapatın.</string>
@@ -1318,7 +1318,7 @@
     <string name="bug_report_inbox_back_to_list">Raporlara dön</string>
     <string name="bug_report_inbox_expand">Raporu aç</string>
     <string name="bug_report_inbox_collapse">Raporu kapat</string>
-    <string name="bug_report_inbox_version">OpenNOW %1$s (%2$s)</string>
+    <string name="bug_report_inbox_version">NvisNOW %1$s (%2$s)</string>
     <string name="bug_report_inbox_attachments">Ekler</string>
     <string name="bug_report_inbox_original_report">İlk rapor</string>
     <string name="bug_report_inbox_conversation">Konuşma</string>
@@ -1435,7 +1435,7 @@
     <string name="controls_aim_zone_behaviour">Nişan alanı davranışı</string>
     <string name="controls_aim_continuous">Sürekli</string>
     <string name="controls_aim_swipe">Kaydırma</string>
-    <string name="stream_recovery_exhausted">OpenNOW birkaç denemeden sonra yeniden bağlanamadı. Bulut oturumunu Ana Sayfa üzerinden sürdürmeyi deneyin.</string>
+    <string name="stream_recovery_exhausted">NvisNOW birkaç denemeden sonra yeniden bağlanamadı. Bulut oturumunu Ana Sayfa üzerinden sürdürmeyi deneyin.</string>
     <string name="settings_stream_bitrate_help">Maksimum bit hızı FPS değerini değil, video veri miktarını sınırlar. Daha yüksek değerler hareketli sahnelerde ayrıntıları koruyabilir ancak kararlı bant genişliği gerektirir. Çok yüksek değerler takılmaya yol açabilir.</string>
     <string name="settings_stream_codec_help">En uyumlu seçenek H.264’tür. H.265 ve AV1 bant genişliğinden tasarruf sağlayabilir ancak uygun donanım gerektirir. Kod çözme yavaşsa H.264 veya Önerilen seçeneğini deneyin. AV1, 8 bit renk kullanır.</string>
     <string name="settings_stream_color_help">Standart biçim 8 bit 4:2:0’dır. 10 bit renk geçişlerini yumuşatır, 4:4:4 ise renk ayrıntılarını artırır. Daha yüksek biçimler kod çözücü desteği ve ek bant genişliği gerektirir. FPS değeri artmaz.</string>
@@ -1484,9 +1484,9 @@
     <string name="ad_support_id">Reklam destek kimliği</string>
     <string name="ad_support_copy">Kopyala</string>
     <string name="ad_support_copied">Reklam destek kimliği kopyalandı</string>
-    <string name="support_notice_title">OpenNOW’dan bir not</string>
-    <string name="support_notice_body">Merhaba,\n\nOpenNOW’u kullanan herkese teşekkür etmek istedim. Uygulamanın pek çok kişiye faydası olduğunu biliyorum. Daha fazla cihazı destekleyebildiğim ve dünyanın dört bir yanındaki oyuncuların daha önce oynayamadıkları oyunları denemelerine imkân sağladığım için mutluyum.\n\nBu uygulamaları geliştirirken bir yandan okul, bir yandan da test araçlarına ve ciddi hataların yayımlanan sürüme girmesini önleyen otomatik kontrollere kendi cebimden para vermek beni strese sokuyor. Son zamanlarda maddi sıkıntı çekiyorum. Bağış yapanlara teşekkür ederim ama ne yazık ki bağışlar geliştirme giderlerimi karşılamaya yetmiyor. Bu işi ne kadar ciddiye aldığımı anlatmak için sadece testlere ayırdığım üç farklı Android telefonum olduğunu söyleyebilirim.\n\nPek çok kullanıcının önerisiyle uygulamaya çok az reklam ekleyeceğim. Ben de reklamlardan nefret ediyorum. Bu yüzden sizi olabildiğince az rahatsız etmelerini sağlayacağım. Şu alanların dışında reklam eklemeyeceğime söz veriyorum:\n\n- Mağaza\n- Kütüphane\n- Sıra seçici\n- Sıra bekleme ekranı\n- Uygulama özelleştirme (yalnızca bir video, daha fazlası olmayacak)\n\nHer zamanki gibi önerilerinizi hata bildirme özelliğiyle bana iletebilirsiniz. Tekrar belirteyim, asla açılır reklam koymayacağım ve reklamları neredeyse fark edilmeyecek şekilde yerleştirmek için elimden geleni yapacağım. Yeterli bağış alırsam reklamları tamamen kapatacağım.\n\nAnlayışınız için teşekkürler.</string>
-    <string name="appearance_unlock_description">Bu OpenNOW kurulumunda renkleri ve arka planları kalıcı olarak açmak için bir reklam izleyin.</string>
+    <string name="support_notice_title">NvisNOW’dan bir not</string>
+    <string name="support_notice_body">Merhaba,\n\nNvisNOW’u kullanan herkese teşekkür etmek istedim. Uygulamanın pek çok kişiye faydası olduğunu biliyorum. Daha fazla cihazı destekleyebildiğim ve dünyanın dört bir yanındaki oyuncuların daha önce oynayamadıkları oyunları denemelerine imkân sağladığım için mutluyum.\n\nBu uygulamaları geliştirirken bir yandan okul, bir yandan da test araçlarına ve ciddi hataların yayımlanan sürüme girmesini önleyen otomatik kontrollere kendi cebimden para vermek beni strese sokuyor. Son zamanlarda maddi sıkıntı çekiyorum. Bağış yapanlara teşekkür ederim ama ne yazık ki bağışlar geliştirme giderlerimi karşılamaya yetmiyor. Bu işi ne kadar ciddiye aldığımı anlatmak için sadece testlere ayırdığım üç farklı Android telefonum olduğunu söyleyebilirim.\n\nPek çok kullanıcının önerisiyle uygulamaya çok az reklam ekleyeceğim. Ben de reklamlardan nefret ediyorum. Bu yüzden sizi olabildiğince az rahatsız etmelerini sağlayacağım. Şu alanların dışında reklam eklemeyeceğime söz veriyorum:\n\n- Mağaza\n- Kütüphane\n- Sıra seçici\n- Sıra bekleme ekranı\n- Uygulama özelleştirme (yalnızca bir video, daha fazlası olmayacak)\n\nHer zamanki gibi önerilerinizi hata bildirme özelliğiyle bana iletebilirsiniz. Tekrar belirteyim, asla açılır reklam koymayacağım ve reklamları neredeyse fark edilmeyecek şekilde yerleştirmek için elimden geleni yapacağım. Yeterli bağış alırsam reklamları tamamen kapatacağım.\n\nAnlayışınız için teşekkürler.</string>
+    <string name="appearance_unlock_description">Bu NvisNOW kurulumunda renkleri ve arka planları kalıcı olarak açmak için bir reklam izleyin.</string>
     <string name="appearance_unlock_watch">Bir reklam izle</string>
     <string name="appearance_unlock_loading">Reklam yükleniyor…</string>
     <string name="appearance_unlock_unavailable">Şu anda reklam yok. Daha sonra tekrar deneyebilirsiniz.</string>
@@ -1502,10 +1502,10 @@
     <string name="game_remove_bookmark">Yer işaretini kaldır</string>
     <string name="game_delete">Sil</string>
     <string name="game_shortcut_add_to_home_screen">Ana ekrana ekle</string>
-    <string name="game_shortcut_desktop_hint">Simge görünmezse Ayarlar’da Masaüstü kısayolları bölümünden OpenNOW’a izin verip tekrar deneyin.</string>
-    <string name="game_shortcut_pin_failed">Oyun kısayolu eklenemedi. OpenNOW’dan tekrar deneyin.</string>
+    <string name="game_shortcut_desktop_hint">Simge görünmezse Ayarlar’da Masaüstü kısayolları bölümünden NvisNOW’a izin verip tekrar deneyin.</string>
+    <string name="game_shortcut_pin_failed">Oyun kısayolu eklenemedi. NvisNOW’dan tekrar deneyin.</string>
     <string name="game_shortcut_sign_in">GeForce NOW’da oturum açıp oyun kısayoluna tekrar dokunun.</string>
-    <string name="game_shortcut_finish_setup">OpenNOW kurulumunu tamamlayıp oyun kısayoluna tekrar dokunun.</string>
+    <string name="game_shortcut_finish_setup">NvisNOW kurulumunu tamamlayıp oyun kısayoluna tekrar dokunun.</string>
     <string name="game_shortcut_launch_busy">Başka bir oyun başlatmadan önce mevcut başlatma işlemini veya oturumu bitirin.</string>
     <string name="boosteroid_name">Boosteroid</string>
     <string name="login_service_nvidia">NVIDIA</string>
@@ -1566,7 +1566,7 @@
     <string name="setup_stream_custom_hint">Çözünürlük, kodek, FPS ve bit hızı</string>
     <string name="setup_stream_codec_h264">H.264 en geniş cihaz desteğine sahiptir. Video takılıyorsa önce bunu deneyin.</string>
     <string name="setup_stream_codec_h265">H.265 aynı bit hızında daha fazla ayrıntıyı koruyabilir. En iyi sonucu donanımsal kod çözmeyle verir.</string>
-    <string name="setup_stream_codec_av1">AV1 desteklenen cihazlarda bant genişliği tasarrufu sağlayabilir. OpenNOW, AV1 ile 8 bit renk kullandığından HDR kapalıdır.</string>
+    <string name="setup_stream_codec_av1">AV1 desteklenen cihazlarda bant genişliği tasarrufu sağlayabilir. NvisNOW, AV1 ile 8 bit renk kullandığından HDR kapalıdır.</string>
     <string name="setup_stream_bitrate_hint">Bit hızı, videonun saniyede kullanabileceği veri miktarını sınırlar. Ağınızdaki diğer cihazlara da pay bırakın. Yayın takılıyorsa sınırı düşürmeyi deneyin.</string>
     <string name="setup_space_tv_hint">Yön tuşlarıyla oyunlara göz atın. Kataloğun tamamını açmak için Keşfet’te bir oyunun üzerindeyken aşağı tuşuna basın.</string>
     <string name="setup_space_handheld_hint">Yön tuşlarıyla oyunlara göz atın. Keşfet, Kütüphane ve Ayarlar arasında geçiş yapmak için omuz düğmelerini kullanın.</string>
@@ -1619,7 +1619,7 @@
     <string name="settings_category_updates_summary">Güncellemeleri kontrol edin ve yüklü sürümü görün</string>
     <string name="settings_request_game">Oyun iste</string>
     <string name="settings_request_game_summary">NVIDIA’ya nasıl oyun önerilir?</string>
-    <string name="settings_request_game_body">OpenNOW resmî olmayan bir GeForce NOW uygulamasıdır. Sunucuları NVIDIA veya bölgesel iş ortağınız işletir ve hangi oyunların sunulacağına onlar karar verir. Oyun ekleyemeyiz veya kurallarını aşamayız. Kurallarını aşmaya da niyetimiz yok.</string>
+    <string name="settings_request_game_body">NvisNOW resmî olmayan bir GeForce NOW uygulamasıdır. Sunucuları NVIDIA veya bölgesel iş ortağınız işletir ve hangi oyunların sunulacağına onlar karar verir. Oyun ekleyemeyiz veya kurallarını aşamayız. Kurallarını aşmaya da niyetimiz yok.</string>
     <string name="settings_request_game_tip">Oyun istemek için resmî GeForce NOW uygulamasında Geri Bildirim Gönder seçeneğini kullanın.</string>
     <string name="settings_test_network">Ağı test et</string>
     <string name="settings_test_network_summary">Bağlantınızı kontrol edin ve sunucu ping değerlerini karşılaştırın</string>
@@ -1671,7 +1671,7 @@
     <string name="network_test_weak">Yönlendiricinize yaklaşın veya Ethernet deneyin.</string>
     <string name="network_test_mobile">Daha kararlı bir bağlantı için Wi-Fi deneyin.</string>
     <string name="network_test_vpn">VPN olmadan test etmeyi deneyin.</string>
-    <string name="network_test_distance">Tüm bölgelerde ping yüksek. OpenNOW mesafeden kaynaklanan gecikmeyi gideremez.</string>
+    <string name="network_test_distance">Tüm bölgelerde ping yüksek. NvisNOW mesafeden kaynaklanan gecikmeyi gideremez.</string>
     <string name="network_test_partial">Bazı bölgelerden çok az yanıt alındı. Karşılaştırmak için tekrar test edin.</string>
     <string name="bug_report_reply_channel">Hata bildirimi yanıtları</string>
     <string name="bug_report_reply_title">%1$s için yeni yanıt</string>
@@ -1694,7 +1694,7 @@
     <string name="published_bugs_details">Ayrıntıları görüntüle</string>
     <string name="published_bugs_load_more">Daha fazla hata yükle</string>
     <string name="published_bugs_share_title">Hata ayıklama günlükleri paylaşılsın mı?</string>
-    <string name="published_bugs_share_body">Mevcut hata ayıklama günlükleriniz OpenNOW ekibi için bu hataya eklenecek. Günlükler uygulama, cihaz ve oturum bilgilerini içerir. Kayıtlı parolalar ve kimlik doğrulama belirteçleri kaldırılır. Mesaj yazmanız gerekmez.</string>
+    <string name="published_bugs_share_body">Mevcut hata ayıklama günlükleriniz NvisNOW ekibi için bu hataya eklenecek. Günlükler uygulama, cihaz ve oturum bilgilerini içerir. Kayıtlı parolalar ve kimlik doğrulama belirteçleri kaldırılır. Mesaj yazmanız gerekmez.</string>
     <string name="published_bugs_share_action">Günlükleri yükle</string>
     <string name="published_bugs_uploaded">Günlükler paylaşıldı. İncelememize yardımcı olduğunuz için teşekkürler.</string>
     <string name="published_bugs_logs_paused">Günlük toplama duraklatıldı. Şimdilik yeterli tanılama verimiz var.</string>

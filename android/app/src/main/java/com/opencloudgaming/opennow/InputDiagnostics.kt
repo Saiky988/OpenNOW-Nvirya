@@ -14,7 +14,7 @@ internal class InputDiagnosticsLogWriter(
 ) : AutoCloseable {
     private val executor = ThreadPoolExecutor(
         0, 1, 30L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(maxPendingLines),
-        { task -> Thread(task, "OpenNOWInputLog").apply { isDaemon = true } },
+        { task -> Thread(task, "NvisNOWInputLog").apply { isDaemon = true } },
         ThreadPoolExecutor.DiscardPolicy(),
     )
 
@@ -255,7 +255,7 @@ internal class ControllerDiagnosticsBuffer(private val now: () -> Long) {
 object NativeInputDiagnostics {
     private const val MAX_RECENT_LINES = 240
     private const val MAX_RETAINED_LINES = 48
-    private const val TAG = "OpenNOWInput"
+    private const val TAG = "NvisNOWInput"
     private val logWriter = InputDiagnosticsLogWriter { Log.d(TAG, it) }
     private val buffer = InputDiagnosticsBuffer(
         maxRecentLines = MAX_RECENT_LINES,

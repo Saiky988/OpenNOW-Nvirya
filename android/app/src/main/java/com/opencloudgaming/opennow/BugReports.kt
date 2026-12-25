@@ -57,15 +57,15 @@ internal fun androidBugReportBlockMessage(
     return when {
         update.status == AndroidUpdateStatus.Available ||
             versionCheck.status == AndroidBugReportVersionCheckStatus.UpdateRequired ->
-            "Update OpenNOW from Google Play before sending a bug report. This keeps reports tied to the latest supported build."
+            "Update NvisNOW from Google Play before sending a bug report. This keeps reports tied to the latest supported build."
         versionCheck.status == AndroidBugReportVersionCheckStatus.CheckFailed ->
-            versionCheck.message ?: "OpenNOW could not verify the latest Google Play version. Retry the check before reporting."
+            versionCheck.message ?: "NvisNOW could not verify the latest Google Play version. Retry the check before reporting."
         versionCheck.status == AndroidBugReportVersionCheckStatus.Checking ->
-            "Checking Google Play for a newer OpenNOW build before bug reporting is enabled."
+            "Checking Google Play for a newer NvisNOW build before bug reporting is enabled."
         versionCheck.status == AndroidBugReportVersionCheckStatus.Current &&
             update.status == AndroidUpdateStatus.NotAvailable -> null
         versionCheck.status == AndroidBugReportVersionCheckStatus.Current ->
-            "OpenNOW could not confirm that this is still the latest Google Play build. Retry the check before reporting."
+            "NvisNOW could not confirm that this is still the latest Google Play build. Retry the check before reporting."
         else -> "Check Google Play for updates before sending a bug report."
     }
 }
@@ -174,7 +174,7 @@ internal fun buildAndroidBugReportRequest(
     androidBugReportTitleError(title)?.let { error -> throw IllegalArgumentException(error) }
     androidBugReportDescriptionError(description)?.let { error -> throw IllegalArgumentException(error) }
     require(androidAppLocaleIsEnglish(report.appLanguageSelectionTag)) {
-        "Set the OpenNOW or device language to English before sending a bug report"
+        "Set the NvisNOW or device language to English before sending a bug report"
     }
     androidBugReportLanguageError(
         listOf(

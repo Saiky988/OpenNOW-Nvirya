@@ -2526,7 +2526,7 @@ private struct NativeStreamKeyboardSheet: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("OpenNOW will select all text in the focused game field and delete it.")
+            Text("NvisNOW will select all text in the focused game field and delete it.")
         }
     }
 
@@ -5466,7 +5466,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
         if latestScenePhase != .active, isTransientStartupFailure(message) {
             needsForegroundReconnect = true
             statusText = "Reconnecting"
-            detailText = "Connection paused while OpenNOW was in the background"
+            detailText = "Connection paused while NvisNOW was in the background"
             showStatusOverlay = true
             logger.warning("Deferring transient stream failure until foreground: \(message, privacy: .public)")
             return
@@ -6891,7 +6891,7 @@ private final class NativeStreamFilteredMetalView: UIView, MTKViewDelegate {
                 admission.signal()
                 mailbox.complete()
                 if let error {
-                    NSLog("[OpenNOW] Metal 4 presentation failed code=%ld", error.code)
+                    NSLog("[NvisNOW] Metal 4 presentation failed code=%ld", error.code)
                     DispatchQueue.main.async { [weak self] in
                         guard let self else { return }
                         self.metal4Disabled = true
@@ -6913,7 +6913,7 @@ private final class NativeStreamFilteredMetalView: UIView, MTKViewDelegate {
             if metal4.submit(buffer:pixelBuffer,target:presentationFrame.texture,destination:destination,ticket:ticket,
                 waitForPrevious: waitForPrevious, completion: { [weak self] _,error in
                     if let error {
-                        NSLog("[OpenNOW] Metal 4 HDR failed code=%ld", error.code)
+                        NSLog("[NvisNOW] Metal 4 HDR failed code=%ld", error.code)
                         DispatchQueue.main.async { [weak self] in self?.metal4Disabled = true }
                     }
                 }) {
@@ -6950,7 +6950,7 @@ private final class NativeStreamFilteredMetalView: UIView, MTKViewDelegate {
             #if !targetEnvironment(simulator)
             let completeMetal4: @Sendable (Double, NSError?) -> Void = { [weak self, pixelBuffer] _, error in
                 _ = pixelBuffer
-                if let error { NSLog("[OpenNOW] Metal 4 effects failed code=%ld", error.code) }
+                if let error { NSLog("[NvisNOW] Metal 4 effects failed code=%ld", error.code) }
                 DispatchQueue.main.async { [weak self] in
                     guard let self, self.effectsGeneration == effectsToken else { return }
                     if error != nil { self.metal4Disabled = true }
@@ -7056,7 +7056,7 @@ private final class NativeStreamFilteredMetalView: UIView, MTKViewDelegate {
             _ = pixelBuffer
             if command.status == .error {
                 ticket?.recoverAfterGPUFailure()
-                if let error = command.error as NSError? { NSLog("[OpenNOW] Metal rendering failed code=%ld", error.code) }
+                if let error = command.error as NSError? { NSLog("[NvisNOW] Metal rendering failed code=%ld", error.code) }
             }
             mailbox.complete()
             guard checkEffectsFailure, command.status == .error else { return }

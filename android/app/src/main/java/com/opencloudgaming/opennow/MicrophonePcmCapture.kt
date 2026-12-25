@@ -28,7 +28,7 @@ internal class MicrophonePcmCapture(
             if (field != value) { generation.incrementAndGet(); field = value }
         }
     @Volatile private var closed = false
-    private val worker = Thread(::capture, "OpenNOW-microphone")
+    private val worker = Thread(::capture, "NvisNOW-microphone")
 
     fun start() = worker.start()
     fun stop() { closed = true; enabled = false }
