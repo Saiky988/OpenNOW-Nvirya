@@ -303,6 +303,7 @@ internal object NvisAssistStore {
 @Composable
 internal fun NvisNowStreamAssistOverlay(
     isStreaming: Boolean,
+    hudHidden: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -314,7 +315,7 @@ internal fun NvisNowStreamAssistOverlay(
     // Auto-clear toast
     LaunchedEffect(NvisAssistStore.toastText) {
         if (NvisAssistStore.toastText != null) {
-            delay(2100)
+            delay(1400)
             NvisAssistStore.toastText = null
         }
     }
@@ -406,7 +407,8 @@ internal fun NvisNowStreamAssistOverlay(
         }
 
         // 3. Isolated 1Hz Session Timer Pill
-        if (isStreaming && cfg.sessionTimer && !NvisAssistStore.uiHiddenByGesture) {
+        val effectiveHidden = NvisAssistStore.uiHiddenByGesture || hudHidden
+        if (isStreaming && cfg.sessionTimer && !effectiveHidden) {
             NvisSessionTimerPill(
                 limitMin = cfg.sessionLimitMin,
                 startedAtMs = NvisAssistStore.sessionStartedAtMs,

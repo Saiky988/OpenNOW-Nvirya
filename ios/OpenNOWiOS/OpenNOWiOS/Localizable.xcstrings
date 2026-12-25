@@ -2700,7 +2700,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "New games added"
+            "value": "Game mới thêm"
           }
         }
       }
@@ -3814,7 +3814,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tìm kiếm games"
+            "value": "Tìm kiếm game"
           }
         }
       }
@@ -4402,7 +4402,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cửa hàng"
+            "value": "Trang chủ"
           }
         }
       }
@@ -5183,6 +5183,296 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zortos"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trang chủ"
+          }
+        }
+      }
+    },
+    "Recommendations": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đề xuất cho bạn"
+          }
+        }
+      }
+    },
+    "Search your games": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm trong thư viện"
+          }
+        }
+      }
+    },
+    "Store catalog": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Danh mục cửa hàng"
+          }
+        }
+      }
+    },
+    "Your Games": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Game của bạn"
+          }
+        }
+      }
+    },
+    "All Games": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả"
+          }
+        }
+      }
+    },
+    "All Launchers": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tất cả nền tảng"
+          }
+        }
+      }
+    },
+    "Quick Settings": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cài đặt nhanh"
+          }
+        }
+      }
+    },
+    "QUICK SETTINGS": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CÀI ĐẶT NHANH"
+          }
+        }
+      }
+    },
+    "Stream Quality": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chất lượng luồng"
+          }
+        }
+      }
+    },
+    "Video & Display": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video & Hiển thị"
+          }
+        }
+      }
+    },
+    "Touch Input": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cảm ứng"
+          }
+        }
+      }
+    },
+    "Game Assist": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hỗ trợ Game"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chung"
+          }
+        }
+      }
+    },
+    "Stream": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luồng phát"
+          }
+        }
+      }
+    },
+    "Interface": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao diện"
+          }
+        }
+      }
+    },
+    "Game language, privacy, and app data": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngôn ngữ game, quyền riêng tư và dữ liệu"
+          }
+        }
+      }
+    },
+    "Resolution, codec, HDR, region": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ phân giải, codec, HDR, máy chủ"
+          }
+        }
+      }
+    },
+    "Mouse, keyboard, touch, controller": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuột, bàn phím, cảm ứng, tay cầm"
+          }
+        }
+      }
+    },
+    "Leave Queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rời hàng đợi"
+          }
+        }
+      }
+    },
+    "End Cloud Session": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết thúc phiên"
+          }
+        }
+      }
+    },
+    "Connecting stream": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang kết nối luồng"
+          }
+        }
+      }
+    },
+    "Setting up rig": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang chuẩn bị máy chủ"
+          }
+        }
+      }
+    },
+    "Allocating cloud GPU": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang cấp phát GPU đám mây"
+          }
+        }
+      }
+    },
+    "Starting session": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang khởi động phiên"
+          }
+        }
+      }
+    },
+    "Joining queue": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang vào hàng đợi"
+          }
+        }
+      }
+    },
+    "Queue paused": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hàng đợi tạm dừng"
+          }
+        }
+      }
+    },
+    "Keep Waiting": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiếp tục chờ"
+          }
+        }
+      }
+    },
+    "Leave Queue?": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rời hàng đợi?"
           }
         }
       }

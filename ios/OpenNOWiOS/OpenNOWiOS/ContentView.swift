@@ -85,6 +85,7 @@ struct ContentView: View {
                 MainTabView(initialPage: store.settings.launchPage)
             }
         }
+        .preferredColorScheme(.dark)
     }
 
     #if DEBUG
@@ -443,7 +444,31 @@ struct MainTabView: View {
                     .tag(tab)
             }
         }
-        .tint(brandAccent)
+        .tint(Color(hex: 0x2CE58B))
+        .preferredColorScheme(.dark)
+        .onAppear {
+            #if canImport(UIKit)
+            let bg = UIColor(red: 7/255, green: 9/255, blue: 13/255, alpha: 0.96)
+            let border = UIColor(white: 1.0, alpha: 0.08)
+
+            let tabBar = UITabBarAppearance()
+            tabBar.configureWithOpaqueBackground()
+            tabBar.backgroundColor = bg
+            tabBar.shadowColor = border
+            UITabBar.appearance().standardAppearance = tabBar
+            UITabBar.appearance().scrollEdgeAppearance = tabBar
+
+            let navBar = UINavigationBarAppearance()
+            navBar.configureWithOpaqueBackground()
+            navBar.backgroundColor = bg
+            navBar.shadowColor = border
+            navBar.titleTextAttributes = [.foregroundColor: UIColor.white]
+            navBar.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+            UINavigationBar.appearance().standardAppearance = navBar
+            UINavigationBar.appearance().scrollEdgeAppearance = navBar
+            UINavigationBar.appearance().compactAppearance = navBar
+            #endif
+        }
     }
 
     private var sidebarSurface: some View {

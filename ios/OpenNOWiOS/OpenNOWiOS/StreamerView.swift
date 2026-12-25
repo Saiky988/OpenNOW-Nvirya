@@ -690,8 +690,8 @@ struct StreamerView: View {
                             streamControlsRevealed = true
                         } label: {
                             Capsule()
-                                .fill(Color.white.opacity(0.32))
-                                .frame(width: 36, height: 4)
+                                .fill(Color.white.opacity(0.16))
+                                .frame(width: 24, height: 3)
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 7)
                                 .contentShape(Rectangle())
@@ -717,6 +717,7 @@ struct StreamerView: View {
                     store: nviryaStore,
                     inputBridge: coordinator.inputBridge,
                     isStreaming: coordinator.videoActive,
+                    hudHidden: streamChromeHidden,
                     onOpenControls: { coordinator.toggleControlsPanel() }
                 )
 
@@ -965,20 +966,62 @@ struct StreamerView: View {
     }
 
     private var streamOverlayButtons: some View {
-        HStack(spacing: 10) {
-            if coordinator.pictureInPictureAvailable {
-                NativeStreamOverlayButton(
-                    systemImage: coordinator.isPictureInPictureActive ? "pip.exit" : "pip.enter",
-                    label: coordinator.isPictureInPictureActive ? "Stop Picture in Picture" : "Start Picture in Picture"
-                ) {
-                    coordinator.togglePictureInPicture()
+        HStack(spacing: 0) {
+            Button {
+                coordinator.toggleControlsPanel()
+            } label: {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(Color(hex: 0x2CE58B))
+                        .frame(width: 5, height: 5)
+                    Image(systemName: "slider.horizontal.3")
+                        .font(.system(size: 11, weight: .semibold))
                 }
+                .foregroundStyle(.white.opacity(0.92))
+                .padding(.horizontal, 10)
+                .frame(height: 26)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Stream controls")
+
+            if coordinator.pictureInPictureAvailable {
+                Rectangle()
+                    .fill(Color.white.opacity(0.14))
+                    .frame(width: 0.8, height: 12)
+                Button {
+                    coordinator.togglePictureInPicture()
+                } label: {
+                    Image(systemName: coordinator.isPictureInPictureActive ? "pip.exit" : "pip.enter")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.82))
+                        .padding(.horizontal, 9)
+                        .frame(height: 26)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(coordinator.isPictureInPictureActive ? "Stop Picture in Picture" : "Start Picture in Picture")
             }
 
-            NativeStreamOverlayButton(systemImage: "slider.horizontal.3", label: "Stream controls") {
-                coordinator.toggleControlsPanel()
+            Rectangle()
+                .fill(Color.white.opacity(0.14))
+                .frame(width: 0.8, height: 12)
+            Button {
+                nviryaStore.toggleUIByGesture()
+            } label: {
+                Image(systemName: "eye.slash")
+                    .font(.system(size: 10.5, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.68))
+                    .padding(.horizontal, 8)
+                    .frame(height: 26)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Hide UI")
         }
+        .background(Color(hex: 0x0A0E14, opacity: 0.78), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8))
+        .opacity(0.76)
     }
     #else
     private let session: ActiveSession

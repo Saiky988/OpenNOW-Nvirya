@@ -132,7 +132,12 @@ struct NviryaToolkitOverlay: View {
     @ObservedObject var store: NviryaToolkitStore
     let inputBridge: NativeStreamInputBridge
     let isStreaming: Bool
+    var hudHidden: Bool = false
     var onOpenControls: () -> Void = {}
+
+    private var effectiveHidden: Bool {
+        store.uiHiddenByGesture || hudHidden
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -145,22 +150,24 @@ struct NviryaToolkitOverlay: View {
                         .allowsHitTesting(false)
                 }
 
-                if isStreaming && store.cfg.sessionTimer && !store.uiHiddenByGesture {
+                if isStreaming && store.cfg.sessionTimer && !effectiveHidden {
                     SessionTimerBadgeView(clock: store.sessionClock)
-                        .position(x: geo.size.width * 0.5, y: max(18, geo.safeAreaInsets.top + 14))
+                        .position(x: geo.size.width * 0.5, y: max(14, geo.safeAreaInsets.top + 10))
                         .allowsHitTesting(false)
                 }
 
-                if isStreaming && store.cfg.macroEnabled && (!store.uiHiddenByGesture || store.editingLayout) {
+                if isStreaming && store.cfg.macroEnabled && (!effectiveHidden || store.editingLayout) {
                     floatingMacroButtons(in: geo.size)
                 }
 
-                if isStreaming && store.cfg.quickBall && !store.uiHiddenByGesture && !store.editingLayout {
+                if isStreaming && store.cfg.quickBall && !effectiveHidden && !store.editingLayout {
                     quickBallView(in: geo.size)
                 }
 
                 if isStreaming {
-                    LyreFloatingBarHost(store: store, lyre: store.lyre, screenSize: geo.size)
+                    if !effectiveHidden {
+                        LyreFloatingBarHost(store: store, lyre: store.lyre, screenSize: geo.size)
+                    }
                     LyreCalibrationHost(store: store, lyre: store.lyre, screenSize: geo.size)
                 }
 
@@ -411,24 +418,30 @@ private struct MacroFloatingButton: View {
     let onDragEnd: () -> Void
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 1) {
             Image(systemName: isRunning ? "stop.fill" : (macro.mode == .hold ? "hand.tap.fill" : "play.fill"))
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 9, weight: .bold))
             Text(macro.name)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 7.5, weight: .semibold, design: .rounded))
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
-        .foregroundStyle(isRunning ? .black : .white)
-        .frame(width: 46, height: 46)
-        .background(isRunning ? AssistMatte.accent : AssistMatte.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(editing ? Color.accentColor : (isRunning ? AssistMatte.accent : AssistMatte.border),
-                              style: editing ? StrokeStyle(lineWidth: 2, dash: [4, 2]) : StrokeStyle(lineWidth: 1))
+        .foregroundStyle(isRunning ? Color(hex: 0x07090D) : .white.opacity(0.92))
+        .frame(width: 34, height: 34)
+        .background(
+            isRunning ? AssistMatte.accent : Color(hex: 0x0A0E14, opacity: 0.78),
+            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
         )
-        .opacity((idleFaded && !isRunning && !editing) ? 0.35 : 0.94)
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(
+                    editing ? AssistMatte.accent : (isRunning ? AssistMatte.accent : Color.white.opacity(0.16)),
+                    style: editing ? StrokeStyle(lineWidth: 1.4, dash: [3, 2]) : StrokeStyle(lineWidth: 0.8)
+                )
+        )
+        .opacity((idleFaded && !isRunning && !editing) ? 0.24 : 0.90)
         .onTapGesture { onTap() }
-        .onLongPressGesture(minimumDuration: 0.01, maximumDistance: 30, pressing: onHoldChanged, perform: {})
+        .onLongPressGesture(minimumDuration: 0.01, maximumDistance: 24, pressing: onHoldChanged, perform: {})
         .simultaneousGesture(
             DragGesture(minimumDistance: editing ? 2 : 9999, coordinateSpace: .global)
                 .onChanged { v in onDrag(v.location) }
@@ -437,7 +450,44 @@ private struct MacroFloatingButton: View {
     }
 }
 
-// MARK: - Isolated Lyre Floating Bar & Calibration Hosts (Zero Lag)
+// MARK: - Ultra-Compact Custom Scrub Track (No Oversized System Slider Knob)
+
+private struct LyreScrubTrack: View {
+    let progress: Double
+    let onSeek: (Double) -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            let clamped = min(max(progress, 0), 1)
+            let w = max(1, geo.size.width)
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.white.opacity(0.16))
+                    .frame(height: 3)
+                Capsule()
+                    .fill(AssistMatte.accent)
+                    .frame(width: max(3, w * CGFloat(clamped)), height: 3)
+                Circle()
+                    .fill(AssistMatte.accent)
+                    .frame(width: 8, height: 8)
+                    .shadow(color: AssistMatte.accent.opacity(0.45), radius: 3)
+                    .offset(x: max(0, min(w - 8, w * CGFloat(clamped) - 4)))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        let ratio = Double(v.location.x / w)
+                        onSeek(min(max(ratio, 0), 1))
+                    }
+            )
+        }
+        .frame(height: 16)
+    }
+}
+
+// MARK: - Isolated Lyre Micro-Bar & Calibration Hosts (Zero Lag)
 
 private struct LyreFloatingBarHost: View {
     @ObservedObject var store: NviryaToolkitStore
@@ -457,138 +507,146 @@ private struct LyreFloatingBarHost: View {
                 HStack {
                     Button { lyre.stealth = false } label: {
                         Image(systemName: "music.note")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white)
-                            .frame(width: 34, height: 34)
-                            .background(lyre.playing ? AssistMatte.accent : AssistMatte.panel, in: Circle())
-                            .overlay(Circle().strokeBorder(AssistMatte.border, lineWidth: 1))
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(lyre.playing ? Color(hex: 0x07090D) : .white.opacity(0.85))
+                            .frame(width: 26, height: 26)
+                            .background(lyre.playing ? AssistMatte.accent : Color(hex: 0x0A0E14, opacity: 0.76), in: Circle())
+                            .overlay(Circle().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 14)
+                    .padding(.top, 8)
                 }
                 Spacer()
             }
         } else {
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
+            VStack(spacing: 6) {
+                HStack(spacing: 6) {
                     Button { lyre.drawerOpen.toggle() } label: {
                         HStack(spacing: 4) {
-                            Image(systemName: "music.note").foregroundStyle(AssistMatte.accent)
+                            Image(systemName: "music.note")
+                                .font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(AssistMatte.accent)
                             Text(lyre.activeSongName)
-                                .font(.caption.weight(.semibold))
+                                .font(.system(size: 10.5, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
-                                .frame(maxWidth: 112, alignment: .leading)
+                                .frame(maxWidth: 84, alignment: .leading)
                             Image(systemName: lyre.drawerOpen ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 10, weight: .bold))
-                                .foregroundStyle(.white.opacity(0.65))
+                                .font(.system(size: 8.5, weight: .bold))
+                                .foregroundStyle(.white.opacity(0.55))
                         }
                     }.buttonStyle(.plain)
 
-                    Slider(
-                        value: Binding(
-                            get: { lyre.totalDurMs > 0 ? lyre.elapsedMs / lyre.totalDurMs : 0 },
-                            set: { lyre.seek(toRatio: $0) }
-                        ),
-                        in: 0...1
+                    LyreScrubTrack(
+                        progress: lyre.totalDurMs > 0 ? lyre.elapsedMs / lyre.totalDurMs : 0,
+                        onSeek: { lyre.seek(toRatio: $0) }
                     )
-                    .tint(AssistMatte.accent)
-                    .frame(minWidth: 74, maxWidth: 130)
+                    .frame(minWidth: 56, maxWidth: 96)
 
                     Text("\(NviryaLyreEngine.formatTime(lyre.elapsedMs))/\(NviryaLyreEngine.formatTime(lyre.totalDurMs))")
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.75))
+                        .font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white.opacity(0.68))
 
-                    Button { lyre.advance(by: -1) } label: { Image(systemName: "backward.end.fill").foregroundStyle(.white) }.buttonStyle(.plain)
-                    Button { lyre.togglePlayPause() } label: {
-                        Image(systemName: (lyre.playing && !lyre.paused) ? "pause.fill" : "play.fill")
-                            .foregroundStyle(AssistMatte.accent)
-                            .font(.subheadline.bold())
-                    }.buttonStyle(.plain)
-                    Button { lyre.advance(by: 1) } label: { Image(systemName: "forward.end.fill").foregroundStyle(.white) }.buttonStyle(.plain)
-                    Button { lyre.stealth = true } label: { Image(systemName: "eye.slash").foregroundStyle(.white.opacity(0.8)) }.buttonStyle(.plain)
-                    Button { lyre.stop(keepBarVisible: false) } label: { Image(systemName: "xmark").foregroundStyle(.white.opacity(0.8)) }.buttonStyle(.plain)
+                    HStack(spacing: 6) {
+                        Button { lyre.advance(by: -1) } label: {
+                            Image(systemName: "backward.end.fill").font(.system(size: 10)).foregroundStyle(.white.opacity(0.86))
+                        }.buttonStyle(.plain)
+                        Button { lyre.togglePlayPause() } label: {
+                            Image(systemName: (lyre.playing && !lyre.paused) ? "pause.fill" : "play.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(AssistMatte.accent)
+                        }.buttonStyle(.plain)
+                        Button { lyre.advance(by: 1) } label: {
+                            Image(systemName: "forward.end.fill").font(.system(size: 10)).foregroundStyle(.white.opacity(0.86))
+                        }.buttonStyle(.plain)
+                        Button { lyre.stealth = true } label: {
+                            Image(systemName: "eye.slash").font(.system(size: 10)).foregroundStyle(.white.opacity(0.65))
+                        }.buttonStyle(.plain)
+                        Button { lyre.stop(keepBarVisible: false) } label: {
+                            Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.65))
+                        }.buttonStyle(.plain)
+                    }
                 }
-                .font(.caption)
-                .padding(.horizontal, 12).padding(.vertical, 8)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
 
                 if lyre.drawerOpen {
-                    VStack(spacing: 8) {
-                        HStack(spacing: 6) {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 5) {
                             TextField(store.tr("Search songs..."), text: $lyre.searchQuery)
-                                .font(.caption)
+                                .font(.system(size: 11))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(AssistMatte.field, in: RoundedRectangle(cornerRadius: 8))
+                                .padding(.horizontal, 8).padding(.vertical, 5)
+                                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
                             Button("Auto-Key") { lyre.autoFitKey() }
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 8).padding(.vertical, 6)
-                                .background(AssistMatte.accent.opacity(0.22), in: RoundedRectangle(cornerRadius: 8))
+                                .font(.system(size: 10, weight: .semibold))
+                                .padding(.horizontal, 7).padding(.vertical, 5)
+                                .background(AssistMatte.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 7))
                                 .foregroundStyle(AssistMatte.accent)
                             Button("A-B") { lyre.toggleABLoop() }
-                                .font(.caption2.weight(.semibold))
-                                .padding(.horizontal, 8).padding(.vertical, 6)
-                                .background((lyre.loopAMs != nil ? Color.orange : Color.white).opacity(0.20), in: RoundedRectangle(cornerRadius: 8))
+                                .font(.system(size: 10, weight: .semibold))
+                                .padding(.horizontal, 7).padding(.vertical, 5)
+                                .background((lyre.loopAMs != nil ? Color.orange : Color.white).opacity(0.16), in: RoundedRectangle(cornerRadius: 7))
                                 .foregroundStyle(lyre.loopAMs != nil ? .orange : .white)
                             Button { lyre.calibratingGrid.toggle() } label: {
                                 Image(systemName: "grid")
-                                    .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 8).padding(.vertical, 6)
-                                    .background(Color.blue.opacity(0.22), in: RoundedRectangle(cornerRadius: 8))
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .padding(.horizontal, 7).padding(.vertical, 5)
+                                    .background(Color.cyan.opacity(0.18), in: RoundedRectangle(cornerRadius: 7))
                                     .foregroundStyle(.cyan)
                             }
                         }
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 5) {
                                 ForEach(lyre.availableTags(), id: \.self) { tag in
                                     Button(tag) { lyre.activeTag = tag }
-                                        .font(.caption2.weight(.semibold))
-                                        .padding(.horizontal, 10).padding(.vertical, 4)
-                                        .background(lyre.activeTag == tag ? AssistMatte.accent : AssistMatte.field, in: Capsule())
-                                        .foregroundStyle(lyre.activeTag == tag ? .black : .white.opacity(0.85))
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .padding(.horizontal, 8).padding(.vertical, 3)
+                                        .background(lyre.activeTag == tag ? AssistMatte.accent : Color.white.opacity(0.08), in: Capsule())
+                                        .foregroundStyle(lyre.activeTag == tag ? Color(hex: 0x07090D) : .white.opacity(0.82))
                                 }
                             }
                         }
                         ScrollView {
-                            LazyVStack(spacing: 4) {
+                            LazyVStack(spacing: 3) {
                                 ForEach(lyre.filteredSongs()) { song in
                                     HStack {
                                         VStack(alignment: .leading, spacing: 1) {
                                             Text(song.name)
-                                                .font(.caption.weight(.semibold))
+                                                .font(.system(size: 11, weight: .semibold))
                                                 .foregroundStyle(.white)
                                                 .lineLimit(1)
                                             Text("\(song.tag) · \(song.bpm) BPM · \(NviryaLyreEngine.formatTime(song.durMs))")
-                                                .font(.system(size: 10))
-                                                .foregroundStyle(.white.opacity(0.55))
+                                                .font(.system(size: 9.5))
+                                                .foregroundStyle(.white.opacity(0.50))
                                         }
                                         Spacer()
                                         Button { lyre.toggleFavorite(song.id) } label: {
                                             Image(systemName: lyre.isFavorite(song.id) ? "star.fill" : "star")
-                                                .font(.caption)
-                                                .foregroundStyle(lyre.isFavorite(song.id) ? .yellow : .white.opacity(0.45))
+                                                .font(.system(size: 10))
+                                                .foregroundStyle(lyre.isFavorite(song.id) ? .yellow : .white.opacity(0.40))
                                         }.buttonStyle(.plain)
                                         Button { lyre.playSong(song) } label: {
                                             Image(systemName: (lyre.activeSongId == song.id && lyre.playing && !lyre.paused) ? "pause.circle.fill" : "play.circle.fill")
-                                                .font(.title3)
+                                                .font(.system(size: 17))
                                                 .foregroundStyle(AssistMatte.accent)
                                         }.buttonStyle(.plain)
                                     }
-                                    .padding(.horizontal, 10).padding(.vertical, 6)
-                                    .background(lyre.activeSongId == song.id ? AssistMatte.accent.opacity(0.16) : AssistMatte.card, in: RoundedRectangle(cornerRadius: 8))
+                                    .padding(.horizontal, 8).padding(.vertical, 5)
+                                    .background(lyre.activeSongId == song.id ? AssistMatte.accent.opacity(0.14) : Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 7))
                                 }
                             }
                         }
-                        .frame(maxHeight: min(210, size.height * 0.44))
+                        .frame(maxHeight: min(175, size.height * 0.38))
                     }
-                    .padding(.horizontal, 10).padding(.bottom, 10)
+                    .padding(.horizontal, 8).padding(.bottom, 8)
                 }
             }
-            .frame(maxWidth: min(500, size.width - 28))
-            .background(AssistMatte.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(AssistMatte.border, lineWidth: 1))
-            .shadow(color: .black.opacity(0.45), radius: 14, y: 6)
-            .padding(.top, 10)
+            .frame(maxWidth: min(350, size.width - 28))
+            .background(Color(hex: 0x0A0E14, opacity: 0.90), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8))
+            .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+            .padding(.top, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
     }
@@ -1567,25 +1625,136 @@ struct GameAssistSettingsView: View {
 private struct MacroLayoutEditorLayer: View {
     @ObservedObject var store: NviryaToolkitStore
     let screenSize: CGSize
+    @State private var activeMacroIdx: Int = 0
+    @State private var selectedStepIdx: Int? = nil
+
+    private var safeMacroIdx: Int {
+        guard !store.cfg.macros.isEmpty else { return 0 }
+        return min(max(activeMacroIdx, 0), store.cfg.macros.count - 1)
+    }
 
     var body: some View {
         ZStack {
-            ForEach(Array(store.cfg.macros.indices), id: \.self) { mIdx in
-                MacroStepsEditorGroup(store: store, macroIndex: mIdx, screenSize: screenSize)
+            if !store.cfg.macros.isEmpty {
+                let mIdx = safeMacroIdx
+                MacroStepsEditorGroup(
+                    store: store,
+                    macroIndex: mIdx,
+                    selectedStepIdx: $selectedStepIdx,
+                    screenSize: screenSize
+                )
             }
+
             VStack {
-                HStack(spacing: 12) {
-                    Text(store.tr("Edit Layout")).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                HStack(spacing: 6) {
+                    if !store.cfg.macros.isEmpty {
+                        let mIdx = safeMacroIdx
+                        let activeMacro = store.cfg.macros[mIdx]
+                        Menu {
+                            ForEach(Array(store.cfg.macros.enumerated()), id: \.offset) { idx, m in
+                                Button {
+                                    activeMacroIdx = idx
+                                    selectedStepIdx = nil
+                                } label: {
+                                    Text(idx == mIdx ? "\(m.name) (\(m.steps.count))" : "\(m.name) (\(m.steps.count))")
+                                }
+                            }
+                            Divider()
+                            Button {
+                                store.addMacro()
+                                activeMacroIdx = max(0, store.cfg.macros.count - 1)
+                                selectedStepIdx = nil
+                            } label: {
+                                Label(store.tr("New Macro"), systemImage: "plus.circle")
+                            }
+                            if store.cfg.macros.count > 1 {
+                                Button(role: .destructive) {
+                                    store.deleteMacro(id: activeMacro.id)
+                                    activeMacroIdx = max(0, min(activeMacroIdx, store.cfg.macros.count - 1))
+                                    selectedStepIdx = nil
+                                } label: {
+                                    Label(store.tr("Delete Macro"), systemImage: "trash")
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(activeMacro.name)
+                                    .font(.system(size: 11, weight: .bold))
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 8.5, weight: .bold))
+                            }
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 9).padding(.vertical, 5)
+                            .background(Color.white.opacity(0.10), in: Capsule())
+                        }
+
+                        Button {
+                            store.addStep(toMacroId: activeMacro.id, type: .tap)
+                            selectedStepIdx = max(0, store.cfg.macros[safeMacroIdx].steps.count - 1)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "plus.circle.fill").font(.system(size: 10))
+                                Text("Điểm").font(.system(size: 10.5, weight: .semibold))
+                            }
+                            .foregroundStyle(AssistMatte.accent)
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(AssistMatte.accent.opacity(0.16), in: Capsule())
+                        }.buttonStyle(.plain)
+
+                        Button {
+                            store.addStep(toMacroId: activeMacro.id, type: .bar)
+                            selectedStepIdx = max(0, store.cfg.macros[safeMacroIdx].steps.count - 1)
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "rectangle.dashed").font(.system(size: 10))
+                                Text("Vùng").font(.system(size: 10.5, weight: .semibold))
+                            }
+                            .foregroundStyle(.cyan)
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(Color.cyan.opacity(0.16), in: Capsule())
+                        }.buttonStyle(.plain)
+
+                        Button {
+                            let idx = safeMacroIdx
+                            guard !store.cfg.macros[idx].steps.isEmpty else { return }
+                            let target = selectedStepIdx.flatMap { $0 < store.cfg.macros[idx].steps.count ? $0 : nil }
+                                ?? (store.cfg.macros[idx].steps.count - 1)
+                            store.cfg.macros[idx].steps.remove(at: target)
+                            selectedStepIdx = nil
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: "trash").font(.system(size: 10))
+                                Text("Xoá").font(.system(size: 10.5, weight: .semibold))
+                            }
+                            .foregroundStyle(Color(hex: 0xFF6B72))
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(Color(hex: 0xFF6B72).opacity(0.16), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
+
+                    Button {
+                        store.resetDefaultMacros()
+                        activeMacroIdx = 0
+                        selectedStepIdx = nil
+                    } label: {
+                        Image(systemName: "arrow.counterclockwise")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.75))
+                            .padding(6)
+                            .background(Color.white.opacity(0.08), in: Circle())
+                    }.buttonStyle(.plain)
+
                     Button(store.tr("Done")) { store.editingLayout = false }
-                        .font(.subheadline.weight(.bold))
-                        .padding(.horizontal, 14).padding(.vertical, 6)
+                        .font(.system(size: 11, weight: .bold))
+                        .padding(.horizontal, 12).padding(.vertical, 5)
                         .background(AssistMatte.accent, in: Capsule())
-                        .foregroundStyle(.black)
+                        .foregroundStyle(Color(hex: 0x07090D))
                 }
-                .padding(.horizontal, 16).padding(.vertical, 8)
-                .background(AssistMatte.panel, in: Capsule())
-                .overlay(Capsule().strokeBorder(AssistMatte.border, lineWidth: 1))
-                .padding(.top, 16)
+                .padding(.horizontal, 10).padding(.vertical, 6)
+                .background(Color(hex: 0x0A0E14, opacity: 0.92), in: Capsule())
+                .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+                .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+                .padding(.top, 10)
                 Spacer()
             }
         }
@@ -1595,12 +1764,26 @@ private struct MacroLayoutEditorLayer: View {
 private struct MacroStepsEditorGroup: View {
     @ObservedObject var store: NviryaToolkitStore
     let macroIndex: Int
+    @Binding var selectedStepIdx: Int?
     let screenSize: CGSize
 
     var body: some View {
         let steps = store.cfg.macros[macroIndex].steps
         ForEach(Array(steps.indices), id: \.self) { sIdx in
-            MacroSingleStepHandle(store: store, macroIndex: macroIndex, stepIndex: sIdx, screenSize: screenSize)
+            MacroSingleStepHandle(
+                store: store,
+                macroIndex: macroIndex,
+                stepIndex: sIdx,
+                isSelected: selectedStepIdx == sIdx,
+                onSelect: { selectedStepIdx = sIdx },
+                onDelete: {
+                    if sIdx < store.cfg.macros[macroIndex].steps.count {
+                        store.cfg.macros[macroIndex].steps.remove(at: sIdx)
+                        selectedStepIdx = nil
+                    }
+                },
+                screenSize: screenSize
+            )
         }
     }
 }
@@ -1609,6 +1792,9 @@ private struct MacroSingleStepHandle: View {
     @ObservedObject var store: NviryaToolkitStore
     let macroIndex: Int
     let stepIndex: Int
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let onDelete: () -> Void
     let screenSize: CGSize
 
     var body: some View {
@@ -1623,50 +1809,79 @@ private struct MacroSingleStepHandle: View {
     private func pointHandle(step: NviryaMacroStep) -> some View {
         let px = CGFloat(step.x / 100.0) * screenSize.width
         let py = CGFloat(step.y / 100.0) * screenSize.height
-        return Circle()
-            .fill(Color.accentColor.opacity(0.9))
-            .frame(width: 30, height: 30)
-            .overlay(Text("\(stepIndex + 1)").font(.caption2.bold()).foregroundStyle(.white))
-            .overlay(Circle().strokeBorder(.white, lineWidth: 2))
-            .position(x: px, y: py)
-            .gesture(
-                DragGesture(coordinateSpace: .global).onChanged { v in
-                    let nx = Double(v.location.x / max(1, screenSize.width)) * 100.0
-                    let ny = Double(v.location.y / max(1, screenSize.height)) * 100.0
-                    store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 99)
-                    store.cfg.macros[macroIndex].steps[stepIndex].y = nvClamp(ny, 1, 99)
+        return ZStack(alignment: .topTrailing) {
+            Circle()
+                .fill(isSelected ? AssistMatte.accent : Color(hex: 0x1E90FF).opacity(0.88))
+                .frame(width: 26, height: 26)
+                .overlay(Text("\(stepIndex + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(isSelected ? Color(hex: 0x07090D) : .white))
+                .overlay(Circle().strokeBorder(.white, lineWidth: isSelected ? 2 : 1.2))
+            if isSelected {
+                Button(action: onDelete) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 7, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 14, height: 14)
+                        .background(Color(hex: 0xFF4D58), in: Circle())
                 }
-            )
+                .buttonStyle(.plain)
+                .offset(x: 6, y: -6)
+            }
+        }
+        .position(x: px, y: py)
+        .onTapGesture { onSelect() }
+        .gesture(
+            DragGesture(coordinateSpace: .global).onChanged { v in
+                onSelect()
+                let nx = Double(v.location.x / max(1, screenSize.width)) * 100.0
+                let ny = Double(v.location.y / max(1, screenSize.height)) * 100.0
+                store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 99)
+                store.cfg.macros[macroIndex].steps[stepIndex].y = nvClamp(ny, 1, 99)
+            }
+        )
     }
 
     private func boxHandle(step: NviryaMacroStep) -> some View {
         let bx = CGFloat(step.x / 100.0) * screenSize.width
         let by = CGFloat(step.y / 100.0) * screenSize.height
         let bw = max(44, CGFloat(step.w / 100.0) * screenSize.width)
-        let bh = max(36, CGFloat(step.h / 100.0) * screenSize.height)
+        let bh = max(34, CGFloat(step.h / 100.0) * screenSize.height)
+        let tint: Color = isSelected ? AssistMatte.accent : Color(hex: 0x1E90FF)
         return ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.accentColor.opacity(0.22))
+            RoundedRectangle(cornerRadius: 7)
+                .fill(tint.opacity(0.18))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .strokeBorder(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [5, 3]))
+                    RoundedRectangle(cornerRadius: 7)
+                        .strokeBorder(tint, style: StrokeStyle(lineWidth: isSelected ? 1.8 : 1.2, dash: [4, 3]))
                 )
             if step.t == .bar {
-                VStack(spacing: 3) {
+                VStack(spacing: 2) {
                     ForEach(0..<nvClamp(step.opts, 2, 6), id: \.self) { i in
                         RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(Color.accentColor.opacity(0.85), lineWidth: 1)
-                            .overlay(Text("\(i + 1)").font(.caption2.bold()).foregroundStyle(.white))
+                            .strokeBorder(tint.opacity(0.80), lineWidth: 0.8)
+                            .overlay(Text("\(i + 1)").font(.system(size: 9, weight: .bold)).foregroundStyle(.white))
                     }
                 }
-                .padding(4)
+                .padding(3)
+            }
+            if isSelected {
+                Button(action: onDelete) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 16, height: 16)
+                        .background(Color(hex: 0xFF4D58), in: Circle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                .offset(x: 6, y: -6)
             }
             Circle()
-                .fill(Color.accentColor)
-                .frame(width: 24, height: 24)
-                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .fill(tint)
+                .frame(width: 18, height: 18)
+                .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
                 .gesture(
                     DragGesture(coordinateSpace: .global).onChanged { v in
+                        onSelect()
                         let nw = Double((v.location.x - bx) / max(1, screenSize.width)) * 100.0
                         let nh = Double((v.location.y - by) / max(1, screenSize.height)) * 100.0
                         store.cfg.macros[macroIndex].steps[stepIndex].w = nvClamp(nw, 6, 85)
@@ -1676,8 +1891,10 @@ private struct MacroSingleStepHandle: View {
         }
         .frame(width: bw, height: bh)
         .position(x: bx + bw / 2, y: by + bh / 2)
+        .onTapGesture { onSelect() }
         .gesture(
             DragGesture(coordinateSpace: .global).onChanged { v in
+                onSelect()
                 let nx = Double((v.location.x - bw / 2) / max(1, screenSize.width)) * 100.0
                 let ny = Double((v.location.y - bh / 2) / max(1, screenSize.height)) * 100.0
                 store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 95)
