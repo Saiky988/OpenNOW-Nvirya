@@ -85,18 +85,19 @@ struct LibraryView: View {
             if dynamicTypeSize.isAccessibilitySize {
                 collectionPicker.pickerStyle(.menu)
             } else {
-                collectionPicker.pickerStyle(.segmented)
+                libraryCollectionSwitch
             }
 
             HStack(spacing: OpenNOWSpacing.sm) {
-                VStack(alignment: .leading, spacing: OpenNOWSpacing.xs) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(criteria.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                          ? (criteria.favoritesOnly ? "Favorites" : "Your Games") : "Search Results")
-                        .font(OpenNOWFont.sectionHead)
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(OpenNOWPalette.textPrimary)
                     Text(presentation.countLabel)
-                        .font(.subheadline)
-                        .foregroundStyle(OpenNOWPalette.textMuted)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(OpenNOWPalette.textFaint)
+                        .monospacedDigit()
                 }
 
                 Spacer(minLength: OpenNOWSpacing.sm)
@@ -105,22 +106,54 @@ struct LibraryView: View {
                     ProgressView().controlSize(.small).accessibilityLabel("Updating library")
                 }
 
-                Button { showingFilters = true } label: {
-                    Image(systemName: criteria.hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
-                        .font(.title3)
-                        .minimumHitTarget()
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Button {
+                        Haptics.light()
+                        withAnimation(OpenNOWMotion.fast) {
+                            layout = layout == .grid ? .list : .grid
+                        }
+                    } label: {
+                        Image(systemName: effectiveLayout == .grid ? "list.bullet" : "square.grid.2x2")
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(OpenNOWPalette.textMuted)
+                            .frame(width: 36, height: 36)
+                            .background(OpenNOWPalette.surfaceRaised, in: Circle())
+                            .overlay { Circle().strokeBorder(OpenNOWPalette.hairline, lineWidth: 1) }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(effectiveLayout == .grid ? "Switch to list view" : "Switch to grid view")
                 }
+
+                Button {
+                    Haptics.light()
+                    showingFilters = true
+                } label: {
+                    Image(systemName: criteria.hasFilters ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease")
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(criteria.hasFilters ? store.settings.uiAccent.onAccent : OpenNOWPalette.textMuted)
+                        .frame(width: 36, height: 36)
+                        .background(criteria.hasFilters ? store.settings.uiAccent.color : OpenNOWPalette.surfaceRaised, in: Circle())
+                        .overlay {
+                            if !criteria.hasFilters {
+                                Circle().strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                            }
+                        }
+                }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Filter Library")
                 .accessibilityValue(criteria.hasFilters ? "Filters active" : "No filters")
+
                 libraryOptions
             }
 
             if presentation.stores.count > 1 || criteria.storefront != nil {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: OpenNOWSpacing.sm) {
-                        launcherChip(nil, title: "All Launchers")
+                    HStack(spacing: 8) {
+                        launcherChip(nil, title: String(localized: "All Launchers"))
                         ForEach(filterOptions(presentation.stores, selected: criteria.storefront), id: \.self) { storefront in
-                            launcherChip(storefront, title: storeDisplayName(storefront))
+                            if let display = NvisStoreFormatter.displayName(storefront) {
+                                launcherChip(storefront, title: display)
+                            }
                         }
                     }
                 }
@@ -146,6 +179,46 @@ struct LibraryView: View {
                 }
             }
         }
+    }
+
+    private var libraryCollectionSwitch: some View {
+        HStack(spacing: 4) {
+            collectionTabButton(title: "All Games", selected: !criteria.favoritesOnly) {
+                criteria.favoritesOnly = false
+            }
+            collectionTabButton(title: "Favorites", selected: criteria.favoritesOnly) {
+                criteria.favoritesOnly = true
+            }
+        }
+        .padding(4)
+        .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+        }
+    }
+
+    private func collectionTabButton(
+        title: LocalizedStringKey,
+        selected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button {
+            Haptics.light()
+            withAnimation(OpenNOWMotion.fast) { action() }
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(selected ? OpenNOWPalette.textPrimary : OpenNOWPalette.textMuted)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 36)
+                .background(
+                    selected ? OpenNOWPalette.surfaceInset : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var collectionPicker: some View {
@@ -299,20 +372,9 @@ struct LibraryView: View {
     }
 
     private func launcherChip(_ storefront: String?, title: String) -> some View {
-        let selected = criteria.storefront == storefront
-        return Button {
+        NvisFilterPill(title: title, isSelected: criteria.storefront == storefront) {
             criteria.storefront = storefront
-        } label: {
-            Text(title)
-                .font(.subheadline.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? OpenNOWPalette.textPrimary : OpenNOWPalette.textMuted)
-                .padding(.horizontal, OpenNOWSpacing.md)
-                .frame(minHeight: OpenNOWSpacing.hitTarget)
-                .background(selected ? OpenNOWPalette.surfaceInset : .clear, in: Capsule())
-                .overlay(Capsule().strokeBorder(selected ? OpenNOWPalette.hairline : .clear, lineWidth: 1))
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func filterChip(_ title: String, remove: @escaping () -> Void) -> some View {
@@ -508,16 +570,16 @@ struct LibraryCatalogIndex: Sendable {
         for game in games {
             try Task.checkCancellation()
             let ownedStores = game.ownedStorefronts
-            let storefronts = (ownedStores.isEmpty ? gameResolvedStores(game: game) : ownedStores)
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
-                .filter { !$0.isEmpty && $0 != "AUTO" }
+            let storefronts = NvisStoreFormatter.cleanStores(
+                ownedStores.isEmpty ? gameResolvedStores(game: game) : ownedStores
+            ).map { $0.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() }
             stores.formUnion(storefronts)
             if !game.genre.isEmpty && game.genre != "Cloud Game" { genres.insert(game.genre) }
             if !game.platform.isEmpty { platforms.insert(game.platform) }
             let searchableText = catalogSearchText(for: game)
             entries.append(LibraryCatalogEntry(
                 game: game, storefronts: storefronts,
-                subtitle: storefronts.map(storeDisplayName).joined(separator: " · "),
+                subtitle: NvisStoreFormatter.cleanSubtitle(stores: storefronts, genre: game.genre, limit: 2),
                 searchableText: searchableText,
                 supportsTouch: NativeTouchSupport.catalogClaimsTouchSupport(game),
                 lastPlayed: game.lastPlayedInstant ?? .distantPast
@@ -714,11 +776,12 @@ private struct LibraryGameTile: View, Equatable {
             .overlay(alignment: .topTrailing) {
                 if item.isFavorite && layout == .grid {
                     Image(systemName: "heart.fill")
-                        .font(.caption.weight(.semibold))
+                        .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(.white)
-                        .padding(8)
-                        .background(.black.opacity(0.72), in: Circle())
-                        .padding(8)
+                        .frame(width: 24, height: 24)
+                        .background(.black.opacity(0.62), in: Circle())
+                        .overlay { Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5) }
+                        .padding(7)
                         .accessibilityHidden(true)
                 }
             }

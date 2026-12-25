@@ -314,6 +314,7 @@ struct PrintedWasteQueueView: View {
                     zoneList
                 }
             }
+            .background(OpenNOWPalette.surfaceBase.ignoresSafeArea())
             .navigationTitle("Server")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -322,12 +323,10 @@ struct PrintedWasteQueueView: View {
                         dismiss()
                     }
                 }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !isLoading, fetchError == nil, !zones.isEmpty {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Launch", action: confirmSelection)
-                            .tint(accent.color)
-                            .disabled(selectedZoneUrl == nil)
-                    }
+                    launchFooter
                 }
             }
         }
@@ -399,36 +398,116 @@ struct PrintedWasteQueueView: View {
         .accessibilityHint("Let GeForce NOW choose a server without PrintedWaste routing data")
     }
 
+    private var launchFooter: some View {
+        VStack(spacing: 8) {
+            Button(action: confirmSelection) {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill")
+                        .font(.subheadline.weight(.bold))
+                    if let selected = selectedRoutingZone {
+                        Text("Launch · \(selected.title)")
+                            .lineLimit(1)
+                    } else {
+                        Text("Launch")
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(NvisPrimaryButtonStyle())
+            .disabled(selectedZoneUrl == nil)
+
+            Button("Use Provider Default") {
+                onConfirm(nil)
+                dismiss()
+            }
+            .font(.caption.weight(.medium))
+            .foregroundStyle(OpenNOWPalette.textMuted)
+            .frame(minHeight: 28)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
+        .background(OpenNOWPalette.surfaceBase.opacity(0.98))
+        .overlay(alignment: .top) {
+            Rectangle().fill(OpenNOWPalette.hairline).frame(height: 0.75)
+        }
+    }
+
     private var zoneList: some View {
         let selected = selectedRoutingZone
         let recommended = autoZone
         return List {
             Section {
-                routingPicker
-                if let selected {
-                    LabeledContent("Selected Server", value: selected.title)
-                }
-                providerDefaultButton
+                routingModeBar
+                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .listRowBackground(Color.clear)
             } header: {
-                Text(game.title).textCase(nil)
+                Text(game.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(OpenNOWPalette.textMuted)
+                    .textCase(nil)
             } footer: {
-                routingStatus(selected: selected)
+                if isTestingPings {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.mini).accessibilityHidden(true)
+                        Text("Measuring latency")
+                    }
+                    .font(.caption)
+                    .foregroundStyle(OpenNOWPalette.textMuted)
+                }
             }
+
             ForEach(regionGroups, id: \.region) { group in
                 locationGroup(group, selected: selected, recommended: recommended)
             }
+
+            Section {
+                routingStatus(selected: selected)
+                    .font(.caption2)
+                    .foregroundStyle(OpenNOWPalette.textFaint)
+                    .listRowBackground(Color.clear)
+            }
         }
         .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .background(OpenNOWPalette.surfaceBase)
         .refreshable { await loadZones() }
     }
 
-    private var routingPicker: some View {
-        Picker("Routing", selection: $routingPreference) {
-            Text("Automatic").tag(RoutingPreference.auto)
-            Text("Closest").tag(RoutingPreference.closest)
-            Text("Manual").tag(RoutingPreference.manual)
+    private var routingModeBar: some View {
+        HStack(spacing: 4) {
+            routingModeButton(.auto, title: "Automatic")
+            routingModeButton(.closest, title: "Closest")
+            routingModeButton(.manual, title: "Manual")
         }
-        .pickerStyle(.menu)
+        .padding(4)
+        .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+        }
+    }
+
+    private func routingModeButton(_ mode: RoutingPreference, title: LocalizedStringKey) -> some View {
+        let isSelected = routingPreference == mode
+        return Button {
+            Haptics.light()
+            withAnimation(OpenNOWMotion.fast) {
+                routingPreference = mode
+            }
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(isSelected ? OpenNOWPalette.textPrimary : OpenNOWPalette.textMuted)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 34)
+                .background(
+                    isSelected ? OpenNOWPalette.surfaceInset : Color.clear,
+                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private func locationGroup(
@@ -453,7 +532,11 @@ struct PrintedWasteQueueView: View {
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(selectedAtLocation != nil ? .isSelected : [])
                 .accessibilityHint("Select this location manually")
-                .listRowBackground(isRecommended ? accent.color.opacity(0.12) : nil)
+                .listRowBackground(
+                    selectedAtLocation != nil
+                        ? OpenNOWPalette.surfaceInset
+                        : OpenNOWPalette.surfaceRaised
+                )
             }
         }
     }
@@ -713,18 +796,23 @@ private struct ZoneRow: View {
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                if isRecommended {
-                    Label("Recommended", systemImage: "star.fill")
-                        .labelStyle(.titleAndIcon)
-                        .font(.footnote.weight(.semibold))
+                HStack(spacing: 7) {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
+                    if isRecommended {
+                        Text("Recommended")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(accent.color)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(accent.color.opacity(0.14), in: Capsule())
+                    }
                 }
                 queueLabel
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(OpenNOWPalette.textMuted)
                 if dynamicTypeSize.isAccessibilitySize {
                     connectionMetrics
                 }
@@ -736,15 +824,13 @@ private struct ZoneRow: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
 
-            if isSelected {
-                Image(systemName: "checkmark")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(accent.color)
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isSelected ? accent.color : OpenNOWPalette.textFaint.opacity(0.45))
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 6)
-        .frame(minHeight: 44)
+        .padding(.vertical, 5)
+        .frame(minHeight: 48)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
@@ -752,52 +838,49 @@ private struct ZoneRow: View {
     @ViewBuilder
     private var queueLabel: some View {
         if zone.queuePosition >= 0 {
-            Text("Queue \(zone.queuePosition)")
+            Text("Queue \(zone.queuePosition)").monospacedDigit()
         } else {
             Text("Queue unavailable")
         }
     }
 
     private var connectionMetrics: some View {
-        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
+        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing, spacing: 3) {
             if let wait = PrintedWasteQueuePresentation.estimatedWait(etaMs: zone.etaMs) {
                 Text("Est. \(wait)")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                    .monospacedDigit()
                     .accessibilityLabel("Estimated wait \(wait)")
             } else {
                 Text("Wait unavailable")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.caption2)
+                    .foregroundStyle(OpenNOWPalette.textFaint)
             }
             latency
         }
     }
 
     private var latency: some View {
-        HStack(spacing: 3) {
-            // Colour is never the only signal.
-            if let level = pingLevel, level != .good, let glyph = level.glyph {
-                Image(systemName: glyph).font(.caption2)
-            }
+        HStack(spacing: 5) {
+            NvisSignalBars(pingMs: zone.pingMs, isMeasuring: zone.isMeasuring)
             Group {
                 if let pingMs = zone.pingMs {
                     Text("\(pingMs) ms").monospacedDigit()
                 } else if zone.isMeasuring {
                     Text("Testing")
                 } else {
-                    Text("Latency unavailable")
+                    Text("—")
                 }
             }
         }
-        .font(.footnote)
-        .foregroundStyle(pingLevel?.tint ?? .secondary)
+        .font(.caption)
+        .foregroundStyle(pingLevel?.tint ?? OpenNOWPalette.textMuted)
     }
 
     private var pingLevel: StreamQualityLevel? {
         zone.pingMs.map(StreamQuality.serverPing)
     }
-
 }
 
 extension View {

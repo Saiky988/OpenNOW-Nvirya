@@ -68,6 +68,9 @@ struct BrowseView: View {
     private func browseHeader(result: BrowseCatalogSnapshot?, isUpdating: Bool) -> some View {
         VStack(alignment: .leading, spacing: OpenNOWSpacing.md) {
             CatalogFailureNotice()
+
+            quickFilterStrip(index: accountSnapshotForStrip)
+
             CatalogControlsHeader(
                 title: result?.countTitle ?? "Games",
                 subtitle: store.isLoadingFullCatalog ? "Loading full NVIDIA catalog…" : searchQuery.isEmpty ? "Store catalog" : "Search results",
@@ -75,9 +78,46 @@ struct BrowseView: View {
             ) {
                 if store.isLoadingFullCatalog || store.isSearchingCatalog || (isUpdating && result != nil) {
                     ProgressView()
+                        .controlSize(.small)
                         .accessibilityLabel(store.isLoadingFullCatalog ? "Loading full catalog" : "Updating games")
                 }
             }
+        }
+    }
+
+    private var accountSnapshotForStrip: BrowseCatalogIndex? {
+        snapshot?.request.accountGeneration == catalogRequest.accountGeneration ? snapshot?.index : nil
+    }
+
+    private func quickFilterStrip(index: BrowseCatalogIndex?) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                NvisFilterPill(title: String(localized: "All"), isSelected: !criteria.hasFilters) {
+                    clearFilters()
+                }
+                NvisFilterPill(
+                    title: String(localized: "Touch"),
+                    isSelected: criteria.touchControlsOnly,
+                    systemImage: "hand.tap"
+                ) {
+                    criteria.touchControlsOnly.toggle()
+                }
+                NvisFilterPill(
+                    title: String(localized: "Favorites"),
+                    isSelected: criteria.favoritesOnly,
+                    systemImage: "heart"
+                ) {
+                    criteria.favoritesOnly.toggle()
+                }
+                ForEach(Array((index?.stores ?? []).prefix(5)), id: \.self) { storeName in
+                    if let display = NvisStoreFormatter.displayName(storeName) {
+                        NvisFilterPill(title: display, isSelected: criteria.store == storeName) {
+                            criteria.store = criteria.store == storeName ? nil : storeName
+                        }
+                    }
+                }
+            }
+            .padding(.vertical, 2)
         }
     }
 
@@ -314,7 +354,7 @@ struct BrowseCatalogIndex: Sendable {
         self.entries = entries
         self.genres = genres.sorted()
         self.platforms = platforms.sorted()
-        self.stores = stores.sorted()
+        self.stores = NvisStoreFormatter.cleanStores(Array(stores)).sorted()
     }
 
     func games(matching request: BrowseCatalogRequest) throws -> [CloudGame] {

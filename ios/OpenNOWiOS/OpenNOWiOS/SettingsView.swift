@@ -22,27 +22,27 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .stream: return "Stream"
-        case .input: return "Input"
-        case .interface: return "Interface"
-        case .nvirya: return "Game Assist"
-        case .advanced: return "Advanced"
-        case .account: return "Account"
-        case .about: return "About"
+        case .general: return String(localized: "General")
+        case .stream: return String(localized: "Stream")
+        case .input: return String(localized: "Input")
+        case .interface: return String(localized: "Interface")
+        case .nvirya: return String(localized: "Game Assist")
+        case .advanced: return String(localized: "Advanced")
+        case .account: return String(localized: "Account")
+        case .about: return String(localized: "About")
         }
     }
 
     var summary: String {
         switch self {
-        case .general: return "Game language, privacy, and app data"
-        case .stream: return "Resolution, codec, HDR, region"
-        case .input: return "Mouse, keyboard, touch, controller"
-        case .interface: return "Appearance, catalog, stats, and sessions"
-        case .nvirya: return "Macros, Auto Lyre, gyro aim, and 24 color filters"
-        case .advanced: return "Experimental features and diagnostics"
-        case .account: return "Sign-in, storage, connected stores"
-        case .about: return "Version 1.0.140 · Build 140 · Saiky988"
+        case .general: return String(localized: "Game language, privacy, and app data")
+        case .stream: return String(localized: "Resolution, codec, HDR, region")
+        case .input: return String(localized: "Mouse, keyboard, touch, controller")
+        case .interface: return String(localized: "Appearance, catalog, stats, and sessions")
+        case .nvirya: return String(localized: "Macros, Auto Lyre, gyro aim, and 24 color filters")
+        case .advanced: return String(localized: "Experimental features and diagnostics")
+        case .account: return String(localized: "Sign-in, storage, connected stores")
+        case .about: return String(localized: "Version 1.0.140 · Build 140 · Saiky988")
         }
     }
 
@@ -193,9 +193,17 @@ struct SettingsView: View {
         NavigationStack(path: $path) {
             List {
                 accountLandingSection
-                if !isSearching { quickSettingsSection }
-                settingsCategorySection
+                if isSearching {
+                    settingsSearchResultsSection
+                } else {
+                    settingsSection(title: "Gameplay", categories: [.stream, .input, .nvirya])
+                    settingsSection(title: "Preferences", categories: [.interface, .general])
+                    settingsSection(title: "System", categories: [.advanced, .about])
+                }
             }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(OpenNOWPalette.surfaceBase.ignoresSafeArea())
             .overlay {
                 if isSearching && matchingPages.isEmpty && !accountLandingVisible && !SettingsCategory.about.matches(searchText) && !SettingsCategory.nvirya.matches(searchText) {
                     OpenNOWUnavailableView("No Settings Found", systemImage: "magnifyingglass") {
@@ -366,20 +374,35 @@ struct SettingsView: View {
         }
     }
 
-    private var quickSettingsSection: some View {
-        Section("Quick Settings") {
-            quickSettingsLink(.streamQuality, symbol: "speedometer")
-            quickSettingsLink(.video, symbol: "display")
-            quickSettingsLink(.nativeTouch, symbol: "hand.tap")
-            NavigationLink(value: SettingsDestination.category(.nvirya)) {
-                Label("Game Assist", systemImage: "slider.horizontal.2.square")
+    private func settingsSection(title: LocalizedStringKey, categories: [SettingsCategory]) -> some View {
+        Section {
+            ForEach(categories) { category in
+                NavigationLink(value: SettingsDestination.category(category)) {
+                    SettingsCategoryLabel(category: category, value: categorySummaryValue(for: category))
+                }
+                .listRowBackground(OpenNOWPalette.surfaceRaised)
             }
+        } header: {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(OpenNOWPalette.textFaint)
         }
     }
 
-    private func quickSettingsLink(_ page: SettingsPage, symbol: String) -> some View {
-        NavigationLink(value: SettingsDestination.page(page)) {
-            Label(page.title, systemImage: symbol)
+    private func categorySummaryValue(for category: SettingsCategory) -> String? {
+        switch category {
+        case .stream:
+            let shortRes = store.settings.preferredResolution
+                .split(separator: "x")
+                .last
+                .map { "\($0)p" } ?? store.settings.preferredResolution
+            return "\(shortRes) · \(store.settings.preferredFPS)"
+        case .input:
+            return store.settings.fingerMouseEnabled ? String(localized: "Touch") : nil
+        case .about:
+            return "1.0.140"
+        default:
+            return nil
         }
     }
 
@@ -391,48 +414,50 @@ struct SettingsView: View {
                     HStack(spacing: 14) {
                         SettingsAccountAvatar(
                             initial: accountLandingInitial,
-                            size: 52,
-                            selected: true
+                            size: 48,
+                            selected: false
                         )
 
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(accountLandingTitle)
-                                .font(.body.weight(.semibold))
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(accountLandingDetail)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: 8) {
+                                Text(accountLandingTitle)
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                                    .lineLimit(1)
+                                if let tier = accountLandingTier {
+                                    NvisTierBadge(tier: tier)
+                                }
+                            }
+                            Text(accountLandingEmail)
+                                .font(.footnote)
+                                .foregroundStyle(OpenNOWPalette.textMuted)
+                                .lineLimit(1)
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 6)
                 }
+                .listRowBackground(OpenNOWPalette.surfaceRaised)
             }
         }
     }
 
-    private var settingsCategorySection: some View {
+    private var settingsSearchResultsSection: some View {
         Section {
-            if isSearching {
-                ForEach(matchingPages) { page in
-                    settingsPageLink(page)
+            ForEach(matchingPages) { page in
+                settingsPageLink(page)
+                    .listRowBackground(OpenNOWPalette.surfaceRaised)
+            }
+            if SettingsCategory.nvirya.matches(searchText) {
+                NavigationLink(value: SettingsDestination.category(.nvirya)) {
+                    SettingsCategoryLabel(category: .nvirya)
                 }
-                if SettingsCategory.nvirya.matches(searchText) {
-                    NavigationLink(value: SettingsDestination.category(.nvirya)) {
-                        SettingsCategoryLabel(category: .nvirya)
-                    }
+                .listRowBackground(OpenNOWPalette.surfaceRaised)
+            }
+            if SettingsCategory.about.matches(searchText) {
+                NavigationLink(value: SettingsDestination.category(.about)) {
+                    SettingsCategoryLabel(category: .about, value: "1.0.140")
                 }
-                if SettingsCategory.about.matches(searchText) {
-                    NavigationLink(value: SettingsDestination.category(.about)) {
-                        SettingsCategoryLabel(category: .about)
-                    }
-                }
-            } else {
-                ForEach(landingCategories) { category in
-                    NavigationLink(value: SettingsDestination.category(category)) {
-                        SettingsCategoryLabel(category: category)
-                    }
-                }
+                .listRowBackground(OpenNOWPalette.surfaceRaised)
             }
         }
     }
@@ -1794,16 +1819,25 @@ struct SettingsView: View {
             ?? "NVIDIA Account"
     }
 
-    private var accountLandingDetail: String {
-        let email = landingAccount?.email?.nonEmpty ?? store.user?.email?.nonEmpty
-        let tier = store.subscription?.membershipTier.nonEmpty
-            ?? landingAccount?.membershipTier.nonEmpty
-            ?? store.user?.membershipTier.nonEmpty
-        let detail = [email, tier].compactMap { $0 }.joined(separator: " - ")
-        if !detail.isEmpty {
-            return detail
+    private var accountLandingTier: String? {
+        NvisStoreFormatter.cleanTier(
+            store.subscription?.membershipTier.nonEmpty
+                ?? landingAccount?.membershipTier.nonEmpty
+                ?? store.user?.membershipTier.nonEmpty
+        )
+    }
+
+    private var accountLandingEmail: String {
+        if let email = landingAccount?.email?.nonEmpty ?? store.user?.email?.nonEmpty {
+            return email
         }
-        return store.user == nil && landingAccount == nil ? "Sign in to sync your GeForce NOW account" : "Manage account"
+        return store.user == nil && landingAccount == nil
+            ? String(localized: "Sign in to sync your GeForce NOW account")
+            : String(localized: "Manage account")
+    }
+
+    private var accountLandingDetail: String {
+        [accountLandingEmail, accountLandingTier].compactMap { $0 }.joined(separator: " · ")
     }
 
     private var accountLandingInitial: String {
@@ -1826,7 +1860,7 @@ struct SettingsView: View {
                 let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 return trimmed.isEmpty ? nil : trimmed
             }
-            .joined(separator: " - ")
+            .joined(separator: " · ")
     }
 
     private func displayableAccountAmount(_ value: Double?) -> Double? {
@@ -1860,7 +1894,7 @@ struct SettingsView: View {
                 ?? cleanConnectorState(connector.syncState)
             let summary = [identity, sync]
                 .compactMap(\.self)
-                .joined(separator: " - ")
+                .joined(separator: " · ")
             return summary.isEmpty ? "Connected" : summary
         }
         if connector.required {
@@ -2294,22 +2328,37 @@ private struct OpenNOWPrivacyPolicyView: View {
 
 private struct SettingsCategoryLabel: View {
     let category: SettingsCategory
+    var value: String? = nil
 
     var body: some View {
-        Label {
+        HStack(spacing: 12) {
+            Image(systemName: category.symbolName)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(OpenNOWPalette.textMuted)
+                .frame(width: 28, height: 28)
+                .background(OpenNOWPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityHidden(true)
+
             VStack(alignment: .leading, spacing: 2) {
                 Text(category.title)
                     .font(.body.weight(.medium))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
                 Text(category.summary)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.caption)
+                    .foregroundStyle(OpenNOWPalette.textMuted)
+                    .lineLimit(1)
             }
-        } icon: {
-            Image(systemName: category.symbolName)
-                .frame(width: 28)
+
+            Spacer(minLength: 8)
+
+            if let value, !value.isEmpty {
+                Text(value)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(OpenNOWPalette.textFaint)
+                    .monospacedDigit()
+            }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 3)
     }
 }
 
@@ -2317,28 +2366,20 @@ private struct SettingsAccountAvatar: View {
     let initial: String
     let size: CGFloat
     let selected: Bool
+    @Environment(\.openNowAccent) private var accent
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Color(red: 0.08, green: 0.14, blue: 0.10),
-                            Color(red: 0.035, green: 0.07, blue: 0.055),
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(OpenNOWPalette.surfaceInset)
             Circle()
-                .stroke(
-                    selected ? brandAccent.opacity(0.90) : Color.white.opacity(0.18),
-                    lineWidth: selected ? 2 : 1
+                .strokeBorder(
+                    selected ? accent.color.opacity(0.65) : OpenNOWPalette.hairline,
+                    lineWidth: selected ? 1.5 : 1
                 )
             Text(initial)
-                .font(.system(size: size * 0.38, weight: .bold, design: .rounded))
-                .foregroundStyle(Color.white)
+                .font(.system(size: size * 0.38, weight: .semibold))
+                .foregroundStyle(OpenNOWPalette.textPrimary)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)

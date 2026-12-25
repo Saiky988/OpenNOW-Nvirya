@@ -22,11 +22,21 @@ extension Color {
 
 #if canImport(UIKit)
 private func dynamicColor(dark: UInt32, light: UInt32, opacity: Double = 1) -> Color {
-    Color(hex: dark, opacity: opacity)
+    Color(uiColor: UIColor { traits in
+        let hex = traits.userInterfaceStyle == .light ? light : dark
+        return UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255,
+            green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255,
+            alpha: opacity
+        )
+    })
 }
 
 private func dynamicColor(dark: Color, light: Color) -> Color {
-    dark
+    Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .light ? UIColor(light) : UIColor(dark)
+    })
 }
 #else
 private func dynamicColor(dark: UInt32, light: UInt32, opacity: Double = 1) -> Color {
@@ -70,7 +80,7 @@ enum UIAccent: String, Codable, CaseIterable, Identifiable {
     /// Value used on dark surfaces. Matches `OpenNowPalette` on Android one-for-one.
     var darkHex: UInt32 {
         switch self {
-        case .openNow: return 0x2CE58B
+        case .openNow: return 0x22D37D
         case .pixel: return 0x8AB4F8
         case .hotPink: return 0xFF4FB8
         case .lime: return 0xC7EF6B
@@ -112,26 +122,27 @@ enum UIAccent: String, Codable, CaseIterable, Identifiable {
 enum OpenNOWPalette {
 
     // Surfaces that follow the system appearance.
-    static let surfaceBase = dynamicColor(dark: Color(hex: 0x07090D), light: Color(hex: 0xF5F7FA))
-    static let surfaceRaised = dynamicColor(dark: Color(hex: 0x11161E), light: Color(hex: 0xFFFFFF))
-    static let surfaceInset = dynamicColor(dark: Color(hex: 0x19202B), light: Color(hex: 0xEBF0F5))
-    static let surfaceGrouped = dynamicColor(dark: Color(hex: 0x07090D), light: Color(hex: 0xF2F5F8))
+    // Restrained obsidian neutral hierarchy (canvas -> card -> elevated/input).
+    static let surfaceBase = dynamicColor(dark: 0x0A0B0E, light: 0xF5F7FA)
+    static let surfaceRaised = dynamicColor(dark: 0x13161C, light: 0xFFFFFF)
+    static let surfaceInset = dynamicColor(dark: 0x1C212A, light: 0xEBF0F5)
+    static let surfaceGrouped = dynamicColor(dark: 0x0A0B0E, light: 0xF2F5F8)
 
     // Surfaces that stay dark in both appearances. Box art and live video need a dark surround,
     // and a white catalog behind a dark game reads as two different applications.
-    static let catalogBackdrop = Color(hex: 0x07090D)
-    static let wallpaperBackdrop = Color(hex: 0x07100B)
-    static let imagePlaceholder = Color(hex: 0x0E1317)
-    static let shimmerBase = Color(hex: 0x0D1216)
+    static let catalogBackdrop = Color(hex: 0x0A0B0E)
+    static let wallpaperBackdrop = Color(hex: 0x070B09)
+    static let imagePlaceholder = Color(hex: 0x101319)
+    static let shimmerBase = Color(hex: 0x11151C)
 
     // Text
-    static let textPrimary = dynamicColor(dark: Color(hex: 0xEEF3F5), light: Color(uiColor: .label))
-    static let textMuted = dynamicColor(dark: Color(hex: 0x98A4AA), light: Color(uiColor: .secondaryLabel))
-    static let textFaint = dynamicColor(dark: Color(hex: 0x74838A), light: Color(uiColor: .tertiaryLabel))
+    static let textPrimary = dynamicColor(dark: Color(hex: 0xF4F6F8), light: Color(uiColor: .label))
+    static let textMuted = dynamicColor(dark: Color(hex: 0x9AA3AE), light: Color(uiColor: .secondaryLabel))
+    static let textFaint = dynamicColor(dark: Color(hex: 0x697380), light: Color(uiColor: .tertiaryLabel))
 
     /// Fixed light text for chrome that stays dark regardless of appearance.
-    static let textOnDark = Color(hex: 0xEEF3F5)
-    static let textMutedOnDark = Color(hex: 0x98A4AA)
+    static let textOnDark = Color(hex: 0xF4F6F8)
+    static let textMutedOnDark = Color(hex: 0x9AA3AE)
 
     // Feedback
     static let errorContainer = dynamicColor(dark: Color(hex: 0x33181C), light: Color(hex: 0xFDECEC))
@@ -170,7 +181,7 @@ enum OpenNOWPalette {
     /// Heavier wash for Reduce Transparency.
     static let streamScrimOpaque = Color.black.opacity(0.8)
 
-    static let hairline = dynamicColor(dark: Color(hex: 0x232D3A), light: Color(hex: 0xDCE3EB))
+    static let hairline = dynamicColor(dark: Color.white.opacity(0.075), light: Color(hex: 0xDCE3EB))
 }
 
 // MARK: - Quality ladder

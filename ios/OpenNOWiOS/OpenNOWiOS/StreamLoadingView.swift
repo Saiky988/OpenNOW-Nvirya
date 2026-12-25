@@ -64,27 +64,21 @@ struct StreamLoadingView: View {
 
   private var cinematicBackdrop: some View {
     ZStack {
-      Color(red: 0.04, green: 0.05, blue: 0.08)
+      Color(hex: 0x080A0D)
 
       if let game = store.activeSession?.game {
         GameArtworkView(game: game, iconSize: 64, role: .queue)
           .scaledToFill()
-          .blur(radius: 44)
-          .opacity(0.42)
+          .blur(radius: 52)
+          .opacity(0.36)
           .clipped()
       }
 
-      RadialGradient(
-        colors: [accent.color.opacity(0.20), Color.clear],
-        center: .top,
-        startRadius: 20,
-        endRadius: 420
-      )
-
       LinearGradient(
-        colors: [
-          Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.50),
-          Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.86)
+        stops: [
+          .init(color: Color(hex: 0x080A0D).opacity(0.55), location: 0.0),
+          .init(color: Color(hex: 0x080A0D).opacity(0.72), location: 0.5),
+          .init(color: Color(hex: 0x080A0D).opacity(0.94), location: 1.0)
         ],
         startPoint: .top,
         endPoint: .bottom
@@ -109,30 +103,52 @@ struct StreamLoadingView: View {
     needsAd: Bool, isWide: Bool
   ) -> some View {
     let layout = isWide
-      ? AnyLayout(HStackLayout(alignment: .center, spacing: 36))
+      ? AnyLayout(HStackLayout(alignment: .center, spacing: 40))
       : AnyLayout(VStackLayout(spacing: 24))
     return layout {
-      if let ad {
-        QueueAdPlayerCard(ad: ad, message: adMessage, isMuted: $isAdMuted)
-          .id(ad.adId)
-          .frame(maxWidth: 460)
-      } else {
-        queueGameArtwork(isWide: isWide)
+      VStack(spacing: 14) {
+        if let ad {
+          QueueAdPlayerCard(ad: ad, message: adMessage, isMuted: $isAdMuted)
+            .id(ad.adId)
+            .frame(maxWidth: 460)
+        } else {
+          queueGameArtwork(isWide: isWide)
+        }
+
+        if isWide {
+          VStack(spacing: 4) {
+            Text("NVISNOW CLOUD")
+              .font(.system(size: 10, weight: .bold))
+              .tracking(1.6)
+              .foregroundStyle(OpenNOWPalette.textMuted)
+
+            if let game = store.activeSession?.game {
+              Text(verbatim: game.title)
+                .font(.title3.weight(.bold))
+                .foregroundStyle(OpenNOWPalette.textPrimary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .accessibilityAddTraits(.isHeader)
+            }
+          }
+        }
       }
 
-      VStack(spacing: 18) {
-        VStack(spacing: 6) {
-          Text("NVISNOW CLOUD")
-            .font(.system(size: 11, weight: .bold, design: .rounded))
-            .tracking(1.4)
-            .foregroundStyle(accent.color.opacity(0.95))
+      VStack(spacing: 20) {
+        if !isWide {
+          VStack(spacing: 5) {
+            Text("NVISNOW CLOUD")
+              .font(.system(size: 10, weight: .bold))
+              .tracking(1.6)
+              .foregroundStyle(accent.color.opacity(0.9))
 
-          if let game = store.activeSession?.game {
-            Text(verbatim: game.title)
-              .font(.title2.weight(.bold))
-              .foregroundStyle(.white)
-              .multilineTextAlignment(.center)
-              .accessibilityAddTraits(.isHeader)
+            if let game = store.activeSession?.game {
+              Text(verbatim: game.title)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(OpenNOWPalette.textPrimary)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            }
           }
         }
 
@@ -141,40 +157,45 @@ struct StreamLoadingView: View {
         actionButtons
         queueError
       }
-      .frame(maxWidth: isWide && ad != nil ? 310 : 380)
+      .frame(maxWidth: isWide && ad != nil ? 330 : 380)
     }
-    .frame(maxWidth: isWide ? 840 : 480)
+    .frame(maxWidth: isWide ? 860 : 440)
   }
 
   @ViewBuilder
   private func statusHeroCard(status: QueueStatus, isPaused: Bool, needsAd: Bool) -> some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 14) {
       switch status {
       case .position(let pos):
         HStack(spacing: 7) {
           Circle()
-            .fill(isPaused ? Color.orange : accent.color)
-            .frame(width: 8, height: 8)
-            .scaleEffect(pulse ? 1.25 : 0.85)
+            .fill(isPaused ? OpenNOWPalette.statusNotice : accent.color)
+            .frame(width: 7, height: 7)
+            .scaleEffect(pulse ? 1.2 : 0.85)
             .opacity(pulse ? 1.0 : 0.55)
           Text(isPaused ? "QUEUE PAUSED" : "IN QUEUE")
-            .font(.system(size: 11, weight: .bold, design: .rounded))
-            .tracking(1.1)
-            .foregroundStyle(isPaused ? Color.orange : accent.color)
+            .font(.system(size: 11, weight: .bold))
+            .tracking(1.2)
+            .foregroundStyle(isPaused ? OpenNOWPalette.statusNotice : accent.color)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
-        .background((isPaused ? Color.orange : accent.color).opacity(0.15), in: Capsule())
+        .background((isPaused ? OpenNOWPalette.statusNotice : accent.color).opacity(0.12), in: Capsule())
 
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
           Text("#")
-            .font(.system(size: 24, weight: .bold, design: .rounded))
-            .foregroundStyle(.white.opacity(0.55))
+            .font(.system(size: 28, weight: .semibold, design: .rounded))
+            .foregroundStyle(OpenNOWPalette.textFaint)
           Text("\(pos)")
-            .font(.system(size: 46, weight: .bold, design: .rounded))
+            .font(.system(size: 58, weight: .bold, design: .rounded))
             .monospacedDigit()
-            .foregroundStyle(.white)
+            .foregroundStyle(OpenNOWPalette.textPrimary)
             .contentTransition(.numericText())
+        }
+
+        if let progress = store.queueTrend.progress(), progress > 0 {
+          NvisQueueProgressBar(progress: progress)
+            .padding(.horizontal, 8)
         }
 
         if needsAd {
@@ -187,8 +208,8 @@ struct StreamLoadingView: View {
             .foregroundStyle(OpenNOWPalette.statusNotice)
         } else {
           QueueTrendLine(trend: store.queueTrend)
-            .font(.footnote)
-            .foregroundStyle(.white.opacity(0.68))
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(OpenNOWPalette.textMuted)
         }
 
       default:
@@ -196,24 +217,24 @@ struct StreamLoadingView: View {
           ProgressView()
             .controlSize(.regular)
             .tint(accent.color)
-          Text(statusTitle(for: status))
+          Text(LocalizedStringKey(statusTitle(for: status)))
             .font(.headline.weight(.semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(OpenNOWPalette.textPrimary)
         }
 
-        Text(statusSubtitle(for: status))
+        Text(LocalizedStringKey(statusSubtitle(for: status)))
           .font(.footnote)
-          .foregroundStyle(.white.opacity(0.62))
+          .foregroundStyle(OpenNOWPalette.textMuted)
           .multilineTextAlignment(.center)
       }
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 18)
+    .padding(.horizontal, 22)
+    .padding(.vertical, 22)
     .frame(maxWidth: .infinity)
-    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     .overlay(
-      RoundedRectangle(cornerRadius: 18, style: .continuous)
-        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+      RoundedRectangle(cornerRadius: 20, style: .continuous)
+        .strokeBorder(Color.white.opacity(0.10), lineWidth: 1)
     )
   }
 
@@ -256,13 +277,13 @@ struct StreamLoadingView: View {
       }
     }
     .aspectRatio(16.0 / 9.0, contentMode: .fit)
-    .frame(maxWidth: isWide ? 310 : 300)
-    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .frame(maxWidth: isWide ? 340 : 320)
+    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: 20, style: .continuous)
-        .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
+      RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
     }
-    .shadow(color: .black.opacity(0.50), radius: 22, y: 10)
+    .shadow(color: .black.opacity(0.45), radius: 20, y: 10)
     .accessibilityHidden(true)
   }
 

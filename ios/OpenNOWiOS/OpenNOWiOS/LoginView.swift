@@ -11,59 +11,89 @@ struct LoginView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    HStack(spacing: 14) {
-                        BrandLogoView(size: 56)
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("NvisNOW").font(.title2.bold())
-                            Text("GeForce NOW")
+            ZStack {
+                OpenNOWPalette.surfaceBase.ignoresSafeArea()
+
+                ScrollView {
+                    VStack(spacing: 32) {
+                        Spacer(minLength: 48)
+
+                        // Centered brand lockup
+                        VStack(spacing: 12) {
+                            BrandLogoView(size: 72)
+                                .accessibilityHidden(true)
+                            Text("NvisNOW")
+                                .font(.largeTitle.weight(.bold))
+                                .tracking(-0.4)
+                                .foregroundStyle(OpenNOWPalette.textPrimary)
+                            Text("Cloud gaming on iOS")
                                 .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(OpenNOWPalette.textMuted)
                         }
-                    }
-                    .padding(.vertical, 8)
-                    .listRowBackground(Color.clear)
-                }
 
-                if let error = store.authError {
-                    Section {
-                        Label(error, systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.red)
-                    }
-                }
+                        if let error = store.authError {
+                            HStack(spacing: 10) {
+                                Image(systemName: "exclamationmark.triangle.fill")
+                                    .foregroundStyle(OpenNOWPalette.statusPoor)
+                                Text(error)
+                                    .font(.footnote)
+                                    .foregroundStyle(OpenNOWPalette.onErrorContainer)
+                                    .multilineTextAlignment(.leading)
+                                Spacer(minLength: 0)
+                            }
+                            .padding(14)
+                            .background(OpenNOWPalette.errorContainer, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(OpenNOWPalette.statusPoor.opacity(0.25), lineWidth: 1)
+                            }
+                        }
 
-                if let prompt = store.deviceLoginPrompt {
-                    Section("Finish sign-in") {
-                        ViewThatFits(in: .horizontal) {
-                            if !dynamicTypeSize.isAccessibilitySize {
-                                HStack(alignment: .center, spacing: 24) {
-                                    qrImage(for: prompt).frame(width: 180, height: 180)
-                                    codeInstructions(prompt)
+                        if let prompt = store.deviceLoginPrompt {
+                            VStack(spacing: 18) {
+                                Text("Finish sign-in")
+                                    .font(.headline.weight(.semibold))
+                                    .foregroundStyle(OpenNOWPalette.textPrimary)
+
+                                ViewThatFits(in: .horizontal) {
+                                    if !dynamicTypeSize.isAccessibilitySize {
+                                        HStack(alignment: .center, spacing: 20) {
+                                            qrImage(for: prompt).frame(width: 156, height: 156)
+                                            codeInstructions(prompt)
+                                        }
+                                    }
+                                    VStack(spacing: 16) {
+                                        qrImage(for: prompt).frame(width: 168, height: 168)
+                                        codeInstructions(prompt)
+                                    }
                                 }
+
+                                signInProgress(fallback: "Waiting for approval")
+
+                                Button("Cancel", role: .cancel) {
+                                    signInTask?.cancel()
+                                }
+                                .buttonStyle(NvisSecondaryButtonStyle())
                             }
-                            VStack(alignment: .leading, spacing: 16) {
-                                qrImage(for: prompt).frame(width: 180, height: 180)
-                                codeInstructions(prompt)
+                            .padding(20)
+                            .frame(maxWidth: .infinity)
+                            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
                             }
+                        } else {
+                            loginActionStack
                         }
-                        .padding(.vertical, 12)
-                        signInProgress(fallback: "Waiting for approval")
-                        Button("Cancel", role: .cancel) { signInTask?.cancel() }
+
+                        Spacer(minLength: 24)
                     }
-                } else {
-                    signInSection
+                    .padding(.horizontal, 24)
+                    .frame(maxWidth: 440)
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .navigationTitle("Sign In")
-            .navigationBarTitleDisplayMode(.inline)
-            .background {
-                RadialGradient(colors: [brandAccent.opacity(0.13), .clear], center: .topLeading,
-                    startRadius: 20, endRadius: 520).ignoresSafeArea()
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showingProviderChooser) {
                 ProviderChooserSheet(
                     selectedProviderId: store.settings.selectedProviderIdpId,
@@ -74,28 +104,8 @@ struct LoginView: View {
         }
     }
 
-    private var signInSection: some View {
-        Section {
-            Button {
-                showingProviderChooser = true
-            } label: {
-                LabeledContent {
-                    HStack(spacing: 8) {
-                        Text(selectedProviderName)
-                            .foregroundStyle(.secondary)
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                            .accessibilityHidden(true)
-                    }
-                } label: {
-                    Label("Provider", systemImage: "network")
-                }
-            }
-            .disabled(store.isAuthenticating)
-            .accessibilityLabel("Choose Provider")
-            .accessibilityValue(selectedProviderName)
-
+    private var loginActionStack: some View {
+        VStack(spacing: 12) {
             #if os(tvOS)
             if !store.tvAuthLogs.isEmpty {
                 DisclosureGroup("Authentication Log") {
@@ -109,17 +119,26 @@ struct LoginView: View {
             #else
             if !store.supportsNativeOAuth {
                 Label("Sign in is unavailable in this build.", systemImage: "lock.slash")
-                    .foregroundStyle(.secondary)
+                    .font(.footnote)
+                    .foregroundStyle(OpenNOWPalette.textMuted)
             }
             #endif
 
             if store.isAuthenticating {
                 signInProgress(fallback: "Connecting")
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                    }
             } else {
                 Button(action: handleSignIn) {
                     Label("Sign In with \(selectedProviderName)",
-                          systemImage: store.supportsNativeOAuth ? "person.badge.key" : "lock.slash")
+                          systemImage: store.supportsNativeOAuth ? "arrow.right.circle.fill" : "lock.slash")
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(NvisPrimaryButtonStyle())
                 .disabled(!store.supportsNativeOAuth)
             }
 
@@ -130,9 +149,39 @@ struct LoginView: View {
                     signInTask = Task { await store.signInWithCode() }
                 } label: {
                     Label("Sign In with a QR Code", systemImage: "qrcode")
+                        .frame(maxWidth: .infinity)
                 }
+                .buttonStyle(NvisSecondaryButtonStyle())
                 .disabled(store.isAuthenticating)
             }
+
+            Button {
+                Haptics.light()
+                showingProviderChooser = true
+            } label: {
+                HStack(spacing: 6) {
+                    Text("Provider")
+                        .foregroundStyle(OpenNOWPalette.textFaint)
+                    Text(selectedProviderName)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(OpenNOWPalette.textFaint)
+                }
+                .font(.footnote)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(OpenNOWPalette.surfaceRaised, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(store.isAuthenticating)
+            .padding(.top, 8)
+            .accessibilityLabel("Choose Provider")
+            .accessibilityValue(selectedProviderName)
         }
     }
 

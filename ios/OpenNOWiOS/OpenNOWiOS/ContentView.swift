@@ -100,94 +100,239 @@ struct ContentView: View {
 
 private struct IntroSetupView: View {
     @EnvironmentObject private var store: OpenNOWStore
+    @Environment(\.openNowAccent) private var accent
+    @State private var step = 0
     let onFinish: () -> Void
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section("Streaming") {
-                    Picker("Stream Profile", selection: profile) {
-                        ForEach(StreamPreset.allCases) { preset in
-                            Text(preset.label).tag(preset)
-                        }
-                    }
-                }
-
-                Section("Controls") {
-                    Toggle("Finger Mouse", isOn: $store.settings.fingerMouseEnabled)
-                    if store.settings.fingerMouseEnabled {
-                        Toggle("Direct Click", isOn: $store.settings.touch.mouseDirectClick)
-                    }
-                    Toggle("Show Stream Status", isOn: $store.settings.showStatsOverlay)
-                }
-
-                Section("Appearance") {
-                    Picker("Accent", selection: $store.settings.uiAccent) {
-                        ForEach(UIAccent.allCases) { accent in
-                            Text(accent.label).tag(accent)
-                        }
-                    }
-                    Toggle("Catalog Wallpaper", isOn: $store.settings.catalogWallpaperEnabled)
-                    if store.settings.catalogWallpaperEnabled {
-                        Picker("Wallpaper", selection: $store.settings.catalogWallpaperPreset) {
-                            ForEach(CatalogWallpaperPreset.allCases) { preset in
-                                Text(preset.label).tag(preset)
-                            }
-                        }
-                    }
-                }
-
-                if let subscription = store.subscription, !subscription.isGamePlayAllowed {
-                    Section("GeForce NOW") {
-                        Label("Gameplay unavailable for this membership", systemImage: "info.circle")
-                        Button("Check Membership") {
-                            Task { await store.refreshCatalog() }
-                        }
-                    }
+        VStack(spacing: 0) {
+            // Minimal step progress indicator
+            HStack(spacing: 6) {
+                ForEach(0..<3, id: \.self) { index in
+                    Capsule()
+                        .fill(index <= step ? accent.color : OpenNOWPalette.surfaceInset)
+                        .frame(height: 3)
                 }
             }
-            .navigationTitle("Quick Setup")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
+            .padding(.horizontal, 24)
+            .padding(.top, 20)
+            .animation(OpenNOWMotion.standard, value: step)
+
+            TabView(selection: $step) {
+                qualityStep.tag(0)
+                controlsStep.tag(1)
+                appearanceStep.tag(2)
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+
+            VStack(spacing: 10) {
+                Button {
+                    Haptics.light()
+                    if step < 2 {
+                        withAnimation(OpenNOWMotion.standard) { step += 1 }
+                    } else {
                         store.persistSettings()
                         onFinish()
                     }
+                } label: {
+                    Text(step < 2 ? LocalizedStringKey("Continue") : LocalizedStringKey("Start Playing"))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(NvisPrimaryButtonStyle())
+
+                if step > 0 {
+                    Button {
+                        withAnimation(OpenNOWMotion.standard) { step -= 1 }
+                    } label: {
+                        Text("Back")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(OpenNOWPalette.textMuted)
+                            .frame(minHeight: 36)
+                    }
+                    .buttonStyle(.plain)
+                } else {
+                    Button {
+                        store.persistSettings()
+                        onFinish()
+                    } label: {
+                        Text("Skip")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(OpenNOWPalette.textMuted)
+                            .frame(minHeight: 36)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+            .padding(.top, 8)
         }
+        .background(OpenNOWPalette.surfaceBase.ignoresSafeArea())
         .onChangeCompat(of: store.settings) { _ in store.scheduleSettingsSave() }
         .onDisappear { store.flushPendingSettingsSave() }
     }
 
-    private var profile: Binding<StreamPreset> {
-        Binding(
-            get: { store.settings.streamPreset },
-            set: { preset in
-                store.settings = StreamSettingsResolver.settings(
-                    store.settings,
-                    applying: preset,
-                    membershipTier: store.subscription?.membershipTier ?? store.user?.membershipTier
-                )
+    private var qualityStep: some View {
+        setupPage(
+            title: "Stream quality",
+            subtitle: "Choose a starting profile. You can adjust this anytime in Settings."
+        ) {
+            VStack(spacing: 10) {
+                ForEach(StreamPreset.allCases) { preset in
+                    let isSelected = store.settings.streamPreset == preset
+                    Button {
+                        Haptics.light()
+                        store.settings = StreamSettingsResolver.settings(
+                            store.settings,
+                            applying: preset,
+                            membershipTier: store.subscription?.membershipTier ?? store.user?.membershipTier
+                        )
+                    } label: {
+                        HStack {
+                            Text(preset.label)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(OpenNOWPalette.textPrimary)
+                            Spacer()
+                            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                .font(.title3)
+                                .foregroundStyle(isSelected ? accent.color : OpenNOWPalette.textFaint)
+                        }
+                        .padding(16)
+                        .background(
+                            isSelected ? accent.color.opacity(0.10) : OpenNOWPalette.surfaceRaised,
+                            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(isSelected ? accent.color.opacity(0.55) : OpenNOWPalette.hairline, lineWidth: 1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-        )
+
+            if let subscription = store.subscription, !subscription.isGamePlayAllowed {
+                Label("Gameplay unavailable for this membership", systemImage: "info.circle")
+                    .font(.footnote)
+                    .foregroundStyle(OpenNOWPalette.statusNotice)
+                    .padding(.top, 8)
+            }
+        }
+    }
+
+    private var controlsStep: some View {
+        setupPage(
+            title: "Controls & overlay",
+            subtitle: "Tune touch input and on-screen telemetry for your device."
+        ) {
+            VStack(spacing: 0) {
+                setupToggleRow("Finger Mouse", isOn: $store.settings.fingerMouseEnabled)
+                if store.settings.fingerMouseEnabled {
+                    Divider().background(OpenNOWPalette.hairline).padding(.leading, 16)
+                    setupToggleRow("Direct Click", isOn: $store.settings.touch.mouseDirectClick)
+                }
+                Divider().background(OpenNOWPalette.hairline).padding(.leading, 16)
+                setupToggleRow("Show Stream Status", isOn: $store.settings.showStatsOverlay)
+            }
+            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+            }
+        }
+    }
+
+    private var appearanceStep: some View {
+        setupPage(
+            title: "Accent color",
+            subtitle: "Subtle tint used for active controls and launch buttons."
+        ) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 10)], spacing: 10) {
+                ForEach(UIAccent.allCases) { item in
+                    let isSelected = store.settings.uiAccent == item
+                    Button {
+                        Haptics.light()
+                        store.settings.uiAccent = item
+                    } label: {
+                        HStack(spacing: 8) {
+                            Circle()
+                                .fill(item.onDarkColor)
+                                .frame(width: 14, height: 14)
+                            Text(item.label)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(OpenNOWPalette.textPrimary)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 12)
+                        .background(
+                            isSelected ? OpenNOWPalette.surfaceInset : OpenNOWPalette.surfaceRaised,
+                            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(isSelected ? item.onDarkColor : OpenNOWPalette.hairline, lineWidth: isSelected ? 1.5 : 1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func setupPage<Content: View>(
+        title: LocalizedStringKey,
+        subtitle: LocalizedStringKey,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
+                    BrandLogoView(size: 40)
+                        .padding(.bottom, 6)
+                    Text(title)
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundStyle(OpenNOWPalette.textMuted)
+                }
+                content()
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 36)
+            .padding(.bottom, 24)
+            .frame(maxWidth: 520, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private func setupToggleRow(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(title, isOn: isOn)
+            .font(.body.weight(.medium))
+            .foregroundStyle(OpenNOWPalette.textPrimary)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
     }
 }
 
 private struct SplashView: View {
     var body: some View {
         ZStack {
-            appBackground
+            OpenNOWPalette.surfaceBase.ignoresSafeArea()
             VStack(spacing: 16) {
-                BrandLogoView(size: 88)
+                BrandLogoView(size: 72)
                 Text("NvisNOW")
-                    .font(.largeTitle.bold())
+                    .font(.title.bold())
+                    .tracking(-0.3)
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
                 ProgressView()
-                    .padding(.top, 8)
+                    .controlSize(.small)
+                    .tint(OpenNOWPalette.textMuted)
+                    .padding(.top, 6)
             }
         }
-        .ignoresSafeArea()
     }
 }
 
@@ -198,7 +343,7 @@ struct MainTabView: View {
         case library
         case settings
 
-        var title: String {
+        var title: LocalizedStringKey {
             switch self {
             case .home: return "Home"
             case .browse: return "Browse"
@@ -209,9 +354,9 @@ struct MainTabView: View {
 
         var symbol: String {
             switch self {
-            case .home: return "house.fill"
-            case .browse: return "square.grid.2x2.fill"
-            case .library: return "books.vertical.fill"
+            case .home: return "play.square.stack.fill"
+            case .browse: return "square.grid.2x2"
+            case .library: return "books.vertical"
             case .settings: return "slider.horizontal.3"
             }
         }
@@ -444,11 +589,11 @@ struct MainTabView: View {
                     .tag(tab)
             }
         }
-        .tint(Color(hex: 0x2CE58B))
+        .tint(store.settings.uiAccent.color)
         .preferredColorScheme(.dark)
         .onAppear {
             #if canImport(UIKit)
-            let bg = UIColor(red: 7/255, green: 9/255, blue: 13/255, alpha: 0.96)
+            let bg = UIColor(red: 10/255, green: 11/255, blue: 14/255, alpha: 0.98)
             let border = UIColor(white: 1.0, alpha: 0.08)
 
             let tabBar = UITabBarAppearance()
@@ -462,8 +607,8 @@ struct MainTabView: View {
             navBar.configureWithOpaqueBackground()
             navBar.backgroundColor = bg
             navBar.shadowColor = border
-            navBar.titleTextAttributes = [.foregroundColor: UIColor.white]
-            navBar.largeTitleTextAttributes = [.foregroundColor: UIColor.white]
+            navBar.titleTextAttributes = [.foregroundColor: UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: 1)]
+            navBar.largeTitleTextAttributes = [.foregroundColor: UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: 1)]
             UINavigationBar.appearance().standardAppearance = navBar
             UINavigationBar.appearance().scrollEdgeAppearance = navBar
             UINavigationBar.appearance().compactAppearance = navBar
@@ -859,15 +1004,16 @@ private struct JumpBackStatusBanner: View {
             }
         }
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: shape)
+        .padding(.vertical, 8)
+        .background(OpenNOWPalette.surfaceRaised, in: shape)
         .overlay {
             shape.strokeBorder(
-                Color.primary.opacity(contrast == .increased ? 0.65 : 0.28),
-                lineWidth: contrast == .increased ? 2 : 1
+                contrast == .increased ? Color.white.opacity(0.65) : OpenNOWPalette.hairline,
+                lineWidth: contrast == .increased ? 1.5 : 1
             )
             .allowsHitTesting(false)
         }
+        .shadow(color: .black.opacity(0.32), radius: 12, y: 4)
         .animation(reduceMotion ? nil : OpenNOWMotion.standard, value: subtitle)
         .confirmationDialog(
             pendingEnd?.title ?? "End Cloud Session?",

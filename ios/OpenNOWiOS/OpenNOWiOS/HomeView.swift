@@ -267,6 +267,8 @@ struct HomeView: View {
             Group {
                 if store.settings.consoleHomeEnabled && !isResultsMode {
                     consoleHome
+                } else if !isResultsMode {
+                    launchpadHome
                 } else {
                     catalogGrid
                 }
@@ -278,8 +280,46 @@ struct HomeView: View {
                 prompt: "Search games"
             )
             .refreshable { await store.refreshCatalog() }
-            .navigationTitle("Store")
+            .navigationTitle(isResultsMode ? LocalizedStringKey("Search") : LocalizedStringKey("NvisNOW"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if !isResultsMode {
+                    ToolbarItem(placement: .topBarLeading) {
+                        HStack(spacing: 8) {
+                            BrandLogoView(size: 22)
+                                .accessibilityHidden(true)
+                            Text("NvisNOW")
+                                .font(.headline.weight(.bold))
+                                .foregroundStyle(OpenNOWPalette.textPrimary)
+                        }
+                    }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        HStack(spacing: 8) {
+                            if let tier = NvisStoreFormatter.cleanTier(
+                                store.subscription?.membershipTier ?? store.user?.membershipTier
+                            ) {
+                                Button {
+                                    Haptics.light()
+                                    store.pendingSettingsRoute = .account
+                                } label: {
+                                    NvisTierBadge(tier: tier)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            Button {
+                                Haptics.light()
+                                isSearchPresented = true
+                            } label: {
+                                Image(systemName: "magnifyingglass")
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                                    .frame(width: 32, height: 32)
+                            }
+                            .accessibilityLabel("Search games")
+                        }
+                    }
+                }
+            }
             .background {
                 CatalogWallpaperBackdrop(
                     isEnabled: store.settings.catalogWallpaperEnabled,
@@ -295,6 +335,99 @@ struct HomeView: View {
             pendingLaunchRequest = GameLaunchRequest(game: game, launchOption: option)
         }
         .printedWasteLaunchSheet(pendingLaunchRequest: $pendingLaunchRequest)
+    }
+
+    private var launchpadHome: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 26) {
+                personalHomeSections
+
+                if !touchReadyGames.isEmpty {
+                    CatalogPosterRail(
+                        title: "Touch ready",
+                        caption: "\(touchReadyGames.count)",
+                        games: touchReadyGames,
+                        onOpenDetails: { selectedGameForDetails = $0 },
+                        onPlay: launchFromCard,
+                        onChooseLauncher: { selectedGameForLauncher = $0 }
+                    )
+                }
+
+                if store.isLoadingGames && store.allGames.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .fill(OpenNOWPalette.surfaceRaised)
+                            .frame(height: 212)
+                        HStack(spacing: 12) {
+                            ForEach(0..<3, id: \.self) { _ in
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(OpenNOWPalette.surfaceRaised)
+                                    .aspectRatio(2.0 / 3.0, contentMode: .fit)
+                            }
+                        }
+                    }
+                    .shimmeringSkeleton()
+                } else if !store.allGames.isEmpty {
+                    browseCatalogCard
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 28)
+            .frame(maxWidth: 1120)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var touchReadyGames: [CloudGame] {
+        var seen = Set<String>()
+        var result: [CloudGame] = []
+        for game in store.allGames {
+            guard NativeTouchSupport.catalogClaimsTouchSupport(game) else { continue }
+            guard seen.insert(catalogStableGameKey(game)).inserted else { continue }
+            result.append(game)
+            if result.count == 12 { break }
+        }
+        return result
+    }
+
+    private var browseCatalogCard: some View {
+        Button {
+            Haptics.light()
+            isSearchPresented = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "magnifyingglass")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                    .frame(width: 40, height: 40)
+                    .background(OpenNOWPalette.surfaceInset, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Search full catalog")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                    Text("\(store.allGames.count) games")
+                        .font(.caption)
+                        .foregroundStyle(OpenNOWPalette.textMuted)
+                        .monospacedDigit()
+                }
+
+                Spacer(minLength: 8)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(OpenNOWPalette.textFaint)
+            }
+            .padding(14)
+            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private var catalogGrid: some View {
@@ -424,12 +557,12 @@ struct HomeView: View {
             }
 
             if !queued.isEmpty {
-                CatalogPosterRail(title: "In queue", symbol: "hourglass", games: queued,
+                CatalogPosterRail(title: "In queue", games: queued,
                     onOpenDetails: resumeQueueGame, onPlay: resumeQueueGame)
             }
 
             if !favorites.isEmpty {
-                CatalogPosterRail(title: "Favorites", symbol: "heart.fill", games: favorites,
+                CatalogPosterRail(title: "Favorites", caption: "\(favorites.count)", games: favorites,
                     onOpenDetails: { selectedGameForDetails = $0 }, onPlay: launchFromCard,
                     onChooseLauncher: { selectedGameForLauncher = $0 })
             }
@@ -462,7 +595,7 @@ struct HomeView: View {
 
                 let discoveries = Array(homeGridGames.prefix(30))
                 if !discoveries.isEmpty {
-                    CatalogPosterRail(title: "Discover", symbol: "sparkles", games: discoveries,
+                    CatalogPosterRail(title: "Discover", games: discoveries,
                         onOpenDetails: { selectedGameForDetails = $0 }, onPlay: launchFromCard,
                         onChooseLauncher: { selectedGameForLauncher = $0 })
                 } else if store.isLoadingGames {
@@ -484,7 +617,8 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Continue playing")
-                    .font(.title2.weight(.bold))
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
                 Spacer()
                 if !store.settings.dismissedContinuePlaying.isEmpty {
                     Menu {
@@ -781,7 +915,18 @@ func newlyAddedStoreHeroGames(
         visible.append(game)
         if visible.count == limit { break }
     }
-    return visible.isEmpty ? fallback : visible
+    let pool = visible.isEmpty ? fallback : visible
+    // Prioritize entries that have dedicated landscape hero artwork so the spotlight stays crisp.
+    let rich = pool.filter { game in
+        let hasHero = !(game.heroImageUrl ?? "").isEmpty
+            || !(game.tvBannerUrl ?? "").isEmpty
+            || !(game.screenshotUrls ?? []).isEmpty
+        return hasHero
+    }
+    let ordered = rich + pool.filter { candidate in
+        !rich.contains(where: { $0.id == candidate.id })
+    }
+    return Array(ordered.prefix(limit))
 }
 
 struct CatalogFilterChip: Identifiable {
@@ -1187,29 +1332,19 @@ private struct GameCatalogGridCard: View {
     }
 
     private var poster: some View {
-        ZStack(alignment: .bottom) {
-            detailsButton {
-                GameCatalogPosterContent(
-                    game: game,
-                    subtitle: subtitle,
-                    badgeSystemImage: badgeSystemImage,
-                    compact: compact,
-                    isFocused: isPosterVisuallyFocused
-                )
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .gameDetailsArtworkSource(id: detailsSourceID)
-            }
-            .scaleEffect(isPosterVisuallyFocused && !reduceMotion ? 1.025 : 1)
-            .animation(reduceMotion ? nil : OpenNOWMotion.fast, value: isPosterVisuallyFocused)
-
-            HStack(alignment: .bottom) {
-                if showsFavoriteControl { favoriteButton }
-                Spacer(minLength: 8)
-                playButton
-            }
-            .padding(compact ? 6 : 8)
-            .zIndex(1)
+        detailsButton {
+            GameCatalogPosterContent(
+                game: game,
+                subtitle: subtitle,
+                badgeSystemImage: badgeSystemImage ?? (favorite ? "heart.fill" : nil),
+                compact: compact,
+                isFocused: isPosterVisuallyFocused
+            )
+            .contentShape(RoundedRectangle(cornerRadius: OpenNOWRadius.card, style: .continuous))
+            .gameDetailsArtworkSource(id: detailsSourceID)
         }
+        .scaleEffect(isPosterVisuallyFocused && !reduceMotion ? 1.02 : 1)
+        .animation(reduceMotion ? nil : OpenNOWMotion.fast, value: isPosterVisuallyFocused)
         .overlay(alignment: .topTrailing) {
             if isPosterVisuallyFocused,
                controllerShortcuts.isEnabled,
@@ -1272,40 +1407,42 @@ private struct GameCatalogPosterContent: View {
     let badgeSystemImage: String?
     let compact: Bool
     let isFocused: Bool
+    @Environment(\.openNowAccent) private var accent
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            Color.black
+            OpenNOWPalette.imagePlaceholder
 
-            GameArtworkView(game: game, iconSize: 42)
+            GameArtworkView(game: game, iconSize: 38)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .aspectRatio(gameVerticalBannerAspectRatio, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: OpenNOWRadius.card, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if let badgeSystemImage {
                 Image(systemName: badgeSystemImage)
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(badgeBackgroundColor.opacity(0.92), in: Circle())
-                    .padding(8)
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(badgeSystemImage == "heart.fill" ? Color.white : accent.onAccent)
+                    .frame(width: 24, height: 24)
+                    .background(
+                        badgeSystemImage == "heart.fill" ? Color.black.opacity(0.62) : accent.color,
+                        in: Circle()
+                    )
+                    .overlay {
+                        Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
+                    }
+                    .padding(7)
             }
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(
-                    isFocused ? brandAccent : Color.white.opacity(0.10),
-                    lineWidth: isFocused ? 2 : 1
+            RoundedRectangle(cornerRadius: OpenNOWRadius.card, style: .continuous)
+                .strokeBorder(
+                    isFocused ? accent.color : OpenNOWPalette.hairline,
+                    lineWidth: isFocused ? 2 : 0.75
                 )
         )
-        .artworkCardShadow(cornerRadius: 12)
         .accessibilityLabel(game.title)
         .accessibilityValue(subtitle ?? "")
-    }
-
-    private var badgeBackgroundColor: Color {
-        badgeSystemImage == "heart.fill" ? .red : brandAccent
     }
 }
 
@@ -1538,15 +1675,19 @@ private struct GameLaunchDetailsArtworkCard: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             LinearGradient(
-                colors: [.clear, .black.opacity(0.20), .black.opacity(0.82)],
+                stops: [
+                    .init(color: .clear, location: 0.0),
+                    .init(color: .black.opacity(0.28), location: 0.48),
+                    .init(color: .black.opacity(0.92), location: 1.0)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
             .allowsHitTesting(false)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(game.title)
-                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
                     .minimumScaleFactor(0.82)
@@ -1556,7 +1697,7 @@ private struct GameLaunchDetailsArtworkCard: View {
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.white.opacity(0.82))
+                        .foregroundStyle(.white.opacity(0.80))
                         .lineLimit(1)
                 }
             }
@@ -1564,7 +1705,7 @@ private struct GameLaunchDetailsArtworkCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)
-        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(alignment: .topTrailing) {
             if let badgeSystemImage {
                 Image(systemName: badgeSystemImage)
@@ -1576,8 +1717,8 @@ private struct GameLaunchDetailsArtworkCard: View {
             }
         }
         .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.10), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
         )
         .accessibilityElement(children: .combine)
     }
@@ -1889,28 +2030,25 @@ private struct CatalogPosterRail: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline) {
-                Group {
-                    if let symbol {
-                        Label(title, systemImage: symbol)
-                    } else {
-                        Text(title)
-                    }
-                }
-                .font(.title2.weight(.bold))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(LocalizedStringKey(title))
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
 
                 Spacer(minLength: 8)
 
                 if let caption {
                     Text(caption)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(OpenNOWPalette.textFaint)
+                        .monospacedDigit()
                 }
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 10) {
+                LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(games) { game in
                         let favorite = store.isFavorite(game)
                         let canLaunch = OpenNOWPlatform.supportsEmbeddedStreamer
@@ -2004,9 +2142,17 @@ private struct ComingNextCarousel: View {
     }
 
     private var carousel: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("New games added", systemImage: "sparkles")
-                .font(.title2.weight(.bold))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Featured")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                if games.count > 1 && !dynamicTypeSize.isAccessibilitySize {
+                    pagePicker
+                }
+            }
 
             if dynamicTypeSize.isAccessibilitySize {
                 if games.indices.contains(selectedPage) {
@@ -2027,16 +2173,9 @@ private struct ComingNextCarousel: View {
                             .tag(index)
                     }
                 }
-                .frame(height: 218)
+                .frame(height: 224)
                 .tabViewStyle(.page(indexDisplayMode: .never))
-                .accessibilityLabel("New games added")
-                .overlay(alignment: .bottomTrailing) {
-                    if games.count > 1 {
-                        pagePicker
-                            .padding(.trailing, pageInsets.trailing + OpenNOWSpacing.lg)
-                            .padding(.bottom, OpenNOWSpacing.lg)
-                    }
-                }
+                .accessibilityLabel("Featured games")
             }
         }
         .onAppear {
@@ -2108,15 +2247,16 @@ private struct ComingNextCarousel: View {
                     .frame(width: length, height: indicatorSize)
                 }
             }
-            .padding(.vertical, 9)
-            .padding(.horizontal, OpenNOWSpacing.sm)
-            .background(.black.opacity(0.72), in: Capsule())
+            .padding(.vertical, 6)
+            .padding(.horizontal, 8)
+            .background(OpenNOWPalette.surfaceRaised, in: Capsule())
             .overlay {
-                if isPagePickerFocused || isLegacyPagePickerFocused {
-                    Capsule().strokeBorder(.white, lineWidth: 1)
-                }
+                Capsule().strokeBorder(
+                    (isPagePickerFocused || isLegacyPagePickerFocused) ? Color.white : OpenNOWPalette.hairline,
+                    lineWidth: 1
+                )
             }
-            .minimumHitTarget()
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .controllerFocusableCompat(
@@ -2221,29 +2361,41 @@ private struct ComingNextHeroCard: View {
 
     private var heroArtwork: some View {
         ZStack(alignment: .bottomLeading) {
-            GameArtworkView(game: game, iconSize: 54, role: .details)
+            GameArtworkView(game: game, iconSize: 48, role: .details)
             LinearGradient(
-                colors: [.clear, .black.opacity(0.30), .black.opacity(0.92)],
+                stops: [
+                    .init(color: .clear, location: 0.0),
+                    .init(color: .black.opacity(0.28), location: 0.50),
+                    .init(color: .black.opacity(0.90), location: 1.0)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(game.title)
-                    .font(.title3.bold())
+                    .font(.title2.weight(.bold))
                     .foregroundStyle(.white)
                     .lineLimit(2)
-                if let publisher = game.publisher?.trimmingCharacters(in: .whitespacesAndNewlines), !publisher.isEmpty {
-                    Text(publisher)
+                let heroMeta = NvisStoreFormatter.cleanSubtitle(
+                    stores: gameResolvedStores(game: game),
+                    genre: game.publisher ?? game.genre,
+                    limit: 2
+                )
+                if !heroMeta.isEmpty {
+                    Text(heroMeta)
                         .font(.caption.weight(.medium))
                         .foregroundStyle(Color.white.opacity(0.78))
                         .lineLimit(1)
                 }
             }
-            .padding(OpenNOWSpacing.lg)
-            .padding(.trailing, pagePickerWidth > 0 ? pagePickerWidth + OpenNOWSpacing.sm : 0)
+            .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 18))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+        }
     }
 }
 
@@ -2557,7 +2709,7 @@ struct GameLaunchDetailsSheet: View {
                     }
                 }
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(OpenNOWPalette.surfaceBase.ignoresSafeArea())
             .navigationTitle(game.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -2671,10 +2823,10 @@ struct GameLaunchDetailsSheet: View {
                     .foregroundStyle(.secondary)
             }
 
-            if let screenshots = game.screenshotUrls, !screenshots.isEmpty {
+            if !uniqueScreenshots.isEmpty {
                 detailCard {
                     Text("Screenshots").font(.headline)
-                    GameScreenshotGallery(urls: screenshots)
+                    GameScreenshotGallery(urls: uniqueScreenshots)
                         .padding(.horizontal, -16)
                 }
             }
@@ -2826,69 +2978,140 @@ struct GameLaunchDetailsSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var uniqueScreenshots: [String] {
+        guard let screenshots = game.screenshotUrls, !screenshots.isEmpty else { return [] }
+        let hero = game.detailsArtworkUrl?.trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen = Set<String>()
+        return screenshots.compactMap { raw in
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, trimmed != hero, seen.insert(trimmed).inserted else { return nil }
+            return trimmed
+        }
+    }
+
+    @ViewBuilder
     private var ownershipCard: some View {
-        detailCard {
-            if launcherOptions.contains(where: { $0.libraryStatus != nil }) {
-                ForEach(launcherOptions.filter { $0.libraryStatus != nil }) { option in
-                    Label(
-                        "\(option.isOwned ? "Owned" : "Not owned") on \(storeDisplayName(option.storefront))",
-                        systemImage: option.isOwned ? "checkmark.circle.fill" : "circle.slash"
-                    )
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(option.isOwned ? .green : .secondary)
+        let labeledOptions = launcherOptions.compactMap { option -> (GameLaunchOption, String)? in
+            guard option.libraryStatus != nil,
+                  let storeName = NvisStoreFormatter.displayName(option.storefront) else { return nil }
+            return (option, storeName)
+        }
+        let statusText: LocalizedStringKey = isInLibrary ? "In your library" : "Available on GeForce NOW"
+        let hasTouch = NativeTouchSupport.catalogClaimsTouchSupport(game)
+
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if !labeledOptions.isEmpty {
+                    ForEach(labeledOptions, id: \.0.id) { option, storeName in
+                        HStack(spacing: 6) {
+                            Image(systemName: option.isOwned ? "checkmark.circle.fill" : "circle.slash")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(option.isOwned ? store.settings.uiAccent.color : OpenNOWPalette.textFaint)
+                            Text(option.isOwned ? String(localized: "Owned · \(storeName)") : String(localized: "Not owned · \(storeName)"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(option.isOwned ? OpenNOWPalette.textPrimary : OpenNOWPalette.textMuted)
+                        }
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 7)
+                        .background(OpenNOWPalette.surfaceRaised, in: Capsule())
+                        .overlay { Capsule().strokeBorder(OpenNOWPalette.hairline, lineWidth: 1) }
+                    }
+                } else {
+                    HStack(spacing: 6) {
+                        Image(systemName: isInLibrary ? "checkmark.circle.fill" : "cloud")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(isInLibrary ? store.settings.uiAccent.color : OpenNOWPalette.textMuted)
+                        Text(statusText)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(OpenNOWPalette.textPrimary)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(OpenNOWPalette.surfaceRaised, in: Capsule())
+                    .overlay { Capsule().strokeBorder(OpenNOWPalette.hairline, lineWidth: 1) }
                 }
-            } else {
-                Label(isInLibrary ? "In your library" : "Available on GeForce NOW",
-                      systemImage: isInLibrary ? "checkmark.circle.fill" : "cloud")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isInLibrary ? .green : .secondary)
+
+                if hasTouch {
+                    HStack(spacing: 5) {
+                        Image(systemName: "hand.tap")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(OpenNOWPalette.textMuted)
+                        Text("Touch controls")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(OpenNOWPalette.textMuted)
+                    }
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 7)
+                    .background(OpenNOWPalette.surfaceRaised, in: Capsule())
+                    .overlay { Capsule().strokeBorder(OpenNOWPalette.hairline, lineWidth: 1) }
+                }
             }
         }
     }
 
     private var actionBar: some View {
         HStack(spacing: 10) {
-            Button { store.toggleFavorite(game) } label: {
+            Button {
+                Haptics.light()
+                store.toggleFavorite(game)
+            } label: {
                 Image(systemName: store.isFavorite(game) ? "heart.fill" : "heart")
-                    .font(.title3)
-                    .frame(minWidth: 46, minHeight: 46)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(store.isFavorite(game) ? Color.red : OpenNOWPalette.textPrimary)
+                    .frame(width: 50, height: 50)
+                    .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                    }
             }
-            .gameDetailsActionStyle()
-            .tint(store.isFavorite(game) ? .red : brandAccent)
+            .buttonStyle(.plain)
             .accessibilityLabel(store.isFavorite(game) ? "Remove from favorites" : "Add to favorites")
 
             Button(action: primaryPlay) {
                 Label(launchUnavailableMessage == nil ? "Play" : "Play unavailable", systemImage: "play.fill")
-                    .font(.headline)
                     .frame(maxWidth: .infinity)
-                    .frame(minHeight: 46)
-                    .fixedSize(horizontal: false, vertical: true)
             }
-            .gameDetailsActionStyle(prominent: true)
-            .tint(brandAccent)
+            .buttonStyle(NvisPrimaryButtonStyle())
             .disabled(launchUnavailableMessage != nil)
 
             if launcherOptions.count > 1 {
-                Button { showingLauncherPicker = true } label: {
+                Button {
+                    Haptics.light()
+                    showingLauncherPicker = true
+                } label: {
                     Image(systemName: "ellipsis")
-                        .font(.title3)
-                        .frame(minWidth: 46, minHeight: 46)
+                        .font(.title3.weight(.medium))
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                        .frame(width: 50, height: 50)
+                        .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                        }
                 }
-                .gameDetailsActionStyle()
+                .buttonStyle(.plain)
                 .accessibilityLabel("Choose launcher")
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .bottomSheetFooterBackground()
+        .background(OpenNOWPalette.surfaceBase.opacity(0.96))
+        .overlay(alignment: .top) {
+            Rectangle().fill(OpenNOWPalette.hairline).frame(height: 0.75)
+        }
     }
 
     private func detailCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 12, content: content)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .openNowPanelBackground(overVideo: false, reduceTransparency: reduceTransparency, radius: OpenNOWRadius.lg)
+            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+            }
     }
 
     private func detailRow(_ label: String, _ value: String) -> some View {
@@ -3924,13 +4147,10 @@ func gameResolvedStores(game: CloudGame) -> [String] {
     return derived.isEmpty ? [game.platform] : derived
 }
 
-func gameCatalogSubtitle(for game: CloudGame, storeLimit: Int = 3) -> String {
-    let stores = gameResolvedStores(game: game)
-        .map(storeDisplayName)
-        .prefix(storeLimit)
-        .joined(separator: ", ")
-    if !stores.isEmpty {
-        return stores
-    }
-    return [game.genre, game.platform].filter { !$0.isEmpty }.joined(separator: " · ")
+func gameCatalogSubtitle(for game: CloudGame, storeLimit: Int = 2) -> String {
+    NvisStoreFormatter.cleanSubtitle(
+        stores: gameResolvedStores(game: game),
+        genre: game.genre,
+        limit: storeLimit
+    )
 }
