@@ -23,11 +23,12 @@ struct NativeStreamAV1Configuration: Equatable {
     let sequenceOBU: Data
 
     var codecConfiguration: Data {
-        var bytes = Data([
-            0x81, UInt8(profile << 5 | level),
-            UInt8(tier << 7 | (bitDepth > 8 ? 1 : 0) << 6 | (bitDepth == 12 ? 1 : 0) << 5
-                  | monochrome << 4 | subsamplingX << 3 | subsamplingY << 2 | chromaPosition), 0
-        ])
+        let highBitDepth: Int = bitDepth > 8 ? 1 : 0
+        let twelveBit: Int = bitDepth == 12 ? 1 : 0
+        let b1 = UInt8((profile << 5) | level)
+        let b2Int = (tier << 7) | (highBitDepth << 6) | (twelveBit << 5) | (monochrome << 4) | (subsamplingX << 3) | (subsamplingY << 2) | chromaPosition
+        let header: [UInt8] = [0x81, b1, UInt8(b2Int), 0]
+        var bytes = Data(header)
         bytes.append(sequenceOBU)
         return bytes
     }

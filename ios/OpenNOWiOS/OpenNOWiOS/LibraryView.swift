@@ -514,9 +514,7 @@ struct LibraryCatalogIndex: Sendable {
             stores.formUnion(storefronts)
             if !game.genre.isEmpty && game.genre != "Cloud Game" { genres.insert(game.genre) }
             if !game.platform.isEmpty { platforms.insert(game.platform) }
-            let searchableText = ([game.title, game.genre, game.platform, game.summary, game.longDescription, game.publisher, game.developer]
-                .compactMap { $0 } + (game.featureLabels ?? []) + (game.tags ?? []) + (game.stores ?? [])
-                + game.launchOptions.map(\.storefront)).joined(separator: " ")
+            let searchableText = catalogSearchText(for: game)
             entries.append(LibraryCatalogEntry(
                 game: game, storefronts: storefronts,
                 subtitle: storefronts.map(storeDisplayName).joined(separator: " · "),

@@ -288,7 +288,7 @@ struct CatalogSearchQuery: Sendable {
 }
 
 func catalogSearchText(for game: CloudGame) -> String {
-    ([
+    var parts: [String] = [
         game.title,
         game.genre,
         game.platform,
@@ -297,11 +297,11 @@ func catalogSearchText(for game: CloudGame) -> String {
         game.publisher,
         game.developer
     ].compactMap { $0 }
-        + (game.featureLabels ?? [])
-        + (game.tags ?? [])
-        + (game.stores ?? [])
-        + game.launchOptions.map(\.storefront))
-        .joined(separator: " ")
+    if let labels = game.featureLabels { parts.append(contentsOf: labels) }
+    if let tags = game.tags { parts.append(contentsOf: tags) }
+    if let stores = game.stores { parts.append(contentsOf: stores) }
+    parts.append(contentsOf: game.launchOptions.map(\.storefront))
+    return parts.joined(separator: " ")
 }
 
 enum CatalogGameSort: String, CaseIterable {
