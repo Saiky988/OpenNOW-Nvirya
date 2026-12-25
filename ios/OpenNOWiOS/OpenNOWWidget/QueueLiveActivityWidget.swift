@@ -68,7 +68,6 @@ struct QueueLiveActivityWidget: Widget {
 }
 
 private struct QueueCompactIslandRegion: View {
-    @Environment(\.self) private var environment
     let presentation: QueueActivityPresentation
     let leading: Bool
 
@@ -77,11 +76,7 @@ private struct QueueCompactIslandRegion: View {
     }
 
     var body: some View {
-        if #available(iOS 27.0, *), environment.isDynamicIslandLimitedInWidth {
-            if leading {
-                QueueMinimalIndicator(presentation: presentation)
-            }
-        } else if leading {
+        if leading {
             QueueStatusEmblem(presentation: presentation, diameter: 18)
                 .padding(.leading, 4)
                 .padding(.trailing, 2)
