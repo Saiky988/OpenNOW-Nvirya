@@ -597,7 +597,7 @@ struct StreamerView: View {
     @StateObject private var coordinator: NativeStreamCoordinator
     @State private var controlsPanelExpanded = false
     @State private var streamControlsRevealed = false
-    @StateObject private var nviryaStore = NviryaToolkitStore()
+    @ObservedObject private var nviryaStore = NviryaToolkitStore.shared
 
     private var streamChromeHidden: Bool {
         coordinator.liveSettings.hideStreamButtons && !streamControlsRevealed

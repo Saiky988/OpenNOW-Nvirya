@@ -537,6 +537,7 @@ final class NviryaGyroEngine {
 @MainActor
 final class NviryaToolkitStore: ObservableObject {
     static let storageKey = "nvirya_opennow_cfg_v1"
+    static let shared = NviryaToolkitStore()
 
     @Published var cfg: NviryaConfig {
         didSet { scheduleSave() }

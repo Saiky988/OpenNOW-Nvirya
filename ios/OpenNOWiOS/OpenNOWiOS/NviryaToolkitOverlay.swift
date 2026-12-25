@@ -1061,3 +1061,299 @@ struct NviryaToolkitOverlay: View {
         }
     }
 }
+
+
+// MARK: - Native Settings Tab View (Nvirya Toolkit)
+
+struct NviryaSettingsDetailView: View {
+    @ObservedObject private var store = NviryaToolkitStore.shared
+    @ObservedObject private var lyre = NviryaToolkitStore.shared.lyre
+    @State private var showImportAlert = false
+    @State private var importJSONText = ""
+    @State private var showResetConfirm = false
+    @State private var statusBanner: String?
+
+    var body: some View {
+        Group {
+            if let banner = statusBanner {
+                Section {
+                    Label(banner, systemImage: "checkmark.circle.fill")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section(store.tr("Quick Modes")) {
+                HStack(spacing: 8) {
+                    quickModeButton("Balanced", id: "balanced", icon: "slider.horizontal.3")
+                    quickModeButton("Cinema", id: "cinema", icon: "film")
+                }
+                HStack(spacing: 8) {
+                    quickModeButton("Co-op Lyre", id: "lyre", icon: "music.note")
+                    quickModeButton("AFK Eco", id: "afk", icon: "moon.fill")
+                }
+            }
+
+            Section(store.tr("General")) {
+                Picker(store.tr("Language"), selection: $store.cfg.lang) {
+                    Text("Auto").tag(NviryaLang.auto)
+                    Text("Tiếng Việt").tag(NviryaLang.vi)
+                    Text("English").tag(NviryaLang.en)
+                    Text("中文").tag(NviryaLang.zh)
+                }
+
+                Picker(store.tr("UI Theme"), selection: $store.cfg.uiTheme) {
+                    Text("Auto").tag(NviryaUITheme.auto)
+                    Text("Light").tag(NviryaUITheme.light)
+                    Text("Dark").tag(NviryaUITheme.dark)
+                }
+
+                Toggle(store.tr("Floating Quick Ball"), isOn: $store.cfg.quickBall)
+                Toggle(store.tr("Session Countdown"), isOn: $store.cfg.sessionTimer)
+
+                Picker(store.tr("Tier Limit"), selection: $store.cfg.sessionLimitMin) {
+                    Text("30 min").tag(30)
+                    Text("60 min").tag(60)
+                    Text("180 min").tag(180)
+                    Text("360 min").tag(360)
+                }
+
+                Toggle(store.tr("Anti-AFK Guard"), isOn: $store.cfg.afkGuard)
+            }
+
+            Section(store.tr("Aim")) {
+                Toggle(store.tr("Gyro Motion Aim"), isOn: $store.cfg.gyroAim)
+                if store.cfg.gyroAim {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(store.tr("Gyro Sensitivity"))
+                            Spacer()
+                            Text(String(format: "%.2fx", store.cfg.gyroSens))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        Slider(value: $store.cfg.gyroSens, in: 0.2...4.0, step: 0.05)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(store.tr("Gyro Smoothing"))
+                            Spacer()
+                            Text(String(format: "%.2f", store.cfg.gyroSmoothing))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        Slider(value: $store.cfg.gyroSmoothing, in: 0.0...0.95, step: 0.05)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(store.tr("Gyro Deadzone"))
+                            Spacer()
+                            Text(String(format: "%.2f", store.cfg.gyroDeadzone))
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        Slider(value: $store.cfg.gyroDeadzone, in: 0.0...1.0, step: 0.05)
+                    }
+                    Toggle(store.tr("Invert Y-Axis"), isOn: $store.cfg.gyroInvertY)
+                }
+
+                Picker(store.tr("Crosshair"), selection: $store.cfg.crosshair) {
+                    Text("Off").tag(NviryaCrosshairStyle.off)
+                    Text("Dot").tag(NviryaCrosshairStyle.dot)
+                    Text("Cross").tag(NviryaCrosshairStyle.cross)
+                    Text("Circle").tag(NviryaCrosshairStyle.circle)
+                    Text("Tactical").tag(NviryaCrosshairStyle.tcross)
+                }
+
+                if store.cfg.crosshair != .off {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(store.tr("Crosshair Size"))
+                            Spacer()
+                            Text("\(Int(store.cfg.crosshairSize)) pt")
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                        }
+                        Slider(value: $store.cfg.crosshairSize, in: 6...36, step: 1)
+                    }
+                }
+            }
+
+            Section(store.tr("Picture")) {
+                Picker(store.tr("Color Preset"), selection: Binding(
+                    get: { store.cfg.fxPresetId },
+                    set: { store.applyFilterPreset($0) }
+                )) {
+                    ForEach(NviryaFilters.all) { preset in
+                        Text(preset.name).tag(preset.id)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(store.tr("Tint Strength"))
+                        Spacer()
+                        Text("\(Int(store.cfg.fxTintAlpha * 100))%")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Slider(value: $store.cfg.fxTintAlpha, in: 0.0...0.35, step: 0.01)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(store.tr("Cinema Vignette"))
+                        Spacer()
+                        Text("\(Int(store.cfg.fxVignette * 100))%")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Slider(value: $store.cfg.fxVignette, in: 0.0...0.65, step: 0.02)
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(store.tr("OLED Night Dimmer"))
+                        Spacer()
+                        Text("\(Int(store.cfg.oledDim * 100))%")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Slider(value: $store.cfg.oledDim, in: 0.0...0.85, step: 0.05)
+                }
+            }
+
+            Section(store.tr("Lyre")) {
+                Picker(store.tr("Play Style"), selection: $store.cfg.lyreHumanStyle) {
+                    Text("Studio Pro").tag("pro")
+                    Text("Natural").tag("natural")
+                    Text("Mechanical").tag("robot")
+                }
+
+                Picker(store.tr("Queue Mode"), selection: $store.cfg.lyreQueueMode) {
+                    Text("Loop All").tag("loopAll")
+                    Text("Loop One").tag("loopOne")
+                    Text("Shuffle").tag("shuffle")
+                    Text("Once").tag("once")
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(store.tr("Speed"))
+                        Spacer()
+                        Text(String(format: "%.2fx", store.cfg.lyreSpeed))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                    Slider(value: $store.cfg.lyreSpeed, in: 0.5...2.0, step: 0.05)
+                }
+
+                Stepper(value: $store.cfg.lyreTranspose, in: -12...12) {
+                    HStack {
+                        Text(store.tr("Transpose"))
+                        Spacer()
+                        Text("\(store.cfg.lyreTranspose >= 0 ? "+" : "")\(store.cfg.lyreTranspose)")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+
+                Button {
+                    Task { await lyre.syncCloud(force: true, notify: false) }
+                    flashStatus(store.tr("Sync Cloud"))
+                } label: {
+                    HStack {
+                        Label(store.tr("Sync Cloud"), systemImage: "icloud.and.arrow.down")
+                        Spacer()
+                        Text("\(lyre.songs.count)")
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+            }
+
+            Section(store.tr("Macros")) {
+                Toggle(store.tr("Enable Macros"), isOn: $store.cfg.macroEnabled)
+                Toggle(store.tr("Human Cadence"), isOn: $store.cfg.macroHumanCadence)
+                Toggle(store.tr("Edge-Snap Buttons"), isOn: $store.cfg.btnEdgeSnap)
+                Toggle(store.tr("Auto-Fade Idle"), isOn: $store.cfg.btnAutoFade)
+
+                ForEach($store.cfg.macros) { $macro in
+                    Toggle(isOn: $macro.on) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(macro.name)
+                            Text(macro.mode.rawValue.uppercased())
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            Section(store.tr("Backup JSON")) {
+                Button {
+                    #if os(iOS)
+                    UIPasteboard.general.string = store.exportConfigJSON()
+                    #endif
+                    flashStatus(store.tr("Copy Config"))
+                } label: {
+                    Label(store.tr("Copy Config"), systemImage: "doc.on.doc")
+                }
+
+                Button {
+                    #if os(iOS)
+                    importJSONText = UIPasteboard.general.string ?? ""
+                    #endif
+                    showImportAlert = true
+                } label: {
+                    Label(store.tr("Import Config"), systemImage: "square.and.arrow.down")
+                }
+
+                Button(role: .destructive) {
+                    showResetConfirm = true
+                } label: {
+                    Label("Reset Nvirya Toolkit", systemImage: "arrow.counterclockwise")
+                }
+            }
+        }
+        .alert(store.tr("Import Config"), isPresented: $showImportAlert) {
+            TextField("JSON", text: $importJSONText)
+            Button("Import") {
+                if store.importConfigJSON(importJSONText) {
+                    flashStatus("Imported")
+                } else {
+                    flashStatus("Invalid JSON")
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Reset Nvirya Toolkit?", isPresented: $showResetConfirm, titleVisibility: .visible) {
+            Button("Reset", role: .destructive) {
+                store.cfg = NviryaConfig()
+                flashStatus("Reset complete")
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    private func quickModeButton(_ titleKey: String, id: String, icon: String) -> some View {
+        Button {
+            store.applyQuickProfile(id)
+            flashStatus(store.tr(titleKey))
+        } label: {
+            Label(store.tr(titleKey), systemImage: icon)
+                .font(.subheadline.weight(.medium))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Color.secondary.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func flashStatus(_ text: String) {
+        statusBanner = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            if statusBanner == text { statusBanner = nil }
+        }
+    }
+}

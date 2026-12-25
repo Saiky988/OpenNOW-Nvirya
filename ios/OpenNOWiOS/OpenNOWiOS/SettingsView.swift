@@ -13,6 +13,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
     case stream
     case input
     case interface
+    case nvirya
     case advanced
     case account
     case about
@@ -25,6 +26,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .stream: return "Stream"
         case .input: return "Input"
         case .interface: return "Interface"
+        case .nvirya: return "Nvirya Toolkit"
         case .advanced: return "Advanced"
         case .account: return "Account"
         case .about: return "About"
@@ -37,6 +39,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .stream: return "Resolution, codec, HDR, region"
         case .input: return "Mouse, keyboard, touch, controller"
         case .interface: return "Appearance, catalog, stats, and sessions"
+        case .nvirya: return "Macros, gyro aim, color filters, and Lyre"
         case .advanced: return "Experimental features and diagnostics"
         case .account: return "Sign-in, storage, connected stores"
         case .about: return "Version, links, and thanks"
@@ -50,7 +53,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .input: return [.keyboard, .pointer, .nativeTouch, .touchController, .controller]
         case .interface: return [.appearance, .catalog, .stats, .streamControls, .sessions]
         case .advanced: return [.experimental, .diagnostics]
-        case .account, .about: return []
+        case .nvirya, .account, .about: return []
         }
     }
 
@@ -60,6 +63,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .stream: return "play.rectangle"
         case .input: return "keyboard"
         case .interface: return "paintpalette"
+        case .nvirya: return "command"
         case .advanced: return "flask"
         case .account: return "person.crop.circle"
         case .about: return "info.circle"
@@ -76,6 +80,8 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
             return ["input", "mouse", "sensitivity", "acceleration", "scroll", "pointer", "keyboard", "layout", "language", "clipboard", "paste", "touch", "native touch", "joystick", "stick", "dead zone", "aim", "controller", "rumble", "haptics", "tutorial", "guide", "replay"]
         case .interface:
             return ["interface", "ui", "accent", "color", "theme", "expressive", "outline", "cards", "titles", "favorites", "favourites", "store labels", "card size", "launch page", "stats", "hud", "metrics", "position", "afk", "idle", "keep awake", "server selector", "queue", "live activities", "sound", "chime", "ready", "catalog", "wallpaper", "console", "home", "background", "photo", "session report", "counter"]
+        case .nvirya:
+            return ["nvirya", "toolkit", "macro", "macros", "auto", "skip", "loot", "afk", "gyro", "aim", "crosshair", "filter", "color", "oled", "dimmer", "lyre", "music", "genshin", "quick ball"]
         case .advanced:
             return ["advanced", "experimental", "l4s", "diagnostics", "debug", "logs", "codec", "probe", "decoder", "decoders", "hardware", "native", "h264", "h265", "hevc", "av1"]
         case .account:
@@ -191,7 +197,7 @@ struct SettingsView: View {
                 settingsCategorySection
             }
             .overlay {
-                if isSearching && matchingPages.isEmpty && !accountLandingVisible && !SettingsCategory.about.matches(searchText) {
+                if isSearching && matchingPages.isEmpty && !accountLandingVisible && !SettingsCategory.about.matches(searchText) && !SettingsCategory.nvirya.matches(searchText) {
                     OpenNOWUnavailableView("No Settings Found", systemImage: "magnifyingglass") {
                         Text("Try another search.")
                     }
@@ -365,6 +371,9 @@ struct SettingsView: View {
             quickSettingsLink(.streamQuality, symbol: "speedometer")
             quickSettingsLink(.video, symbol: "display")
             quickSettingsLink(.nativeTouch, symbol: "hand.tap")
+            NavigationLink(value: SettingsDestination.category(.nvirya)) {
+                Label("Nvirya Toolkit", systemImage: "command")
+            }
         }
     }
 
@@ -407,6 +416,11 @@ struct SettingsView: View {
             if isSearching {
                 ForEach(matchingPages) { page in
                     settingsPageLink(page)
+                }
+                if SettingsCategory.nvirya.matches(searchText) {
+                    NavigationLink(value: SettingsDestination.category(.nvirya)) {
+                        SettingsCategoryLabel(category: .nvirya)
+                    }
                 }
                 if SettingsCategory.about.matches(searchText) {
                     NavigationLink(value: SettingsDestination.category(.about)) {
@@ -464,6 +478,8 @@ struct SettingsView: View {
             storageAddonSection
             accountConnectorsSection
                 .task(id: store.user?.userId) { await store.refreshAccountConnectors() }
+        case .nvirya:
+            NviryaSettingsDetailView()
         case .about:
             aboutSection
             thanksSection
@@ -1483,7 +1499,7 @@ struct SettingsView: View {
     }
 
     private var landingCategories: [SettingsCategory] {
-        [.general, .stream, .input, .interface, .advanced, .about]
+        [.general, .stream, .input, .interface, .nvirya, .advanced, .about]
     }
 
     private var privacySection: some View {

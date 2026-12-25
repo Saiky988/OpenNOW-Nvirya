@@ -151,6 +151,7 @@
 		AA4700000000000000000001 /* NviryaToolkitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000011 /* NviryaToolkitCore.swift */; };
 		AA4700000000000000000002 /* NviryaLyreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000012 /* NviryaLyreEngine.swift */; };
 		AA4700000000000000000003 /* NviryaToolkitOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000013 /* NviryaToolkitOverlay.swift */; };
+		AA4700000000000000000004 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000014 /* LaunchScreen.storyboard */; };
 		DE0000000000000000000004 /* SessionReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000014 /* SessionReport.swift */; };
 		DE0000000000000000000005 /* SessionReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000015 /* SessionReportView.swift */; };
 		DE0000000000000000000006 /* QueueTrendEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000016 /* QueueTrendEstimator.swift */; };
@@ -359,6 +360,7 @@
 		AA4700000000000000000011 /* NviryaToolkitCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NviryaToolkitCore.swift; sourceTree = "<group>"; };
 		AA4700000000000000000012 /* NviryaLyreEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NviryaLyreEngine.swift; sourceTree = "<group>"; };
 		AA4700000000000000000013 /* NviryaToolkitOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NviryaToolkitOverlay.swift; sourceTree = "<group>"; };
+		AA4700000000000000000014 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
 		DE0000000000000000000014 /* SessionReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionReport.swift; sourceTree = "<group>"; };
 		DE0000000000000000000015 /* SessionReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionReportView.swift; sourceTree = "<group>"; };
 		DE0000000000000000000016 /* QueueTrendEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueTrendEstimator.swift; sourceTree = "<group>"; };
@@ -518,6 +520,7 @@
 				AA4700000000000000000011 /* NviryaToolkitCore.swift */,
 				AA4700000000000000000012 /* NviryaLyreEngine.swift */,
 				AA4700000000000000000013 /* NviryaToolkitOverlay.swift */,
+				AA4700000000000000000014 /* LaunchScreen.storyboard */,
 				DE0000000000000000000015 /* SessionReportView.swift */,
 				DE0000000000000000000016 /* QueueTrendEstimator.swift */,
 				DE000000000000000000001E /* OpenNOWFailure.swift */,
@@ -730,6 +733,7 @@
 				AC5BF1AD228C4856A3DA4ECC /* AppIcon.icon in Resources */,
 				EE0000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				DE000000000000000000000A /* Localizable.xcstrings in Resources */,
+				AA4700000000000000000004 /* LaunchScreen.storyboard in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1019,7 +1023,7 @@
 					"$(inherited)",
 					"-Wno-incomplete-umbrella",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.opencloudgaming.opennow;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nvirya.opennow;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1062,7 +1066,7 @@
 					"$(inherited)",
 					"-Wno-incomplete-umbrella",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.opencloudgaming.opennow;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nvirya.opennow;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1092,7 +1096,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.1.190;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opencloudgaming.opennow.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nvirya.opennow.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1121,7 +1125,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = 1.1.190;
-				PRODUCT_BUNDLE_IDENTIFIER = com.opencloudgaming.opennow.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nvirya.opennow.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1155,7 +1159,7 @@
 					"$(inherited)",
 					"-Wno-incomplete-umbrella",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.opencloudgaming.opennow.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nvirya.opennow.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
@@ -1191,7 +1195,7 @@
 					"$(inherited)",
 					"-Wno-incomplete-umbrella",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.opencloudgaming.opennow.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.nvirya.opennow.tests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
