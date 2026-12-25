@@ -7,7 +7,7 @@ import tempfile
 import zipfile
 
 ARCHIVE = "OpenNOW-iOS-128-native-libraries.zip"
-SHA256 = "700e218ace883213de500707095ff322d8ec179235b231ceb61d0007a353ea56"
+SHA256 = "5a5d575c654527d7e99e14c083c08679d461c92a20a0151e444e6be9567e143b"
 PREFIXES = (
     "ios/OpenNOWiOS/Frameworks/OpenSSL.xcframework/",
     "ios/OpenNOWiOS/Frameworks/usrsctp.xcframework/",

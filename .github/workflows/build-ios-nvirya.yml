@@ -1,4 +1,4 @@
-name: Build OpenNOW Nvirya iOS (.ipa)
+name: Build NvisNOW iOS (.ipa)
 
 on:
   workflow_dispatch:
@@ -56,15 +56,15 @@ jobs:
             echo "Build output not found at $APP_PATH"
             exit 1
           fi
-          rm -rf Payload OpenNOW-Nvirya-iOS.ipa
+          rm -rf Payload NvisNOW.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
-          zip -qry OpenNOW-Nvirya-iOS.ipa Payload
-          ls -lh OpenNOW-Nvirya-iOS.ipa
+          zip -qry NvisNOW.ipa Payload
+          ls -lh NvisNOW.ipa
 
       - name: Upload unsigned .ipa artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OpenNOW-Nvirya-iOS-v4.7-unsigned-ipa
-          path: OpenNOW-Nvirya-iOS.ipa
+          name: NvisNOW-iOS-v4.7-unsigned-ipa
+          path: NvisNOW.ipa
           retention-days: 14

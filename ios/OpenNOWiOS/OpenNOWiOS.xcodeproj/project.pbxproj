@@ -1011,7 +1011,7 @@
 					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/OpenSSL/OpenSSL.framework/Headers",
 				);
 				INFOPLIST_FILE = OpenNOWiOS/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = OpenNOW;
+				INFOPLIST_KEY_CFBundleDisplayName = NvisNOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1054,7 +1054,7 @@
 					"$(BUILT_PRODUCTS_DIR)/XCFrameworkIntermediates/OpenSSL/OpenSSL.framework/Headers",
 				);
 				INFOPLIST_FILE = OpenNOWiOS/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = OpenNOW;
+				INFOPLIST_KEY_CFBundleDisplayName = NvisNOW;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.games";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -1088,7 +1088,7 @@
 				DEVELOPMENT_TEAM = VR766AGP7G;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OpenNOWWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "OpenNOW Queue";
+				INFOPLIST_KEY_CFBundleDisplayName = "NvisNOW Queue";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1117,7 +1117,7 @@
 				DEVELOPMENT_TEAM = VR766AGP7G;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = OpenNOWWidget/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "OpenNOW Queue";
+				INFOPLIST_KEY_CFBundleDisplayName = "NvisNOW Queue";
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
