@@ -289,12 +289,12 @@ enum SessionEndTarget {
         }
     }
 
-    var title: String { isQueued ? "Leave Queue?" : "End Cloud Session?" }
-    var actionTitle: String { isQueued ? "Leave Queue" : "End Cloud Session" }
+    var title: String { isQueued ? String(localized: "Leave Queue?") : String(localized: "End Cloud Session?") }
+    var actionTitle: String { isQueued ? String(localized: "Leave Queue") : String(localized: "End Cloud Session") }
     var message: String {
         isQueued
-            ? "Leave the queue for \(gameTitle)? You’ll lose your place and need to join again to play. If the game has already started, it will close and unsaved progress may be lost."
-            : "End the cloud session for \(gameTitle)? The game will close on GeForce NOW and unsaved progress may be lost. This is not just a disconnect."
+            ? String(localized: "Leave the queue for \(gameTitle)? You’ll lose your place and need to join again to play. If the game has already started, it will close and unsaved progress may be lost.")
+            : String(localized: "End the cloud session for \(gameTitle)? The game will close on GeForce NOW and unsaved progress may be lost. This is not just a disconnect.")
     }
 
     func matches(activeSession: ActiveSession?, remoteSessions: [RemoteSessionCandidate]) -> Bool {

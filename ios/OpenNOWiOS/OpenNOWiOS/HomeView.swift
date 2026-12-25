@@ -280,7 +280,7 @@ struct HomeView: View {
                 prompt: "Search games"
             )
             .refreshable { await store.refreshCatalog() }
-            .navigationTitle(isResultsMode ? LocalizedStringKey("Search") : LocalizedStringKey("NvisNOW"))
+            .navigationTitle(isResultsMode ? LocalizedStringKey("Search") : LocalizedStringKey(""))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 if !isResultsMode {
@@ -573,17 +573,7 @@ struct HomeView: View {
     /// Lazy shelves keep the portrait home inexpensive even with a large synced library.
     private var consoleHome: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
-                HStack(spacing: 12) {
-                    BrandLogoView(size: 42)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("NvisNOW").font(.largeTitle.bold())
-                        Text("Your games, ready to play")
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-
+            LazyVStack(alignment: .leading, spacing: 26) {
                 personalHomeSections
 
                 if !store.visibleLibraryGames.isEmpty {
@@ -636,14 +626,46 @@ struct HomeView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
                     ForEach(items) { item in
-                        GameBannerButton(
-                            game: item.game,
-                            subtitle: item.subtitle,
-                            badgeSystemImage: item.badgeSystemImage,
-                            showsTitle: store.settings.showCardTitles
-                        ) {
+                        Button {
+                            Haptics.light()
                             item.onSelect()
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ZStack(alignment: .topTrailing) {
+                                    GameArtworkView(game: item.game, iconSize: 38)
+                                        .aspectRatio(gameVerticalBannerAspectRatio, contentMode: .fit)
+                                        .clipShape(RoundedRectangle(cornerRadius: OpenNOWRadius.card, style: .continuous))
+                                        .overlay {
+                                            RoundedRectangle(cornerRadius: OpenNOWRadius.card, style: .continuous)
+                                                .strokeBorder(OpenNOWPalette.hairline, lineWidth: 0.75)
+                                        }
+                                    if let badge = item.badgeSystemImage {
+                                        Image(systemName: badge)
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundStyle(store.settings.uiAccent.onAccent)
+                                            .frame(width: 24, height: 24)
+                                            .background(store.settings.uiAccent.color, in: Circle())
+                                            .padding(7)
+                                    }
+                                }
+                                if store.settings.showCardTitles {
+                                    VStack(alignment: .leading, spacing: 1) {
+                                        Text(item.game.title)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(OpenNOWPalette.textPrimary)
+                                            .lineLimit(1)
+                                        if let subtitle = item.subtitle, !subtitle.isEmpty {
+                                            Text(subtitle)
+                                                .font(.caption2)
+                                                .foregroundStyle(OpenNOWPalette.textMuted)
+                                                .lineLimit(1)
+                                        }
+                                    }
+                                    .padding(.horizontal, 2)
+                                }
+                            }
                         }
+                        .buttonStyle(.plain)
                         .frame(width: continueCardWidth)
                         .disabled(!item.isEnabled)
                         .contextMenu {
@@ -829,7 +851,7 @@ struct HomeView: View {
                 GameBannerActionItem(
                     id: "remote-\(candidate.id)",
                     game: game,
-                    subtitle: "Check session",
+                    subtitle: String(localized: "Check session"),
                     badgeSystemImage: "arrow.clockwise.circle"
                 ) {
                     store.scheduleResume(candidate: candidate)
@@ -844,7 +866,7 @@ struct HomeView: View {
             items.append(GameBannerActionItem(
                 id: "recent-\(catalogStableGameKey(game))",
                 game: game,
-                subtitle: "Recently played",
+                subtitle: String(localized: "Recently played"),
                 badgeSystemImage: nil,
                 onDismiss: { store.dismissContinuePlaying(game) }
             ) {
@@ -1796,14 +1818,13 @@ private struct GameScreenshotGallery: View {
                         selectedIndex = index
                         showingViewer = true
                     } label: {
-                        screenshot(url: url, pixelSize: 960)
-                            .frame(width: 288)
-                            .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                            .background(Color.black)
+                        screenshot(url: url, pixelSize: 960, fill: true)
+                            .frame(width: 288, height: 162)
+                            .background(OpenNOWPalette.imagePlaceholder)
                             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
                             )
                     }
                     .buttonStyle(.plain)
@@ -1813,15 +1834,20 @@ private struct GameScreenshotGallery: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
         }
+        .frame(height: 170)
         .accessibilityLabel("Game screenshots")
         .fullScreenCover(isPresented: $showingViewer) {
             screenshotViewer
         }
     }
 
-    private func screenshot(url: URL, pixelSize: Int) -> some View {
+    private func screenshot(url: URL, pixelSize: Int, fill: Bool = false) -> some View {
         CachedRemoteImage(url: url, targetPixelSize: pixelSize, priority: .userInitiated) { image in
-            image.resizable().scaledToFit()
+            if fill {
+                image.resizable().scaledToFill()
+            } else {
+                image.resizable().scaledToFit()
+            }
         } placeholder: {
             GameScreenshotPlaceholder()
         } failure: {
@@ -2716,6 +2742,7 @@ struct GameLaunchDetailsSheet: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Close", systemImage: "xmark") { dismiss() }
                         .labelStyle(.iconOnly)
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if let shareURL = GFNGameImportReference.shareURL(
@@ -2723,6 +2750,7 @@ struct GameLaunchDetailsSheet: View {
                     ) {
                         ShareLink(item: shareURL) {
                             Image(systemName: "square.and.arrow.up")
+                                .foregroundStyle(OpenNOWPalette.textPrimary)
                         }
                         .accessibilityLabel("Share \(game.title)")
                     }
@@ -2836,12 +2864,15 @@ struct GameLaunchDetailsSheet: View {
                     DisclosureGroup(isExpanded: $descriptionExpanded) {
                         Text(summaryText)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(OpenNOWPalette.textMuted)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.top, 10)
                     } label: {
-                        Text("Description").font(.headline)
+                        Text("Description")
+                            .font(.headline)
+                            .foregroundStyle(OpenNOWPalette.textPrimary)
                     }
+                    .tint(OpenNOWPalette.textMuted)
                 }
             }
 
@@ -2871,6 +2902,7 @@ struct GameLaunchDetailsSheet: View {
                         Haptics.light()
                     } label: {
                         Label("Copy App ID", systemImage: "doc.on.doc")
+                            .foregroundStyle(OpenNOWPalette.textMuted)
                     }
                     .font(.footnote)
                 }
@@ -3114,19 +3146,21 @@ struct GameLaunchDetailsSheet: View {
             }
     }
 
-    private func detailRow(_ label: String, _ value: String) -> some View {
+    private func detailRow(_ label: LocalizedStringKey, _ value: String) -> some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: OpenNOWSpacing.xs) {
-                    Text(label).foregroundStyle(.secondary)
-                    Text(value)
+                    Text(label).foregroundStyle(OpenNOWPalette.textMuted)
+                    Text(value).foregroundStyle(OpenNOWPalette.textPrimary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(label).foregroundStyle(.secondary)
+                    Text(label).foregroundStyle(OpenNOWPalette.textMuted)
                     Spacer(minLength: 12)
-                    Text(value).multilineTextAlignment(.trailing)
+                    Text(value)
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                        .multilineTextAlignment(.trailing)
                 }
             }
         }

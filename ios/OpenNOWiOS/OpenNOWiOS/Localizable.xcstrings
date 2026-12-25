@@ -6826,6 +6826,116 @@
           }
         }
       }
+    },
+    "over an hour left": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn hơn 1 giờ"
+          }
+        }
+      }
+    },
+    "about a minute left": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn khoảng 1 phút"
+          }
+        }
+      }
+    },
+    "about %lld minutes left": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn khoảng %lld phút"
+          }
+        }
+      }
+    },
+    "about %lld–60+ minutes left": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn khoảng %lld–60+ phút"
+          }
+        }
+      }
+    },
+    "about %lld–%lld minutes left": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "còn khoảng %lld–%lld phút"
+          }
+        }
+      }
+    },
+    "Recently played": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vừa chơi gần đây"
+          }
+        }
+      }
+    },
+    "Check session": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm tra phiên chơi"
+          }
+        }
+      }
+    },
+    "Remove from Continue Playing": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn khỏi Tiếp tục chơi"
+          }
+        }
+      }
+    },
+    "Show Hidden Games": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện game đã ẩn"
+          }
+        }
+      }
+    },
+    "Leave the queue for %@? You’ll lose your place and need to join again to play. If the game has already started, it will close and unsaved progress may be lost.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rời hàng chờ của %@? Bạn sẽ mất vị trí hiện tại và phải xếp hàng lại từ đầu. Nếu game đã khởi chạy, game sẽ đóng và dữ liệu chưa lưu có thể bị mất."
+          }
+        }
+      }
+    },
+    "End the cloud session for %@? The game will close on GeForce NOW and unsaved progress may be lost. This is not just a disconnect.": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết thúc phiên chơi %@? Game sẽ đóng trên GeForce NOW và tiến trình chưa lưu có thể bị mất."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

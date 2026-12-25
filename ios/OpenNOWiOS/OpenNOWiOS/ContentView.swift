@@ -866,20 +866,20 @@ extension View {
         text: Binding<String>,
         isPresented: Binding<Bool>,
         placement: SearchFieldPlacement,
-        prompt: String
+        prompt: LocalizedStringKey
     ) -> some View {
         if #available(iOS 17.0, tvOS 17.0, macOS 14.0, *) {
             self.searchable(
                 text: text,
                 isPresented: isPresented,
                 placement: placement,
-                prompt: Text(prompt)
+                prompt: prompt
             )
         } else {
             self.searchable(
                 text: text,
                 placement: placement,
-                prompt: Text(prompt)
+                prompt: prompt
             )
         }
     }
