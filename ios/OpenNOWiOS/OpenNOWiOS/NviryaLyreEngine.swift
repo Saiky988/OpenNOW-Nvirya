@@ -448,6 +448,7 @@ final class NviryaLyreEngine: ObservableObject {
         playbackTask?.cancel()
         let speed = nvClamp(store?.cfg.lyreSpeed ?? 1.0, 0.5, 1.5)
         startMonotonic = ProcessInfo.processInfo.systemUptime * 1000.0 - (fromMs / speed)
+        var lastUiPublish: Double = 0
 
         playbackTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -460,7 +461,10 @@ final class NviryaLyreEngine: ObservableObject {
                     ? (sin(baseElapsed / 1600.0) * 0.65 + sin(baseElapsed / 680.0) * 0.35) * (rubatoPct * 6.5)
                     : 0
                 let songElapsed = max(0, baseElapsed + rubato)
-                self.elapsedMs = min(songElapsed, self.totalDurMs)
+                if nowMs - lastUiPublish >= 110.0 {
+                    lastUiPublish = nowMs
+                    self.elapsedMs = min(songElapsed, self.totalDurMs)
+                }
 
                 if let a = self.loopAMs, let b = self.loopBMs, b > a, songElapsed >= b {
                     self.seek(toRatio: a / max(1, self.totalDurMs))
@@ -643,6 +647,74 @@ final class NviryaLyreEngine: ObservableObject {
             source: "builtin",
             notes: notes
         )
+    }
+
+    @discardableResult
+    func importCustomSheet(name: String, bpm: Int, rawText: String) -> Bool {
+        let keyMap: [Character: Int] = [
+            "Q": 0, "W": 1, "E": 2, "R": 3, "T": 4, "Y": 5, "U": 6,
+            "A": 7, "S": 8, "D": 9, "F": 10, "G": 11, "H": 12, "J": 13,
+            "Z": 14, "X": 15, "C": 16, "V": 17, "B": 18, "N": 19, "M": 20
+        ]
+        let cleanBpm = nvClamp(bpm, 30, 480)
+        let stepMs = 60_000.0 / Double(cleanBpm) / 2.0
+        var notes: [NviryaLyreNote] = []
+        var t = 120.0
+        let chars = Array(rawText.uppercased())
+        var i = 0
+        while i < chars.count {
+            let ch = chars[i]
+            if ch == "[" || ch == "(" {
+                let close: Character = (ch == "[") ? "]" : ")"
+                i += 1
+                var added = false
+                while i < chars.count && chars[i] != close {
+                    if let k = keyMap[chars[i]] {
+                        notes.append(NviryaLyreNote(value: k, timeMs: t, holdMs: 42, isKeyIndex: true))
+                        added = true
+                    }
+                    i += 1
+                }
+                if added { t += stepMs }
+            } else if let k = keyMap[ch] {
+                notes.append(NviryaLyreNote(value: k, timeMs: t, holdMs: 42, isKeyIndex: true))
+                t += stepMs
+            } else if ch == "-" || ch == "." || ch == "_" {
+                t += stepMs * 0.75
+            } else if ch == "\n" || ch == "|" {
+                t += stepMs * 0.5
+            }
+            i += 1
+        }
+        guard !notes.isEmpty else {
+            store?.showToast("No valid Lyre keys (Q-U, A-J, Z-M) found")
+            return false
+        }
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let song = NviryaLyreSong(
+            id: "local_\(UUID().uuidString.prefix(8))",
+            name: title.isEmpty ? "Custom Sheet \(localSongs.count + 1)" : String(title.prefix(48)),
+            bpm: cleanBpm,
+            durMs: t + 200,
+            noteCount: notes.count,
+            tag: "Custom",
+            updatedAt: Date().timeIntervalSince1970,
+            source: "local",
+            notes: notes
+        )
+        localSongs.insert(song, at: 0)
+        rebuildCatalog()
+        activeSongId = song.id
+        activeSongName = song.name
+        totalDurMs = max(1000, song.durMs)
+        store?.showToast("Imported \(song.name) (\(notes.count) notes)")
+        return true
+    }
+
+    func deleteLocalSong(id: String) {
+        if activeSongId == id { stop(keepBarVisible: true) }
+        localSongs.removeAll(where: { $0.id == id })
+        rebuildCatalog()
     }
 
     static func formatTime(_ ms: Double) -> String {

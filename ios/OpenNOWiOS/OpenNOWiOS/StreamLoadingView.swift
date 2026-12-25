@@ -7,6 +7,7 @@ struct StreamLoadingView: View {
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var isAdMuted = false
   @State private var pendingEnd: SessionEndTarget?
+  @State private var pulse = false
   var coversBottomBar = false
 
   var body: some View {
@@ -20,17 +21,30 @@ struct StreamLoadingView: View {
     GeometryReader { proxy in
       let isWide = proxy.size.width >= 600 && !dynamicTypeSize.isAccessibilitySize
       ScrollView {
-        queuePanel(ad: ad, adMessage: adState?.message, status: status, isPaused: isPaused,
-                   needsAd: needsAd, isWide: isWide)
-          .padding(OpenNOWSpacing.xl)
-          .frame(maxWidth: .infinity)
-          .frame(minHeight: proxy.size.height)
+        queuePanel(
+          ad: ad,
+          adMessage: adState?.message,
+          status: status,
+          isPaused: isPaused,
+          needsAd: needsAd,
+          isWide: isWide
+        )
+        .padding(.horizontal, isWide ? 36 : 24)
+        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: proxy.size.height)
       }
       .scrollBounceBehavior(.basedOnSize)
     }
+    .environment(\.colorScheme, .dark)
     .background {
-      QueueBackdrop(accent: accent.color)
+      cinematicBackdrop
         .ignoresSafeArea(edges: coversBottomBar ? .all : [.top, .leading, .trailing])
+    }
+    .onAppear {
+      withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
+        pulse = true
+      }
     }
     .confirmationDialog(
       pendingEnd?.title ?? "Leave Queue?",
@@ -45,6 +59,36 @@ struct StreamLoadingView: View {
       Button("Keep Waiting", role: .cancel) {}
     } message: { target in
       Text(target.message)
+    }
+  }
+
+  private var cinematicBackdrop: some View {
+    ZStack {
+      Color(red: 0.04, green: 0.05, blue: 0.08)
+
+      if let game = store.activeSession?.game {
+        GameArtworkView(game: game, iconSize: 64, role: .queue)
+          .scaledToFill()
+          .blur(radius: 44)
+          .opacity(0.42)
+          .clipped()
+      }
+
+      RadialGradient(
+        colors: [accent.color.opacity(0.20), Color.clear],
+        center: .top,
+        startRadius: 20,
+        endRadius: 420
+      )
+
+      LinearGradient(
+        colors: [
+          Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.50),
+          Color(red: 0.04, green: 0.05, blue: 0.08).opacity(0.86)
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
     }
   }
 
@@ -65,84 +109,176 @@ struct StreamLoadingView: View {
     needsAd: Bool, isWide: Bool
   ) -> some View {
     let layout = isWide
-      ? AnyLayout(HStackLayout(spacing: OpenNOWSpacing.xxl))
-      : AnyLayout(VStackLayout(spacing: OpenNOWSpacing.xl))
+      ? AnyLayout(HStackLayout(alignment: .center, spacing: 36))
+      : AnyLayout(VStackLayout(spacing: 24))
     return layout {
       if let ad {
         QueueAdPlayerCard(ad: ad, message: adMessage, isMuted: $isAdMuted)
           .id(ad.adId)
           .frame(maxWidth: 460)
       } else {
-        queueGameArtwork
+        queueGameArtwork(isWide: isWide)
       }
 
-      VStack(spacing: OpenNOWSpacing.lg) {
-        VStack(spacing: OpenNOWSpacing.sm) {
+      VStack(spacing: 18) {
+        VStack(spacing: 6) {
+          Text("NVISNOW CLOUD")
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .tracking(1.4)
+            .foregroundStyle(accent.color.opacity(0.95))
+
           if let game = store.activeSession?.game {
             Text(verbatim: game.title)
               .font(.title2.weight(.bold))
+              .foregroundStyle(.white)
+              .multilineTextAlignment(.center)
               .accessibilityAddTraits(.isHeader)
           }
-          QueueStatusLine(status: status, isPaused: isPaused)
-
-          if needsAd {
-            Text("Watch ad to continue")
-              .foregroundStyle(OpenNOWPalette.statusNotice)
-          } else if isPaused, status != .paused {
-            Text("Queue paused")
-              .foregroundStyle(OpenNOWPalette.statusNotice)
-          } else if case .position = status {
-            QueueTrendLine(trend: store.queueTrend)
-          }
         }
-        .font(.subheadline)
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+
+        statusHeroCard(status: status, isPaused: isPaused, needsAd: needsAd)
 
         actionButtons
         queueError
       }
-      .frame(maxWidth: isWide && ad != nil ? 280 : 400)
+      .frame(maxWidth: isWide && ad != nil ? 310 : 380)
     }
-    .frame(maxWidth: isWide ? 820 : 540)
+    .frame(maxWidth: isWide ? 840 : 480)
   }
 
-  private var queueGameArtwork: some View {
+  @ViewBuilder
+  private func statusHeroCard(status: QueueStatus, isPaused: Bool, needsAd: Bool) -> some View {
+    VStack(spacing: 12) {
+      switch status {
+      case .position(let pos):
+        HStack(spacing: 7) {
+          Circle()
+            .fill(isPaused ? Color.orange : accent.color)
+            .frame(width: 8, height: 8)
+            .scaleEffect(pulse ? 1.25 : 0.85)
+            .opacity(pulse ? 1.0 : 0.55)
+          Text(isPaused ? "QUEUE PAUSED" : "IN QUEUE")
+            .font(.system(size: 11, weight: .bold, design: .rounded))
+            .tracking(1.1)
+            .foregroundStyle(isPaused ? Color.orange : accent.color)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background((isPaused ? Color.orange : accent.color).opacity(0.15), in: Capsule())
+
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+          Text("#")
+            .font(.system(size: 24, weight: .bold, design: .rounded))
+            .foregroundStyle(.white.opacity(0.55))
+          Text("\(pos)")
+            .font(.system(size: 46, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .foregroundStyle(.white)
+            .contentTransition(.numericText())
+        }
+
+        if needsAd {
+          Label("Watch ad to continue", systemImage: "play.rectangle.fill")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(OpenNOWPalette.statusNotice)
+        } else if isPaused {
+          Text("Queue paused")
+            .font(.footnote.weight(.medium))
+            .foregroundStyle(OpenNOWPalette.statusNotice)
+        } else {
+          QueueTrendLine(trend: store.queueTrend)
+            .font(.footnote)
+            .foregroundStyle(.white.opacity(0.68))
+        }
+
+      default:
+        HStack(spacing: 10) {
+          ProgressView()
+            .controlSize(.regular)
+            .tint(accent.color)
+          Text(statusTitle(for: status))
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(.white)
+        }
+
+        Text(statusSubtitle(for: status))
+          .font(.footnote)
+          .foregroundStyle(.white.opacity(0.62))
+          .multilineTextAlignment(.center)
+      }
+    }
+    .padding(.horizontal, 20)
+    .padding(.vertical, 18)
+    .frame(maxWidth: .infinity)
+    .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    .overlay(
+      RoundedRectangle(cornerRadius: 18, style: .continuous)
+        .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
+    )
+  }
+
+  private func statusTitle(for status: QueueStatus) -> String {
+    switch status {
+    case .connecting: return "Connecting stream"
+    case .settingUp: return "Setting up rig"
+    case .waitingForRig: return "Allocating cloud GPU"
+    case .starting: return "Starting session"
+    case .paused: return "Queue paused"
+    case .waiting: return "Joining queue"
+    case .position(let n): return "Queue position \(n)"
+    }
+  }
+
+  private func statusSubtitle(for status: QueueStatus) -> String {
+    switch status {
+    case .connecting: return "Establishing low-latency video & native touch link"
+    case .settingUp: return "Preparing your cloud gaming session"
+    case .waitingForRig: return "Finding the nearest available server"
+    case .starting: return "Launching game on cloud hardware"
+    case .paused: return "Waiting to resume your place in line"
+    case .waiting: return "Checking queue status with server"
+    case .position: return ""
+    }
+  }
+
+  private func queueGameArtwork(isWide: Bool) -> some View {
     ZStack {
       if let game = store.activeSession?.game {
         GameArtworkView(
           game: game,
-          iconSize: 52,
+          iconSize: 56,
           role: .queue
         )
       } else {
-        BrandLogoView(size: 56)
+        BrandLogoView(size: 60)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(OpenNOWPalette.surfaceRaised)
+          .background(Color.white.opacity(0.06))
       }
     }
     .aspectRatio(16.0 / 9.0, contentMode: .fit)
-    .frame(maxWidth: 240)
-    .clipShape(RoundedRectangle(cornerRadius: OpenNOWRadius.lg))
+    .frame(maxWidth: isWide ? 310 : 300)
+    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     .overlay {
-      RoundedRectangle(cornerRadius: OpenNOWRadius.lg)
-        .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+      RoundedRectangle(cornerRadius: 20, style: .continuous)
+        .strokeBorder(Color.white.opacity(0.16), lineWidth: 1)
     }
+    .shadow(color: .black.opacity(0.50), radius: 22, y: 10)
     .accessibilityHidden(true)
   }
 
   private var actionButtons: some View {
     let layout = dynamicTypeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(spacing: OpenNOWSpacing.sm))
-      : AnyLayout(HStackLayout(spacing: OpenNOWSpacing.sm))
+      ? AnyLayout(VStackLayout(spacing: 10))
+      : AnyLayout(HStackLayout(spacing: 10))
     return layout {
       Button {
         Haptics.light()
         store.minimizeQueueOverlay()
       } label: {
-        Text("Minimize")
+        Label("Minimize", systemImage: "arrow.down.right.and.arrow.up.left")
+          .frame(maxWidth: .infinity)
       }
-      .accessibilityHint("Keep waiting while browsing OpenNOW")
+      .accessibilityHint("Keep waiting while browsing NvisNOW")
 
       Button(role: .destructive) {
         Haptics.medium()
@@ -153,9 +289,11 @@ struct StreamLoadingView: View {
         }
       } label: {
         if let session = store.activeSession {
-          Text(SessionEndTarget.current(session).actionTitle)
+          Label(SessionEndTarget.current(session).actionTitle, systemImage: "xmark.circle")
+            .frame(maxWidth: .infinity)
         } else {
-          Text("Cancel Launch")
+          Label("Cancel Launch", systemImage: "xmark.circle")
+            .frame(maxWidth: .infinity)
         }
       }
     }
@@ -176,14 +314,23 @@ struct QueueActionButtonStyle: ButtonStyle {
   @Environment(\.openNowAccent) private var accent
 
   func makeBody(configuration: Configuration) -> some View {
-    let tint = configuration.role == .destructive ? Color.red : accent.color
+    let isDestructive = configuration.role == .destructive
+    let fg: Color = isDestructive ? Color(red: 1.0, green: 0.45, blue: 0.45) : .white
+    let bg: Color = isDestructive
+      ? Color.red.opacity(configuration.isPressed ? 0.30 : 0.18)
+      : Color.white.opacity(configuration.isPressed ? 0.22 : 0.12)
+    let border: Color = isDestructive ? Color.red.opacity(0.32) : Color.white.opacity(0.16)
+
     configuration.label
-      .font(.subheadline.weight(.medium))
-      .foregroundStyle(tint)
+      .font(.subheadline.weight(.semibold))
+      .foregroundStyle(fg)
       .padding(.horizontal, 14)
-      .padding(.vertical, 7)
-      .background(tint.opacity(configuration.isPressed ? 0.24 : 0.12),
-                  in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+      .padding(.vertical, 11)
+      .background(bg, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
+          .strokeBorder(border, lineWidth: 1)
+      )
       .frame(minWidth: OpenNOWSpacing.hitTarget, minHeight: OpenNOWSpacing.hitTarget)
       .contentShape(Rectangle())
   }
@@ -283,7 +430,11 @@ private struct QueueAdPlayerCard: View {
         }
       }
       .padding(OpenNOWSpacing.md)
-      .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: OpenNOWRadius.lg))
+      .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+      .overlay(
+        RoundedRectangle(cornerRadius: 18, style: .continuous)
+          .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+      )
       .frame(maxWidth: .infinity)
       .confirmationDialog(
         "Report this ad?",
@@ -333,7 +484,7 @@ private struct QueueAdPlayerCard: View {
           .font(.caption.bold())
           .foregroundStyle(.white)
           .frame(width: OpenNOWSpacing.hitTarget, height: OpenNOWSpacing.hitTarget)
-          .background(.ultraThinMaterial, in: Circle())
+          .background(Color.black.opacity(0.65), in: Circle())
       }
       .accessibilityLabel(isPlaying ? "Pause ad" : "Play ad")
 
@@ -346,7 +497,7 @@ private struct QueueAdPlayerCard: View {
           .font(.caption.bold())
           .foregroundStyle(.white)
           .frame(width: OpenNOWSpacing.hitTarget, height: OpenNOWSpacing.hitTarget)
-          .background(.ultraThinMaterial, in: Circle())
+          .background(Color.black.opacity(0.65), in: Circle())
       }
       .accessibilityLabel(isMuted ? "Unmute ad" : "Mute ad")
     }
@@ -465,5 +616,4 @@ private struct QueueAdPlayerCard: View {
     isMuted.toggle()
     player.isMuted = isMuted
   }
-
 }

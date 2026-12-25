@@ -600,7 +600,7 @@ struct StreamerView: View {
     @ObservedObject private var nviryaStore = NviryaToolkitStore.shared
 
     private var streamChromeHidden: Bool {
-        coordinator.liveSettings.hideStreamButtons && !streamControlsRevealed
+        nviryaStore.uiHiddenByGesture || (coordinator.liveSettings.hideStreamButtons && !streamControlsRevealed)
     }
 
     init(
@@ -666,6 +666,7 @@ struct StreamerView: View {
                     .ignoresSafeArea()
 
                 NativeStreamVideoView(coordinator: coordinator).equatable()
+                    .modifier(NviryaVideoAdjustmentModifier())
                     .ignoresSafeArea()
 
                 NativeStreamTouchCaptureView(
@@ -683,7 +684,7 @@ struct StreamerView: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(coordinator.fingerMouseCaptureEnabled || coordinator.nativeTouchCaptureEnabled)
 
-                if streamChromeHidden {
+                if streamChromeHidden && !nviryaStore.uiHiddenByGesture {
                     VStack(spacing: 0) {
                         Button {
                             streamControlsRevealed = true
@@ -714,10 +715,23 @@ struct StreamerView: View {
 
                 NviryaToolkitOverlay(
                     store: nviryaStore,
-                    lyre: nviryaStore.lyre,
                     inputBridge: coordinator.inputBridge,
-                    isStreaming: coordinator.videoActive
+                    isStreaming: coordinator.videoActive,
+                    onOpenControls: { coordinator.toggleControlsPanel() }
                 )
+
+                ThreeFingerDoubleTapBridge(
+                    enabled: nviryaStore.cfg.threeFingerToggleUI && coordinator.videoActive && !coordinator.controlsPanelVisible
+                ) {
+                    if coordinator.liveSettings.hideStreamButtons {
+                        streamControlsRevealed.toggle()
+                        nviryaStore.uiHiddenByGesture = !streamControlsRevealed
+                    } else {
+                        nviryaStore.toggleUIByGesture()
+                    }
+                }
+                .frame(width: 1, height: 1)
+                .allowsHitTesting(false)
             }
             .simultaneousGesture(
                 SpatialTapGesture(count: 2).onEnded { tap in
@@ -959,10 +973,6 @@ struct StreamerView: View {
                 ) {
                     coordinator.togglePictureInPicture()
                 }
-            }
-
-            NativeStreamOverlayButton(systemImage: "command", label: "Nvirya Toolkit") {
-                nviryaStore.panelOpen.toggle()
             }
 
             NativeStreamOverlayButton(systemImage: "slider.horizontal.3", label: "Stream controls") {
@@ -1697,6 +1707,29 @@ struct NativeStreamControlsPanel: View {
     @ObservedObject var coordinator: NativeStreamCoordinator
     @Binding var expanded: Bool
     @State private var page: Page = .main
+    @State private var rootTab: RootTab = .stream
+
+    private enum RootTab: String, CaseIterable, Hashable {
+        case stream, macros, lyre, assist
+
+        var title: String {
+            switch self {
+            case .stream: return "Stream"
+            case .macros: return "Macros"
+            case .lyre: return "Lyre"
+            case .assist: return "Assist"
+            }
+        }
+
+        var icon: String {
+            switch self {
+            case .stream: return "play.rectangle"
+            case .macros: return "bolt.circle"
+            case .lyre: return "music.note"
+            case .assist: return "slider.horizontal.2.square"
+            }
+        }
+    }
     @State private var keyboardText = ""
     @State private var keyboardPresented = false
     @State private var bugReportDeck: BugReportPreflightDeck?
@@ -1729,9 +1762,13 @@ struct NativeStreamControlsPanel: View {
         VStack(alignment: .leading, spacing: 0) {
             header
 
+            if page == .main {
+                rootTabBar
+            }
+
             ZStack {
                 pageScroll
-                    .id(page)
+                    .id("\(page)-\(rootTab.rawValue)")
                     .transition(.opacity)
             }
             .clipped()
@@ -1790,7 +1827,17 @@ struct NativeStreamControlsPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     switch page {
-                    case .main: mainPage
+                    case .main:
+                        switch rootTab {
+                        case .stream:
+                            mainPage
+                        case .macros:
+                            StreamControlsMacrosTab(onDismissPanel: coordinator.finishControlsPanel)
+                        case .lyre:
+                            StreamControlsLyreTab(onDismissPanel: coordinator.finishControlsPanel)
+                        case .assist:
+                            StreamControlsAssistTab(onDismissPanel: coordinator.finishControlsPanel)
+                        }
                     case .statsHUD: statsPage
                     case .touchControls: touchPage
                     case .mouseMode: mousePage
@@ -1810,6 +1857,38 @@ struct NativeStreamControlsPanel: View {
                 }
             }
         }
+    }
+
+    private var rootTabBar: some View {
+        HStack(spacing: 4) {
+            ForEach(RootTab.allCases, id: \.self) { tab in
+                let selected = rootTab == tab
+                Button {
+                    Haptics.light()
+                    rootTab = tab
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: tab.icon)
+                            .font(.system(size: 11, weight: .semibold))
+                        Text(tab.title)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background(
+                        selected ? Color.white.opacity(0.16) : Color.clear,
+                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    )
+                    .foregroundStyle(selected ? Color.white : Color.white.opacity(0.62))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(3)
+        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .padding(.horizontal, 14)
+        .padding(.bottom, 8)
     }
 
     // MARK: Header

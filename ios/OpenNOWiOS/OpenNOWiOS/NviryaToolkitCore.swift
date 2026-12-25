@@ -37,6 +37,9 @@ enum NviryaTr {
     }
 
     private static let vi: [String: String] = [
+        "Game Assist": "Hỗ trợ chơi game",
+        "Stream": "Luồng",
+        "Assist": "Hỗ trợ",
         "General": "Chung",
         "Aim": "Ngắm",
         "Picture": "Hình ảnh",
@@ -49,8 +52,10 @@ enum NviryaTr {
         "AFK Eco": "Treo máy Eco",
         "Language": "Ngôn ngữ",
         "UI Theme": "Chủ đề giao diện",
+        "3-Finger Double-Tap UI": "Chạm đúp 3 ngón ẩn/hiện UI",
         "Session Countdown": "Đếm ngược phiên chơi",
         "Tier Limit": "Thời lượng gói",
+        "Reset Timer": "Đặt lại giờ",
         "Anti-AFK Guard": "Chống kick AFK",
         "OLED Night Dimmer": "Làm tối OLED ban đêm",
         "AFK Blackout": "Màn đen AFK",
@@ -66,32 +71,66 @@ enum NviryaTr {
         "Invert Y-Axis": "Đảo trục dọc (Y)",
         "Crosshair": "Tâm ngắm",
         "Crosshair Size": "Cỡ tâm ngắm",
-        "Color Preset": "Bộ lọc màu Studio",
+        "Crosshair Color": "Màu tâm ngắm",
+        "Crosshair Opacity": "Độ rõ tâm ngắm",
+        "Color Preset": "Bộ lọc màu Studio (24)",
+        "Brightness": "Độ sáng",
+        "Contrast": "Tương phản",
+        "Saturation": "Bão hòa màu",
         "Tint Strength": "Cường độ ám màu",
         "Cinema Vignette": "Làm tối bốn góc",
+        "Reset Picture": "Đặt lại màu",
         "Enable Macros": "Bật hệ thống Macro",
         "Human Cadence": "Nhịp bấm tự nhiên",
+        "Micro-Break Every": "Nghỉ ngắn mỗi (vòng)",
         "Edge-Snap Buttons": "Hít nút vào mép",
         "Auto-Fade Idle": "Tự mờ khi nhàn rỗi",
         "Edit Layout": "Sửa vị trí",
         "Stop All": "Dừng tất cả",
+        "Add Macro": "Thêm Macro",
+        "Reset Defaults": "Khôi phục mặc định",
+        "Steps": "Các bước",
+        "Add Step": "Thêm bước",
+        "Duplicate": "Nhân bản",
+        "Delete": "Xóa",
+        "Mode": "Chế độ",
+        "Interval": "Chu kỳ",
+        "Loops (0 = ∞)": "Lặp (0 = ∞)",
         "Music Bar": "Thanh nhạc",
         "Calibrate Grid": "Căn lưới 21 phím",
+        "Paste Sheet": "Dán Sheet nhạc",
         "Play Style": "Phong cách gảy đàn",
         "Queue Mode": "Chế độ phát tiếp",
         "Speed": "Tốc độ phát",
         "Transpose": "Dịch tông (Bán cung)",
         "Auto-Fit Key": "Tự dò tông",
+        "Advanced Humanizer": "Tinh chỉnh Humanizer",
+        "Timing Jitter": "Độ lệch nhịp (ms)",
+        "Rubato Sway": "Độ ngân Rubato",
+        "Chord Spread": "Rải hợp âm (ms)",
+        "Hand Drift": "Độ xê dịch tay (px)",
+        "Two-Thumb Cap": "Giới hạn 2 ngón cái",
+        "Breath Pause": "Nghỉ lấy hơi đổi hàng",
+        "Slip Mode": "Kiểu gảy trượt",
+        "Slip Rate": "Tỉ lệ trượt (%)",
+        "Touch Mode": "Kiểu nhấn phím",
+        "Sharp Notes": "Xử lý nốt thăng (#)",
+        "Row Order": "Thứ tự hàng phím",
         "Sync Cloud": "Đồng bộ Cloud",
         "Search songs...": "Tìm bài hát...",
         "Done": "Xong",
         "Reset Grid": "Đặt lại lưới",
         "Backup JSON": "Sao lưu JSON",
         "Copy Config": "Chép JSON",
-        "Import Config": "Nhập JSON"
+        "Import Config": "Nhập JSON",
+        "UI Hidden (3-finger double-tap to show)": "Đã ẩn UI (chạm đúp 3 ngón để hiện)",
+        "UI Shown": "Đã hiện UI"
     ]
 
     private static let zh: [String: String] = [
+        "Game Assist": "游戏辅助",
+        "Stream": "串流",
+        "Assist": "辅助",
         "General": "常规",
         "Aim": "瞄准",
         "Picture": "画面",
@@ -104,8 +143,10 @@ enum NviryaTr {
         "AFK Eco": "挂机省电",
         "Language": "界面语言",
         "UI Theme": "界面主题",
+        "3-Finger Double-Tap UI": "三指双击显隐界面",
         "Session Countdown": "会话倒计时",
         "Tier Limit": "套餐时长",
+        "Reset Timer": "重置计时",
         "Anti-AFK Guard": "防挂机掉线",
         "OLED Night Dimmer": "OLED 夜间压暗",
         "AFK Blackout": "挂机纯黑省电",
@@ -121,29 +162,60 @@ enum NviryaTr {
         "Invert Y-Axis": "反转 Y 轴",
         "Crosshair": "自定义准星",
         "Crosshair Size": "准星大小",
+        "Crosshair Color": "准星颜色",
+        "Crosshair Opacity": "准星透明度",
         "Color Preset": "24 款色彩滤镜",
+        "Brightness": "亮度",
+        "Contrast": "对比度",
+        "Saturation": "饱和度",
         "Tint Strength": "色调强度",
         "Cinema Vignette": "电影暗角",
+        "Reset Picture": "重置画面",
         "Enable Macros": "启用连点宏",
         "Human Cadence": "拟人节奏波动",
+        "Micro-Break Every": "短停顿间隔(轮)",
         "Edge-Snap Buttons": "按钮贴边吸附",
         "Auto-Fade Idle": "闲置自动变淡",
         "Edit Layout": "调整布局",
         "Stop All": "全部停止",
+        "Add Macro": "新建宏",
+        "Reset Defaults": "恢复默认",
+        "Steps": "步骤",
+        "Add Step": "添加步骤",
+        "Duplicate": "复制",
+        "Delete": "删除",
+        "Mode": "模式",
+        "Interval": "间隔",
+        "Loops (0 = ∞)": "循环 (0 = ∞)",
         "Music Bar": "悬浮音乐条",
         "Calibrate Grid": "校准 21 键网格",
+        "Paste Sheet": "粘贴乐谱",
         "Play Style": "拟人演奏风格",
         "Queue Mode": "列表循环模式",
         "Speed": "播放倍速",
         "Transpose": "移调（半音）",
         "Auto-Fit Key": "智能定调",
+        "Advanced Humanizer": "高级拟人参数",
+        "Timing Jitter": "节奏抖动 (ms)",
+        "Rubato Sway": "弹性速度 Rubato",
+        "Chord Spread": "和弦琶音 (ms)",
+        "Hand Drift": "落点漂移 (px)",
+        "Two-Thumb Cap": "双拇指限制",
+        "Breath Pause": "跨行换气停顿",
+        "Slip Mode": "失误模拟",
+        "Slip Rate": "失误率 (%)",
+        "Touch Mode": "按键方式",
+        "Sharp Notes": "升半音处理",
+        "Row Order": "键位行序",
         "Sync Cloud": "同步云端曲库",
         "Search songs...": "搜索曲目...",
         "Done": "完成",
         "Reset Grid": "重置网格",
         "Backup JSON": "配置备份",
         "Copy Config": "复制 JSON",
-        "Import Config": "导入 JSON"
+        "Import Config": "导入 JSON",
+        "UI Hidden (3-finger double-tap to show)": "界面已隐藏（三指双击显示）",
+        "UI Shown": "界面已显示"
     ]
 }
 
@@ -177,11 +249,16 @@ func nvJitterTime(_ ms: Double) -> Double {
     return max(10, ms * (1.0 + sign * mag))
 }
 
-// MARK: - Studio Filter Presets (Ported from v4.7.js)
+// MARK: - Studio Filter Presets (All 24 Presets from v4.7.js)
 
 struct NviryaFilterPreset: Identifiable, Hashable {
     let id: String
     let name: String
+    let contrast: Double
+    let saturation: Double
+    let brightness: Double // SwiftUI brightness offset (-0.5...0.5)
+    let hueDeg: Double
+    let grayscale: Double
     let tintHex: UInt32?
     let tintAlpha: Double
     let vignette: Double
@@ -189,21 +266,30 @@ struct NviryaFilterPreset: Identifiable, Hashable {
 
 enum NviryaFilters {
     static let all: [NviryaFilterPreset] = [
-        .init(id: "off", name: "Off (Original)", tintHex: nil, tintAlpha: 0, vignette: 0),
-        .init(id: "genshin_vivid", name: "Anime Vivid Pro (Genshin/HSR)", tintHex: 0xFF963C, tintAlpha: 0.05, vignette: 0.08),
-        .init(id: "wuwa_crisp", name: "Wuthering Crisp HDR (WuWa)", tintHex: 0xA5E1FF, tintAlpha: 0.06, vignette: 0.14),
-        .init(id: "oled_pop", name: "OLED Super Pop", tintHex: nil, tintAlpha: 0, vignette: 0.16),
-        .init(id: "golden_hour", name: "Golden Hour Sunset", tintHex: 0xFFC855, tintAlpha: 0.13, vignette: 0.15),
-        .init(id: "sakura_bloom", name: "Inazuma Sakura Bloom", tintHex: 0xFF91C3, tintAlpha: 0.12, vignette: 0.12),
-        .init(id: "fontaine_aqua", name: "Fontaine Crystal Aqua", tintHex: 0x46D7FF, tintAlpha: 0.10, vignette: 0.08),
-        .init(id: "cyber_edgerunner", name: "Cyberpunk Neon", tintHex: 0xBE5AFF, tintAlpha: 0.12, vignette: 0.22),
-        .init(id: "wukong_myth", name: "Dark Myth Cinema (Wukong)", tintHex: 0x46CD87, tintAlpha: 0.08, vignette: 0.28),
-        .init(id: "kodak_gold", name: "Kodak Gold 200 Film", tintHex: 0xFFC855, tintAlpha: 0.10, vignette: 0.18),
-        .init(id: "cinema_imax", name: "IMAX Teal & Orange", tintHex: 0x37B9CD, tintAlpha: 0.10, vignette: 0.26),
-        .init(id: "ghibli_warm", name: "Studio Ghibli Warm", tintHex: 0xFFAF5F, tintAlpha: 0.09, vignette: 0.06),
-        .init(id: "arctic_frost", name: "Dragonspine Frost", tintHex: 0xA5E1FF, tintAlpha: 0.12, vignette: 0.10),
-        .init(id: "blood_moon", name: "Crimson Abyss", tintHex: 0xF54655, tintAlpha: 0.13, vignette: 0.28),
-        .init(id: "eye_comfort", name: "Eye Comfort (Warm Night)", tintHex: 0xFFAF5F, tintAlpha: 0.16, vignette: 0.0)
+        .init(id: "off", name: "Off (Original)", contrast: 1.0, saturation: 1.0, brightness: 0.0, hueDeg: 0, grayscale: 0, tintHex: nil, tintAlpha: 0, vignette: 0),
+        .init(id: "genshin_vivid", name: "Anime Vivid Pro (Genshin/HSR)", contrast: 1.14, saturation: 1.38, brightness: 0.04, hueDeg: -2, grayscale: 0, tintHex: 0xFF963C, tintAlpha: 0.05, vignette: 0.08),
+        .init(id: "wuwa_crisp", name: "Wuthering Crisp HDR (WuWa)", contrast: 1.24, saturation: 1.26, brightness: 0.02, hueDeg: -4, grayscale: 0, tintHex: 0xA5E1FF, tintAlpha: 0.06, vignette: 0.14),
+        .init(id: "rtx_hdr", name: "NVIDIA RTX Vibrance HDR", contrast: 1.20, saturation: 1.42, brightness: 0.03, hueDeg: 0, grayscale: 0, tintHex: nil, tintAlpha: 0, vignette: 0.10),
+        .init(id: "oled_pop", name: "OLED Super Pop (Deep Black)", contrast: 1.28, saturation: 1.48, brightness: -0.01, hueDeg: 0, grayscale: 0, tintHex: nil, tintAlpha: 0, vignette: 0.15),
+        .init(id: "golden_hour", name: "Golden Hour Sunset", contrast: 1.10, saturation: 1.28, brightness: 0.03, hueDeg: -5, grayscale: 0, tintHex: 0xFFC855, tintAlpha: 0.14, vignette: 0.15),
+        .init(id: "sakura_bloom", name: "Inazuma Sakura Bloom", contrast: 1.06, saturation: 1.24, brightness: 0.05, hueDeg: 6, grayscale: 0, tintHex: 0xFF91C3, tintAlpha: 0.13, vignette: 0.12),
+        .init(id: "fontaine_aqua", name: "Fontaine Crystal Aqua", contrast: 1.12, saturation: 1.30, brightness: 0.04, hueDeg: -6, grayscale: 0, tintHex: 0x46D7FF, tintAlpha: 0.10, vignette: 0.08),
+        .init(id: "cyber_edgerunner", name: "Cyberpunk Neon (Teal/Pink)", contrast: 1.25, saturation: 1.52, brightness: 0.01, hueDeg: 8, grayscale: 0, tintHex: 0xBE5AFF, tintAlpha: 0.12, vignette: 0.22),
+        .init(id: "wukong_myth", name: "Dark Myth Cinema (Wukong)", contrast: 1.26, saturation: 0.92, brightness: -0.02, hueDeg: 0, grayscale: 0, tintHex: 0x46CD87, tintAlpha: 0.08, vignette: 0.28),
+        .init(id: "fps_compet", name: "FPS Spotter (Shadow Boost)", contrast: 1.16, saturation: 1.36, brightness: 0.14, hueDeg: 0, grayscale: 0, tintHex: nil, tintAlpha: 0, vignette: 0.0),
+        .init(id: "night_vision", name: "Night Cave Explorer", contrast: 0.94, saturation: 1.12, brightness: 0.20, hueDeg: 0, grayscale: 0, tintHex: 0xA5E1FF, tintAlpha: 0.06, vignette: 0.0),
+        .init(id: "kodak_gold", name: "Kodak Gold 200 Film", contrast: 1.08, saturation: 1.18, brightness: 0.02, hueDeg: 0, grayscale: 0, tintHex: 0xFFC855, tintAlpha: 0.10, vignette: 0.18),
+        .init(id: "fuji_velvia", name: "Fujifilm Velvia 50 (Lush)", contrast: 1.18, saturation: 1.50, brightness: 0.01, hueDeg: -2, grayscale: 0, tintHex: nil, tintAlpha: 0, vignette: 0.12),
+        .init(id: "cinema_imax", name: "IMAX Teal & Orange", contrast: 1.22, saturation: 1.08, brightness: 0.0, hueDeg: -4, grayscale: 0, tintHex: 0x37B9CD, tintAlpha: 0.10, vignette: 0.26),
+        .init(id: "ghibli_warm", name: "Studio Ghibli Painterly", contrast: 1.04, saturation: 1.32, brightness: 0.05, hueDeg: 0, grayscale: 0, tintHex: 0xFFAF5F, tintAlpha: 0.09, vignette: 0.05),
+        .init(id: "pastel_dream", name: "Soft Pastel Dream", contrast: 0.88, saturation: 0.94, brightness: 0.08, hueDeg: 0, grayscale: 0, tintHex: 0xFF91C3, tintAlpha: 0.10, vignette: 0.06),
+        .init(id: "arctic_frost", name: "Dragonspine Frost", contrast: 1.16, saturation: 1.10, brightness: 0.05, hueDeg: 4, grayscale: 0, tintHex: 0xA5E1FF, tintAlpha: 0.12, vignette: 0.10),
+        .init(id: "blood_moon", name: "Crimson Abyss", contrast: 1.24, saturation: 1.20, brightness: -0.02, hueDeg: -8, grayscale: 0, tintHex: 0xF54655, tintAlpha: 0.14, vignette: 0.30),
+        .init(id: "eye_comfort", name: "Eye Comfort (Warm Night)", contrast: 0.96, saturation: 0.95, brightness: -0.02, hueDeg: 0, grayscale: 0, tintHex: 0xFFAF5F, tintAlpha: 0.15, vignette: 0.0),
+        .init(id: "manga_ink", name: "High-Contrast Manga Ink", contrast: 1.38, saturation: 0.0, brightness: 0.03, hueDeg: 0, grayscale: 1.0, tintHex: nil, tintAlpha: 0, vignette: 0.25),
+        .init(id: "noir_detective", name: "Classic Silver Noir", contrast: 1.22, saturation: 0.0, brightness: -0.02, hueDeg: 0, grayscale: 1.0, tintHex: nil, tintAlpha: 0, vignette: 0.35),
+        .init(id: "retro_crt", name: "90s Retro Arcade", contrast: 1.12, saturation: 1.15, brightness: 0.02, hueDeg: 0, grayscale: 0, tintHex: 0x9B6BFF, tintAlpha: 0.09, vignette: 0.22),
+        .init(id: "vivid", name: "Balanced Everyday Vivid", contrast: 1.12, saturation: 1.24, brightness: 0.02, hueDeg: 0, grayscale: 0, tintHex: nil, tintAlpha: 0, vignette: 0.0)
     ]
 
     static func color(hex: UInt32?) -> Color {
@@ -213,6 +299,15 @@ enum NviryaFilters {
         let b = Double(hex & 0xFF) / 255.0
         return Color(red: r, green: g, blue: b)
     }
+
+    static let crosshairSwatches: [(String, UInt32)] = [
+        ("Blue", 0x007AFF),
+        ("Green", 0x30D158),
+        ("Red", 0xFF453A),
+        ("Amber", 0xFFD60A),
+        ("Cyan", 0x64D2FF),
+        ("White", 0xFFFFFF)
+    ]
 }
 
 // MARK: - Macro Models
@@ -221,8 +316,22 @@ enum NviryaMacroMode: String, Codable, CaseIterable {
     case toggle, hold, once
 }
 
-enum NviryaStepType: String, Codable {
+enum NviryaStepType: String, Codable, CaseIterable {
     case tap, burst, multi, circle, elastic, bar, zone, swipe, wait
+
+    var label: String {
+        switch self {
+        case .tap: return "Tap"
+        case .burst: return "Burst Tap"
+        case .multi: return "Multi-Point"
+        case .circle: return "Circle Drag"
+        case .elastic: return "Elastic Swipe"
+        case .bar: return "Dialog Boxes"
+        case .zone: return "Grid Zone"
+        case .swipe: return "Swipe"
+        case .wait: return "Wait"
+        }
+    }
 }
 
 enum NviryaBarPick: String, Codable, CaseIterable {
@@ -230,6 +339,15 @@ enum NviryaBarPick: String, Codable, CaseIterable {
     case rand = "rand"
     case seq = "seq"
     case all = "all"
+
+    var label: String {
+        switch self {
+        case .randNr: return "Random (No Repeat)"
+        case .rand: return "Random"
+        case .seq: return "Sequential"
+        case .all: return "Tap All"
+        }
+    }
 }
 
 struct NviryaMacroStep: Codable, Identifiable, Equatable {
@@ -338,7 +456,8 @@ struct NviryaLyreGridRect: Codable, Equatable {
 struct NviryaConfig: Codable, Equatable {
     var lang: NviryaLang = .auto
     var uiTheme: NviryaUITheme = .auto
-    var quickBall: Bool = true
+    var threeFingerToggleUI: Bool = true
+    var quickBall: Bool = false
     var quickBallX: Double = 5
     var quickBallY: Double = 52
     var sessionTimer: Bool = true
@@ -347,12 +466,18 @@ struct NviryaConfig: Codable, Equatable {
     var oledDim: Double = 0.0
 
     var fxPresetId: String = "off"
-    var fxTintAlpha: Double = 0.10
+    var fxContrast: Double = 1.0
+    var fxSaturation: Double = 1.0
+    var fxBrightness: Double = 0.0
+    var fxHueDeg: Double = 0.0
+    var fxGrayscale: Double = 0.0
+    var fxTintAlpha: Double = 0.0
     var fxVignette: Double = 0.0
 
     var crosshair: NviryaCrosshairStyle = .off
     var crosshairSize: Double = 14
     var crosshairHex: UInt32 = 0x007AFF
+    var crosshairOpacity: Double = 0.9
 
     var gyroAim: Bool = false
     var gyroSens: Double = 1.2
@@ -384,6 +509,22 @@ struct NviryaConfig: Codable, Equatable {
     var lyreSharpMode: String = "nearest"
     var lyreRowOrder: String = "highTop"
     var lyreFavs: [String] = []
+
+    var hasVideoAdjustments: Bool {
+        abs(fxContrast - 1.0) > 0.005 ||
+        abs(fxSaturation - 1.0) > 0.005 ||
+        abs(fxBrightness) > 0.005 ||
+        abs(fxHueDeg) > 0.2 ||
+        fxGrayscale > 0.005
+    }
+}
+
+// MARK: - Isolated 1Hz Session Clock (Zero Re-Render Impact on Streamer/Overlay)
+
+@MainActor
+final class NviryaSessionClock: ObservableObject {
+    @Published var remainingText = "60:00"
+    @Published var warningLevel = 0 // 0 normal, 1 warn, 2 crit
 }
 
 // MARK: - Native Multi-Touch Injection Engine (Slots 5..7, Zero Collision with Real Fingers 0..4)
@@ -532,11 +673,12 @@ final class NviryaGyroEngine {
     }
 }
 
-// MARK: - Toolkit Store & Macro Runner
+// MARK: - Game Assist Store & Macro Runner
 
 @MainActor
 final class NviryaToolkitStore: ObservableObject {
-    static let storageKey = "nvirya_opennow_cfg_v1"
+    static let storageKey = "nvirya_opennow_cfg_v2"
+    static let legacyStorageKey = "nvirya_opennow_cfg_v1"
     static let shared = NviryaToolkitStore()
 
     @Published var cfg: NviryaConfig {
@@ -546,12 +688,12 @@ final class NviryaToolkitStore: ObservableObject {
     @Published var editingLayout = false
     @Published var touchLocked = false
     @Published var afkBlackout = false
+    @Published var uiHiddenByGesture = false
     @Published var runningMacroIDs: Set<String> = []
     @Published var toastMessage: String?
-    @Published var sessionRemainingText = "60:00"
-    @Published var sessionWarningLevel = 0 // 0 normal, 1 warn, 2 crit
     @Published var idleFaded = false
 
+    let sessionClock = NviryaSessionClock()
     let touchEngine = NviryaTouchEngine()
     let gyroEngine = NviryaGyroEngine()
     let lyre = NviryaLyreEngine()
@@ -574,6 +716,9 @@ final class NviryaToolkitStore: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let decoded = try? JSONDecoder().decode(NviryaConfig.self, from: data) {
             self.cfg = decoded
+        } else if let legacy = UserDefaults.standard.data(forKey: Self.legacyStorageKey),
+                  let decoded = try? JSONDecoder().decode(NviryaConfig.self, from: legacy) {
+            self.cfg = decoded
         } else {
             self.cfg = NviryaConfig()
         }
@@ -595,6 +740,7 @@ final class NviryaToolkitStore: ObservableObject {
                 touchLocked = false
                 afkBlackout = false
                 editingLayout = false
+                uiHiddenByGesture = false
             }
         }
         gyroEngine.update(enabled: cfg.gyroAim, config: cfg, touchEngine: touchEngine, isStreaming: isStreaming && !panelOpen && !editingLayout)
@@ -604,7 +750,7 @@ final class NviryaToolkitStore: ObservableObject {
         NviryaTr.t(key, lang: cfg.lang)
     }
 
-    func showToast(_ msg: String, seconds: Double = 2.2) {
+    func showToast(_ msg: String, seconds: Double = 2.0) {
         toastMessage = msg
         toastWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
@@ -612,6 +758,13 @@ final class NviryaToolkitStore: ObservableObject {
         }
         toastWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
+    }
+
+    func toggleUIByGesture() {
+        guard cfg.threeFingerToggleUI else { return }
+        uiHiddenByGesture.toggle()
+        Haptics.light()
+        showToast(uiHiddenByGesture ? tr("UI Hidden (3-finger double-tap to show)") : tr("UI Shown"), seconds: 1.8)
     }
 
     func bumpIdleFade() {
@@ -631,22 +784,21 @@ final class NviryaToolkitStore: ObservableObject {
         case "balanced":
             cfg.oledDim = 0
             cfg.afkGuard = false
-            cfg.fxPresetId = "off"
-            cfg.fxVignette = 0
-            showToast("Profile: Balanced")
+            applyFilterPreset("off")
+            showToast("\(tr("Balanced"))")
         case "cinema":
             cfg.oledDim = 0
             applyFilterPreset("genshin_vivid")
-            showToast("Profile: Cinema")
+            showToast("\(tr("Cinema"))")
         case "lyre":
             lyre.applyHumanStyle("pro", silent: true)
             panelOpen = false
             lyre.openBar(withDrawer: true)
-            showToast("Profile: Co-op Lyre")
+            showToast("\(tr("Co-op Lyre"))")
         case "afk":
             cfg.oledDim = 0.45
             cfg.afkGuard = true
-            showToast("Profile: AFK Eco")
+            showToast("\(tr("AFK Eco"))")
         default: break
         }
     }
@@ -654,9 +806,19 @@ final class NviryaToolkitStore: ObservableObject {
     func applyFilterPreset(_ id: String) {
         cfg.fxPresetId = id
         if let p = NviryaFilters.all.first(where: { $0.id == id }) {
+            cfg.fxContrast = p.contrast
+            cfg.fxSaturation = p.saturation
+            cfg.fxBrightness = p.brightness
+            cfg.fxHueDeg = p.hueDeg
+            cfg.fxGrayscale = p.grayscale
             cfg.fxTintAlpha = p.tintAlpha
             cfg.fxVignette = p.vignette
         }
+    }
+
+    func resetPictureSettings() {
+        applyFilterPreset("off")
+        cfg.oledDim = 0
     }
 
     func resetSessionTimer(notify: Bool) {
@@ -692,6 +854,71 @@ final class NviryaToolkitStore: ObservableObject {
         cfg = decoded
         showToast("Config restored")
         return true
+    }
+
+    // MARK: Macro CRUD
+
+    func addMacro() {
+        let idx = cfg.macros.count + 1
+        let yPos = nvClamp(26.0 + Double(cfg.macros.count % 5) * 13.0, 14.0, 82.0)
+        let m = NviryaMacro(
+            name: "Macro \(idx)",
+            on: true,
+            mode: .toggle,
+            interval: 60,
+            loops: 0,
+            speed: 1.0,
+            btnX: 93,
+            btnY: yPos,
+            steps: [NviryaMacroStep(t: .tap, x: 50, y: 50, hold: 18, wait: 25)]
+        )
+        cfg.macros.append(m)
+        cfg.macroEnabled = true
+    }
+
+    func duplicateMacro(id: String) {
+        guard let orig = cfg.macros.first(where: { $0.id == id }) else { return }
+        var copy = orig
+        copy.id = UUID().uuidString
+        copy.name = "\(orig.name) 2"
+        copy.btnY = nvClamp(orig.btnY + 11, 12, 86)
+        copy.steps = orig.steps.map { s in
+            var sc = s
+            sc.id = UUID().uuidString
+            return sc
+        }
+        cfg.macros.append(copy)
+    }
+
+    func deleteMacro(id: String) {
+        stopMacro(id: id)
+        cfg.macros.removeAll(where: { $0.id == id })
+    }
+
+    func addStep(toMacroId macroId: String, type: NviryaStepType) {
+        guard let idx = cfg.macros.firstIndex(where: { $0.id == macroId }) else { return }
+        var step = NviryaMacroStep(t: type)
+        if type == .bar {
+            step = NviryaMacroStep(t: .bar, x: 60, y: 42, w: 30, h: 24, opts: 3, gap: 1.4, pad: 15, pick: .randNr, gaussDist: true, hold: 18, wait: 20)
+        } else if type == .swipe || type == .elastic {
+            step = NviryaMacroStep(t: type, x: 25, y: 65, x2: 25, y2: 35, dur: 240, hold: 20, wait: 20)
+        } else if type == .zone {
+            step = NviryaMacroStep(t: .zone, x: 60, y: 40, w: 20, h: 24, rows: 3, cols: 1, hold: 16, wait: 10)
+        } else if type == .wait {
+            step = NviryaMacroStep(t: .wait, wait: 150)
+        }
+        cfg.macros[idx].steps.append(step)
+    }
+
+    func deleteStep(macroId: String, stepId: String) {
+        guard let idx = cfg.macros.firstIndex(where: { $0.id == macroId }) else { return }
+        cfg.macros[idx].steps.removeAll(where: { $0.id == stepId })
+    }
+
+    func resetDefaultMacros() {
+        stopAllMacros()
+        cfg.macros = NviryaMacro.defaultMacros()
+        showToast("Default macros restored")
     }
 
     // MARK: Macro Execution
@@ -930,11 +1157,17 @@ final class NviryaToolkitStore: ObservableObject {
         let h = total / 3600
         let m = (total % 3600) / 60
         let s = total % 60
-        sessionRemainingText = h > 0
+        let formatted = h > 0
             ? String(format: "%d:%02d:%02d", h, m, s)
             : String(format: "%02d:%02d", m, s)
+        if sessionClock.remainingText != formatted {
+            sessionClock.remainingText = formatted
+        }
         let remMin = rem / 60.0
-        sessionWarningLevel = remMin <= 3 ? 2 : (remMin <= 10 ? 1 : 0)
+        let lvl = remMin <= 3 ? 2 : (remMin <= 10 ? 1 : 0)
+        if sessionClock.warningLevel != lvl {
+            sessionClock.warningLevel = lvl
+        }
         if isStreamingActive && cfg.sessionTimer {
             if remMin <= 10 && remMin > 9.5 && !warned10 {
                 warned10 = true

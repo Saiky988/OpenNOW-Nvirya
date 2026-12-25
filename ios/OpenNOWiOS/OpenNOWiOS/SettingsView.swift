@@ -26,7 +26,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .stream: return "Stream"
         case .input: return "Input"
         case .interface: return "Interface"
-        case .nvirya: return "Nvirya Toolkit"
+        case .nvirya: return "Game Assist"
         case .advanced: return "Advanced"
         case .account: return "Account"
         case .about: return "About"
@@ -39,7 +39,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .stream: return "Resolution, codec, HDR, region"
         case .input: return "Mouse, keyboard, touch, controller"
         case .interface: return "Appearance, catalog, stats, and sessions"
-        case .nvirya: return "Macros, gyro aim, color filters, and Lyre"
+        case .nvirya: return "Macros, Auto Lyre, gyro aim, and 24 color filters"
         case .advanced: return "Experimental features and diagnostics"
         case .account: return "Sign-in, storage, connected stores"
         case .about: return "Version, links, and thanks"
@@ -63,7 +63,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .stream: return "play.rectangle"
         case .input: return "keyboard"
         case .interface: return "paintpalette"
-        case .nvirya: return "command"
+        case .nvirya: return "slider.horizontal.2.square"
         case .advanced: return "flask"
         case .account: return "person.crop.circle"
         case .about: return "info.circle"
@@ -372,7 +372,7 @@ struct SettingsView: View {
             quickSettingsLink(.video, symbol: "display")
             quickSettingsLink(.nativeTouch, symbol: "hand.tap")
             NavigationLink(value: SettingsDestination.category(.nvirya)) {
-                Label("Nvirya Toolkit", systemImage: "command")
+                Label("Game Assist", systemImage: "slider.horizontal.2.square")
             }
         }
     }
@@ -479,7 +479,7 @@ struct SettingsView: View {
             accountConnectorsSection
                 .task(id: store.user?.userId) { await store.refreshAccountConnectors() }
         case .nvirya:
-            NviryaSettingsDetailView()
+            GameAssistSettingsView()
         case .about:
             aboutSection
             thanksSection
