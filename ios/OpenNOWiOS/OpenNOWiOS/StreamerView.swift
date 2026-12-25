@@ -597,6 +597,7 @@ struct StreamerView: View {
     @StateObject private var coordinator: NativeStreamCoordinator
     @State private var controlsPanelExpanded = false
     @State private var streamControlsRevealed = false
+    @StateObject private var nviryaStore = NviryaToolkitStore()
 
     private var streamChromeHidden: Bool {
         coordinator.liveSettings.hideStreamButtons && !streamControlsRevealed
@@ -683,15 +684,24 @@ struct StreamerView: View {
                     .allowsHitTesting(coordinator.fingerMouseCaptureEnabled || coordinator.nativeTouchCaptureEnabled)
 
                 if streamChromeHidden {
-                    Color.clear
-                        .frame(maxWidth: .infinity)
-                        .frame(height: max(62, proxy.safeAreaInsets.top + 48))
-                        .contentShape(Rectangle())
+                    VStack(spacing: 0) {
+                        Button {
+                            streamControlsRevealed = true
+                        } label: {
+                            Capsule()
+                                .fill(Color.white.opacity(0.32))
+                                .frame(width: 36, height: 4)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 7)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, max(4, proxy.safeAreaInsets.top))
                         .accessibilityLabel("Show stream controls")
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction { streamControlsRevealed = true }
-                        .frame(maxHeight: .infinity, alignment: .top)
-                        .allowsHitTesting(true)
+
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
 
                 NativeStreamTouchControlsLayer(coordinator: coordinator)
@@ -701,12 +711,20 @@ struct StreamerView: View {
                 streamStatus(width: proxy.size.width)
                 streamPanel(in: proxy)
                 streamWarning(width: proxy.size.width, safeArea: proxy.safeAreaInsets)
+
+                NviryaToolkitOverlay(
+                    store: nviryaStore,
+                    lyre: nviryaStore.lyre,
+                    inputBridge: coordinator.inputBridge,
+                    isStreaming: coordinator.videoActive
+                )
             }
             .simultaneousGesture(
                 SpatialTapGesture(count: 2).onEnded { tap in
                     guard coordinator.liveSettings.hideStreamButtons,
                           !coordinator.controlsPanelVisible,
-                          tap.location.y <= max(62, proxy.safeAreaInsets.top + 48) else { return }
+                          abs(tap.location.x - proxy.size.width * 0.5) <= 48,
+                          tap.location.y <= max(44, proxy.safeAreaInsets.top + 28) else { return }
                     streamControlsRevealed.toggle()
                 },
                 including: coordinator.liveSettings.hideStreamButtons ? .all : .none
@@ -941,6 +959,10 @@ struct StreamerView: View {
                 ) {
                     coordinator.togglePictureInPicture()
                 }
+            }
+
+            NativeStreamOverlayButton(systemImage: "command", label: "Nvirya Toolkit") {
+                nviryaStore.panelOpen.toggle()
             }
 
             NativeStreamOverlayButton(systemImage: "slider.horizontal.3", label: "Stream controls") {

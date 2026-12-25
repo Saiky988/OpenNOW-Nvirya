@@ -148,6 +148,9 @@
 		DE0000000000000000000001 /* OpenNOWDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000011 /* OpenNOWDesign.swift */; };
 		DE0000000000000000000002 /* OpenNOWSettingsTypes.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000012 /* OpenNOWSettingsTypes.swift */; };
 		DE0000000000000000000003 /* NativeTouchSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000013 /* NativeTouchSupport.swift */; };
+		AA4700000000000000000001 /* NviryaToolkitCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000011 /* NviryaToolkitCore.swift */; };
+		AA4700000000000000000002 /* NviryaLyreEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000012 /* NviryaLyreEngine.swift */; };
+		AA4700000000000000000003 /* NviryaToolkitOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA4700000000000000000013 /* NviryaToolkitOverlay.swift */; };
 		DE0000000000000000000004 /* SessionReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000014 /* SessionReport.swift */; };
 		DE0000000000000000000005 /* SessionReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000015 /* SessionReportView.swift */; };
 		DE0000000000000000000006 /* QueueTrendEstimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE0000000000000000000016 /* QueueTrendEstimator.swift */; };
@@ -353,6 +356,9 @@
 		DE0000000000000000000011 /* OpenNOWDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenNOWDesign.swift; sourceTree = "<group>"; };
 		DE0000000000000000000012 /* OpenNOWSettingsTypes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenNOWSettingsTypes.swift; sourceTree = "<group>"; };
 		DE0000000000000000000013 /* NativeTouchSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeTouchSupport.swift; sourceTree = "<group>"; };
+		AA4700000000000000000011 /* NviryaToolkitCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NviryaToolkitCore.swift; sourceTree = "<group>"; };
+		AA4700000000000000000012 /* NviryaLyreEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NviryaLyreEngine.swift; sourceTree = "<group>"; };
+		AA4700000000000000000013 /* NviryaToolkitOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NviryaToolkitOverlay.swift; sourceTree = "<group>"; };
 		DE0000000000000000000014 /* SessionReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionReport.swift; sourceTree = "<group>"; };
 		DE0000000000000000000015 /* SessionReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionReportView.swift; sourceTree = "<group>"; };
 		DE0000000000000000000016 /* QueueTrendEstimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QueueTrendEstimator.swift; sourceTree = "<group>"; };
@@ -509,6 +515,9 @@
 				0A1B2C3D4E5F6A7B8C9D2006 /* OpenNOWStore.swift */,
 				DE0000000000000000000012 /* OpenNOWSettingsTypes.swift */,
 				DE0000000000000000000013 /* NativeTouchSupport.swift */,
+				AA4700000000000000000011 /* NviryaToolkitCore.swift */,
+				AA4700000000000000000012 /* NviryaLyreEngine.swift */,
+				AA4700000000000000000013 /* NviryaToolkitOverlay.swift */,
 				DE0000000000000000000015 /* SessionReportView.swift */,
 				DE0000000000000000000016 /* QueueTrendEstimator.swift */,
 				DE000000000000000000001E /* OpenNOWFailure.swift */,
@@ -831,6 +840,9 @@
 				0A1B2C3D4E5F6A7B8C9D1005 /* OpenNOWStore.swift in Sources */,
 				DE0000000000000000000002 /* OpenNOWSettingsTypes.swift in Sources */,
 				DE0000000000000000000003 /* NativeTouchSupport.swift in Sources */,
+				AA4700000000000000000001 /* NviryaToolkitCore.swift in Sources */,
+				AA4700000000000000000002 /* NviryaLyreEngine.swift in Sources */,
+				AA4700000000000000000003 /* NviryaToolkitOverlay.swift in Sources */,
 				DE0000000000000000000005 /* SessionReportView.swift in Sources */,
 				DE0000000000000000000006 /* QueueTrendEstimator.swift in Sources */,
 				DE000000000000000000000E /* OpenNOWFailure.swift in Sources */,
