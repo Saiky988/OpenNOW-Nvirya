@@ -128,8 +128,8 @@ internal fun BugReportOptions(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(OpenNowRadius.lg),
-            color = OpenNowPalette.PanelAlt,
-            border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(
                 modifier = Modifier.padding(OpenNowSpacing.md),
@@ -190,8 +190,8 @@ internal fun BugReportOptions(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(OpenNowRadius.lg),
-            color = OpenNowPalette.PanelAlt,
-            border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             Column(
                 modifier = Modifier.padding(OpenNowSpacing.md),

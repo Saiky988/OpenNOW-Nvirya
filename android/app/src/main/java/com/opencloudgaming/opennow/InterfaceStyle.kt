@@ -129,11 +129,12 @@ internal fun InterfaceStylePicker(settings: AppSettings, unlocked: Boolean, onSe
                 })
                 val fill = if (glass) remember {
                     Brush.linearGradient(listOf(Color(0xff43616c), Color(0xff192737), Color(0xff394561)))
-                } else SolidColor(if (selected) colors.primary else Panel)
+                } else SolidColor(if (selected) colors.primary else colors.surfaceVariant)
                 val ink = when {
-                    !enabled -> Color.White.copy(alpha = .72f)
+                    !enabled -> (if (glass) Color.White else colors.onSurfaceVariant).copy(alpha = .72f)
                     selected && !glass -> colors.onPrimary
-                    else -> Color.White
+                    glass -> Color.White
+                    else -> colors.onSurface
                 }
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clip(shape).background(fill)

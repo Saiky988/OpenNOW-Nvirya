@@ -157,7 +157,7 @@ internal fun LoginScreen(state: OpenNowUiState, viewModel: OpenNowViewModel) {
                 Spacer(Modifier.height(if (compactForPhonePairing) 8.dp else 20.dp))
                 Text(
                     stringResource(R.string.app_name),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = if (compactForPhonePairing) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displaySmall,
                     fontWeight = FontWeight.Bold,
                 )
@@ -298,7 +298,7 @@ internal fun LoginScreen(state: OpenNowUiState, viewModel: OpenNowViewModel) {
                     )
                     Text(
                         stringResource(R.string.login_token_warning),
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -369,7 +369,7 @@ internal fun TvPhonePairingPanel(
     } else {
         val qrCode = remember(connector.pairUri) { connector.pairUri?.let(QrCode::encodeText) }
         Card(
-            colors = CardDefaults.cardColors(containerColor = PanelAlt),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             shape = RoundedCornerShape(if (dedicated) 26.dp else 18.dp),
             modifier = if (dedicated) {
                 modifier.padding(12.dp)
@@ -403,7 +403,7 @@ internal fun TvPhonePairingPanel(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (dedicated) 10.dp else 8.dp)) {
                         Text(
                             if (connector.pairedDeviceName == null) "Pair your phone" else "Phone connected",
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = if (dedicated) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
@@ -413,7 +413,7 @@ internal fun TvPhonePairingPanel(
                             } else {
                                 "${connector.pairedDeviceName} can launch games. Approve trust below for settings, overlays, sessions, and account switching."
                             },
-                            color = TextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = if (dedicated) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
                             maxLines = if (connector.pairedDeviceName == null) 4 else if (dedicated) 3 else 2,
                             overflow = TextOverflow.Ellipsis,
@@ -443,7 +443,7 @@ internal fun TvPhonePairingPanel(
 private fun PairingCodeDisplay(code: String?, compact: Boolean) {
     val digits = code?.takeIf { it.length == 4 && it.all(Char::isDigit) } ?: "----"
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.login_pairing_code), color = TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.login_pairing_code), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
             digits.forEach { digit ->
                 Surface(
@@ -459,7 +459,7 @@ private fun PairingCodeDisplay(code: String?, compact: Boolean) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             digit.toString(),
-                            color = TextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
                         )
@@ -551,7 +551,7 @@ internal fun DeviceLoginPanel(
         runCatching { initialFocusRequester.requestFocus() }
     }
     Card(
-        colors = CardDefaults.cardColors(containerColor = PanelAlt, contentColor = TextPrimary),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface),
         shape = RoundedCornerShape(14.dp),
         modifier = modifier,
     ) {
@@ -586,7 +586,7 @@ internal fun DeviceLoginPanel(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(stringResource(R.string.login_tv_title), color = TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.login_tv_title), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 DeviceLoginQr(qrCode = qrCode, qrMaxSize = qrMaxSize)
                 DeviceLoginControls(
                     launchUrl = launchUrl,
@@ -646,7 +646,7 @@ private fun DeviceLoginControls(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showTitle) {
-            Text(stringResource(R.string.login_tv_title), color = TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.login_tv_title), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
         TextButton(
             onClick = onOpenSignIn,
@@ -662,11 +662,11 @@ private fun DeviceLoginControls(
             )
         }
         Text(prompt.userCode, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Color.White)
-        Text(stringResource(R.string.login_tv_status, phase.ifBlank { stringResource(R.string.login_tv_waiting) }), color = TextMuted)
+        Text(stringResource(R.string.login_tv_status, phase.ifBlank { stringResource(R.string.login_tv_waiting) }), color = MaterialTheme.colorScheme.onSurfaceVariant)
         urlActionMessage?.let {
-            Text(it, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+            Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
-        Text(stringResource(R.string.login_tv_expires, remainingSeconds / 60, remainingSeconds % 60), color = TextMuted)
+        Text(stringResource(R.string.login_tv_expires, remainingSeconds / 60, remainingSeconds % 60), color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedButton(
             onClick = onCancel,
             modifier = if (focusCancel) Modifier.focusRequester(focusRequester) else Modifier,

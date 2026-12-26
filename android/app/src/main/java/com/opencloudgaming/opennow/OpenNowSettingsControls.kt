@@ -124,9 +124,9 @@ internal fun SessionProxyWarningDialog(onCancel: () -> Unit, onEnable: () -> Uni
                 Text(stringResource(R.string.action_cancel))
             }
         },
-        containerColor = SettingsPanel,
-        titleContentColor = SettingsText,
-        textContentColor = SettingsTextMuted,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 

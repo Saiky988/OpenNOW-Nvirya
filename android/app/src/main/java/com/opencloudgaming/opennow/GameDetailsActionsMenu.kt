@@ -69,7 +69,7 @@ internal fun GameDetailsActionsMenu(
                         else -> Modifier
                     }),
             ) {
-                Icon(Icons.Filled.MoreHoriz, contentDescription = label, tint = TextPrimary)
+                Icon(Icons.Filled.MoreHoriz, contentDescription = label, tint = Color.White)
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

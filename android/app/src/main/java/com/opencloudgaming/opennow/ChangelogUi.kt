@@ -92,7 +92,7 @@ internal fun ChangelogSettingsContent(entries: List<ChangelogEntry>) {
             Text(
                 stringResource(R.string.changelog_empty),
                 modifier = Modifier.padding(16.dp),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         entries.forEachIndexed { index, entry ->
@@ -121,7 +121,7 @@ internal fun ChangelogSettingsContent(entries: List<ChangelogEntry>) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
-                            color = SettingsPanelAlt,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
                         ) {
                             Column(
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
@@ -134,7 +134,7 @@ internal fun ChangelogSettingsContent(entries: List<ChangelogEntry>) {
                                             append("•  ")
                                             append(formatted)
                                         },
-                                        color = SettingsText,
+                                        color = MaterialTheme.colorScheme.onSurface,
                                         style = MaterialTheme.typography.bodyMedium,
                                     )
                                 }
@@ -169,7 +169,7 @@ internal fun ChangelogDialog(entries: List<ChangelogEntry>, onDismiss: () -> Uni
                 ) {
                     Text(
                         stringResource(R.string.changelog_title),
-                        color = SettingsText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.SemiBold,
                     )

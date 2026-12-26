@@ -329,7 +329,7 @@ private fun DeveloperOptionsNotice() {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(OpenNowRadius.lg),
         color = OpenNowPalette.StatusNotice.copy(alpha = 0.10f),
-        contentColor = SettingsText,
+        contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(OpenNowSpacing.md),
@@ -343,7 +343,7 @@ private fun DeveloperOptionsNotice() {
             )
             Text(
                 stringResource(R.string.dev_notice_with_demo_body),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -356,7 +356,7 @@ private fun DeveloperEnvironmentCard(state: OpenNowUiState) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(OpenNowRadius.md),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
             Modifier.fillMaxWidth().padding(OpenNowSpacing.md),
@@ -370,13 +370,13 @@ private fun DeveloperEnvironmentCard(state: OpenNowUiState) {
                     Text(
                         label,
                         Modifier.weight(1f),
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
                         value,
                         Modifier.weight(1.4f),
-                        color = SettingsText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium,
                         maxLines = 2,

@@ -122,7 +122,7 @@ internal fun BugReportThreadsSettings(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.lg)) {
         Text(
             stringResource(R.string.bug_report_inbox_body),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -144,8 +144,8 @@ internal fun BugReportThreadsSettings(
             }
             Surface(
                 shape = CircleShape,
-                color = SettingsPanelAlt,
-                border = BorderStroke(1.dp, SettingsTextMuted.copy(alpha = 0.28f)),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.28f)),
             ) {
                 IconButton(
                     onClick = onRefresh,
@@ -208,7 +208,7 @@ private fun InboxLoadingCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = OpenNowSpacing.xl),
@@ -219,7 +219,7 @@ private fun InboxLoadingCard() {
             Text(
                 stringResource(R.string.bug_report_inbox_loading),
                 modifier = Modifier.padding(start = OpenNowSpacing.md),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -230,8 +230,8 @@ private fun InboxEmptyCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = SettingsPanelAlt,
-        border = BorderStroke(1.dp, SettingsTextMuted.copy(alpha = 0.18f)),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)),
     ) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(OpenNowSpacing.xl),
@@ -241,14 +241,14 @@ private fun InboxEmptyCard() {
             ExpressiveBadge(Icons.Rounded.BugReport)
             Text(
                 stringResource(R.string.bug_report_inbox_empty_title),
-                color = SettingsText,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
                 stringResource(R.string.bug_report_inbox_empty),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
@@ -266,7 +266,7 @@ private fun BugReportThreadListItem(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         onClick = onClick,
     ) {
         Column(
@@ -281,7 +281,7 @@ private fun BugReportThreadListItem(
                 Text(
                     report.title,
                     modifier = Modifier.weight(1f),
-                    color = SettingsText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
@@ -290,12 +290,12 @@ private fun BugReportThreadListItem(
                 Icon(
                     Icons.Rounded.ChevronRight,
                     contentDescription = stringResource(R.string.bug_report_inbox_open_details),
-                    tint = SettingsTextMuted,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             Text(
                 "${bugReportKindLabel(report.kind)} • ${bugReportAreaLabel(report.area)}",
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -309,7 +309,7 @@ private fun BugReportThreadListItem(
                     Text(
                         stringResource(R.string.bug_report_inbox_updated, it),
                         modifier = Modifier.padding(top = OpenNowSpacing.xs),
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
@@ -384,14 +384,14 @@ private fun BugReportThreadDetail(
             BugReportStatusPill(status)
             Text(
                 report.title,
-                color = SettingsText,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
             )
             formatBugReportTimestamp(report.updatedAt)?.let {
                 Text(
                     stringResource(R.string.bug_report_inbox_updated, it),
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -445,7 +445,7 @@ private fun BugReportThreadDetail(
             Column(verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
                 Text(
                     stringResource(R.string.bug_report_inbox_attachments),
-                    color = SettingsText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -466,10 +466,10 @@ private fun BugReportThreadDetail(
             )
         }
 
-        HorizontalDivider(color = SettingsTextMuted.copy(alpha = 0.14f))
+        HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f))
         Text(
             stringResource(R.string.bug_report_inbox_conversation),
-            color = SettingsText,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.semantics { heading() },
@@ -477,7 +477,7 @@ private fun BugReportThreadDetail(
         if (report.comments.isEmpty()) {
             Text(
                 stringResource(R.string.bug_report_inbox_no_replies),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         } else {
@@ -523,11 +523,11 @@ private fun BugReportThreadDetail(
 
 @Composable
 private fun ReportDetailChip(label: String) {
-    Surface(shape = RoundedCornerShape(OpenNowRadius.full), color = SettingsPanelAlt) {
+    Surface(shape = RoundedCornerShape(OpenNowRadius.full), color = MaterialTheme.colorScheme.surfaceVariant) {
         Text(
             label,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
         )
     }
@@ -538,17 +538,17 @@ private fun AttachmentChip(fileName: String) {
     Surface(
         shape = RoundedCornerShape(OpenNowRadius.full),
         color = MaterialTheme.colorScheme.surfaceVariant,
-        border = BorderStroke(1.dp, SettingsTextMuted.copy(alpha = 0.18f)),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.18f)),
     ) {
         Row(
             modifier = Modifier.widthIn(max = 240.dp).padding(horizontal = 10.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Icon(Icons.Rounded.Attachment, contentDescription = null, modifier = Modifier.size(15.dp), tint = SettingsTextMuted)
+            Icon(Icons.Rounded.Attachment, contentDescription = null, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 fileName,
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -562,17 +562,17 @@ private fun ClosedConversationCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(OpenNowRadius.md),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Row(
             modifier = Modifier.padding(OpenNowSpacing.md),
             horizontalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm),
             verticalAlignment = Alignment.Top,
         ) {
-            Icon(Icons.Rounded.Lock, contentDescription = null, tint = SettingsTextMuted, modifier = Modifier.size(19.dp))
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
             Text(
                 stringResource(R.string.bug_report_inbox_closed),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -626,7 +626,7 @@ private fun ReplyComposer(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(OpenNowRadius.md),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(
             modifier = Modifier.padding(OpenNowSpacing.md),
@@ -634,7 +634,7 @@ private fun ReplyComposer(
         ) {
             Text(
                 stringResource(R.string.bug_report_inbox_reply_title),
-                color = SettingsText,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
             )
@@ -651,7 +651,7 @@ private fun ReplyComposer(
             )
             Text(
                 stringResource(R.string.bug_report_reply_attachment_note),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
             OutlinedButton(
@@ -669,7 +669,7 @@ private fun ReplyComposer(
             }
             attachments.forEachIndexed { index, attachment ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(attachment.fileName, Modifier.weight(1f), color = SettingsText, style = MaterialTheme.typography.bodySmall)
+                    Text(attachment.fileName, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
                     TextButton(
                         enabled = !busy,
                         onClick = {
@@ -685,7 +685,7 @@ private fun ReplyComposer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(checked = includeLogs, onCheckedChange = null, enabled = !busy)
-                Text(stringResource(R.string.bug_report_reply_include_logs), color = SettingsText, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.bug_report_reply_include_logs), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
             }
             Row(
                 Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
@@ -693,7 +693,7 @@ private fun ReplyComposer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(checked = acceptedTerms, onCheckedChange = null, enabled = !busy)
-                Text(stringResource(R.string.bug_report_terms_consent), color = SettingsText, style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.bug_report_terms_consent), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
             }
             attachmentError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             error?.let { message ->
@@ -730,9 +730,9 @@ private fun bugReportStatusPresentation(status: String): BugReportStatusPresenta
     "needs_info" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_needs_info), OpenNowPalette.StatusFair)
     "planned_next_update" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_planned_next_update), OpenNowPalette.AccentDefault)
     "completed" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_completed), OpenNowPalette.StatusGood)
-    "not_reproducible" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_not_reproducible), SettingsTextMuted)
-    "wont_fix" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_wont_fix), SettingsTextMuted)
-    "closed_by_reporter" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_closed_by_reporter), SettingsTextMuted)
+    "not_reproducible" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_not_reproducible), MaterialTheme.colorScheme.onSurfaceVariant)
+    "wont_fix" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_wont_fix), MaterialTheme.colorScheme.onSurfaceVariant)
+    "closed_by_reporter" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_closed_by_reporter), MaterialTheme.colorScheme.onSurfaceVariant)
     else -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_open), OpenNowPalette.AccentPixel)
 }
 
@@ -775,11 +775,11 @@ private fun ThreadMessage(
                 bottomStart = if (own) OpenNowRadius.md else OpenNowRadius.xs,
                 bottomEnd = if (own) OpenNowRadius.xs else OpenNowRadius.md,
             ),
-            color = if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else SettingsPanelAlt,
+            color = if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant,
             border = BorderStroke(
                 1.dp,
                 if (own) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
-                else SettingsTextMuted.copy(alpha = 0.12f),
+                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.14f),
             ),
         ) {
             Column(Modifier.padding(OpenNowSpacing.md), verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.xs)) {
@@ -790,15 +790,15 @@ private fun ThreadMessage(
                 ) {
                     Text(
                         heading,
-                        color = if (own) MaterialTheme.colorScheme.primary else SettingsTextMuted,
+                        color = if (own) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
                     timestamp?.let {
-                        Text(it, color = SettingsTextMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                     }
                 }
-                if (body.isNotBlank()) Text(body, color = SettingsText, style = MaterialTheme.typography.bodyMedium)
+                if (body.isNotBlank()) Text(body, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                 files.forEach { AttachmentChip(it) }
             }
         }

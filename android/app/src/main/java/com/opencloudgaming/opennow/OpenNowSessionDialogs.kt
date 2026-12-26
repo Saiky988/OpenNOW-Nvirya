@@ -160,7 +160,7 @@ internal fun SessionReportDialog(
                 )
                 Text(
                     stringResource(R.string.session_report_dont_show_again),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -189,7 +189,7 @@ private fun SessionReportSummary(report: SessionReport, scoreColor: Color) {
                             R.string.session_report_subtitle,
                             formatSessionTimerDuration(report.durationSeconds),
                         ),
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -199,7 +199,7 @@ private fun SessionReportSummary(report: SessionReport, scoreColor: Color) {
         if (report.limitedData) {
             Text(
                 stringResource(R.string.session_report_limited_data),
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -295,7 +295,7 @@ private fun SessionReportConnection(report: SessionReport) {
                 append(" • Android link estimate ${formatRuntimeBitrate(it)}")
             }
         },
-        color = TextMuted,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodySmall,
     )
 }
@@ -316,7 +316,7 @@ private fun SessionReportOutcome(report: SessionReport, onReportBug: () -> Unit)
                 append(" (requested ${formatRuntimeResolution(report.requestedResolution)} • ${report.requestedCodec.name})")
             }
         },
-        color = TextPrimary,
+        color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.bodyMedium,
     )
     if (report.downgrades.isNotEmpty()) {
@@ -329,7 +329,7 @@ private fun SessionReportOutcome(report: SessionReport, onReportBug: () -> Unit)
         onClick = onReportBug,
         contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
     ) {
-        Text(stringResource(R.string.session_report_bug_prompt), color = TextMuted)
+        Text(stringResource(R.string.session_report_bug_prompt), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
             stringResource(R.string.session_report_bug_action),
             color = MaterialTheme.colorScheme.primary,
@@ -470,7 +470,7 @@ internal fun CompletedSessionBugReportDialog(
                                 }
                                 Text(
                                     stringResource(descriptionRes),
-                                    color = TextMuted,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodySmall,
                                 )
                                 OutlinedTextField(
@@ -579,7 +579,7 @@ internal fun CompletedSessionBugReportDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     knownIssueBlock?.let { block ->
                         Text(block.title, color = Color(0xffffc266), fontWeight = FontWeight.Bold)
-                        Text(block.action, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(block.action, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                     NvstBugReportWarning(experimentalNvstEnabled)
                     Text(stringResource(R.string.bug_report_confirm_body))
@@ -646,16 +646,16 @@ private fun SessionReportMetric(metric: SessionReportMetricData, modifier: Modif
     val notMeasured = stringResource(R.string.session_report_not_measured)
     Surface(
         modifier = modifier,
-        color = PanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(OpenNowRadius.md),
     ) {
         // A fixed three-line structure keeps every card the same height without an intrinsics
         // pass, which would be a second measure inside an already-scrolling dialog.
         Column(Modifier.padding(horizontal = OpenNowSpacing.md, vertical = 10.dp)) {
-            Text(metric.label, color = TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            Text(metric.label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             Text(
                 metric.value ?: notMeasured,
-                color = metric.quality?.tint() ?: TextPrimary,
+                color = metric.quality?.tint() ?: MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium.numeric(),
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -664,7 +664,7 @@ private fun SessionReportMetric(metric: SessionReportMetricData, modifier: Modif
             // Rendered even when absent so the line box is still reserved.
             Text(
                 metric.detail.orEmpty(),
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall.numeric(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -678,7 +678,7 @@ private fun SessionReportFindingRow(finding: SessionReportFinding) {
     val titleColor = if (finding.kind == SessionReportFindingKind.Warning) OpenNowPalette.StatusFair else Green
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(finding.title, color = titleColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        Text(finding.detail, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+        Text(finding.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -748,7 +748,7 @@ internal fun DiagnosticShareDialog(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(stringResource(R.string.diagnostics_create_body))
-                    Text(stringResource(R.string.diagnostics_create_caveat), color = TextMuted)
+                    Text(stringResource(R.string.diagnostics_create_caveat), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     share.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
@@ -823,7 +823,7 @@ private fun LoadingScreen(text: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             OpenNowMark(72.dp)
             CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-            Text(text, color = TextMuted)
+            Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -863,7 +863,7 @@ internal fun MembershipRequirementDialog(
                 )
                 Text(
                     stringResource(R.string.membership_gate_hint),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -951,7 +951,7 @@ internal fun LaunchRecoveryDialog(
                 Text(recovery.errorMessage)
                 Text(
                     stringResource(R.string.launch_recovery_lower_settings_body),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

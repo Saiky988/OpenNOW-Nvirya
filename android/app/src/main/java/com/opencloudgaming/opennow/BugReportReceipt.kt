@@ -37,7 +37,7 @@ internal fun CopyableBugReportId(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(10.dp),
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
-        border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
@@ -46,7 +46,7 @@ internal fun CopyableBugReportId(
             Text(
                 text = stringResource(R.string.bug_report_id_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = TextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             SelectionContainer {
                 Text(

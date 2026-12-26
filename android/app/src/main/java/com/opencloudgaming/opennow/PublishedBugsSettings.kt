@@ -80,13 +80,13 @@ internal fun BugReportsSettings(
                 Box(
                     Modifier.weight(1f)
                         .clip(if (selected) RoundedCornerShape(50) else groupedRowShape(index, 1))
-                        .background(if (selected) colors.primary else SettingsPanelAlt)
+                        .background(if (selected) colors.primary else MaterialTheme.colorScheme.surfaceVariant)
                         .selectable(selected, role = Role.Tab) { tab = index }
                         .defaultMinSize(minHeight = 48.dp)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(label), color = if (selected) colors.onPrimary else SettingsText,
+                    Text(stringResource(label), color = if (selected) colors.onPrimary else MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
             }
@@ -122,10 +122,10 @@ internal fun PublishedBugsSettings(
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.lg)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
-            Text(stringResource(R.string.published_bugs_intro), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = SettingsTextMuted)
+            Text(stringResource(R.string.published_bugs_intro), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             IconButton(onClick = onRefresh, enabled = !working, modifier = Modifier.size(48.dp)) {
                 if (state.loading) ExpressiveLoading(28.dp)
-                else Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.published_bugs_refresh), tint = SettingsTextMuted)
+                else Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.published_bugs_refresh), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         state.error?.let {
@@ -143,11 +143,11 @@ internal fun PublishedBugsSettings(
             }
             PublishedBugCard(selected, detail = true, onOpen = {}, busy = working, uploading = state.uploadingLogs && state.actingBugId == selected.id, uploaded = state.uploadedBugId == selected.id, onVote = { onVote(selected.id) }, onUpload = { uploadId = selected.id })
         } else if (state.bugs.isEmpty() && state.error == null) {
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = SettingsPanelAlt) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                 Column(Modifier.padding(OpenNowSpacing.xl), verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.md), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (initialLoad) ExpressiveLoading(64.dp) else ExpressiveBadge(Icons.Rounded.BugReport)
-                    Text(stringResource(if (initialLoad) R.string.published_bugs_loading else R.string.published_bugs_empty_title), style = MaterialTheme.typography.titleMedium, color = SettingsText)
-                    if (!initialLoad) Text(stringResource(R.string.published_bugs_empty_body), style = MaterialTheme.typography.bodyMedium, color = SettingsTextMuted)
+                    Text(stringResource(if (initialLoad) R.string.published_bugs_loading else R.string.published_bugs_empty_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    if (!initialLoad) Text(stringResource(R.string.published_bugs_empty_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
@@ -179,20 +179,20 @@ private fun PublishedBugCard(
     onVote: () -> Unit,
     onUpload: () -> Unit,
 ) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = SettingsPanelAlt) {
+    Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(OpenNowSpacing.md), verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.md)) {
             Surface(shape = RoundedCornerShape(OpenNowRadius.md), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                 Text(publishedBugStatus(bug), Modifier.padding(horizontal = OpenNowSpacing.md, vertical = OpenNowSpacing.sm), style = MaterialTheme.typography.labelMedium)
             }
-            Text(bug.title, modifier = Modifier.semantics { heading() }, style = if (detail) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, color = SettingsText, fontWeight = FontWeight.SemiBold)
+            Text(bug.title, modifier = Modifier.semantics { heading() }, style = if (detail) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(
                 formattedAppMessageBody(bug.body, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.error),
-                style = MaterialTheme.typography.bodyMedium, color = SettingsText,
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface,
                 maxLines = if (detail) Int.MAX_VALUE else 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             Column(verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(stringResource(R.string.published_bugs_progress), style = MaterialTheme.typography.labelMedium, color = SettingsTextMuted)
+                    Text(stringResource(R.string.published_bugs_progress), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(stringResource(R.string.published_bugs_percent, bug.progress), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                 }
                 ExpressiveProgress(progress = { bug.progress / 100f }, modifier = Modifier.fillMaxWidth())
@@ -209,11 +209,11 @@ private fun PublishedBugCard(
                 }
                 if (!detail) TextButton(onClick = onOpen, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) { Text(stringResource(R.string.published_bugs_details)) }
             }
-            if (!bug.acceptingLogs) Text(stringResource(R.string.published_bugs_logs_paused), style = MaterialTheme.typography.bodySmall, color = SettingsTextMuted)
+            if (!bug.acceptingLogs) Text(stringResource(R.string.published_bugs_logs_paused), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (detail && bug.status == "awaiting_review") {
                 Column(verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
-                    Text(stringResource(R.string.published_bugs_review_title), style = MaterialTheme.typography.titleSmall, color = SettingsText, fontWeight = FontWeight.SemiBold)
-                    Text(formattedAppMessageBody(stringResource(R.string.published_bugs_review_body), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.error), style = MaterialTheme.typography.bodyMedium, color = SettingsTextMuted)
+                    Text(stringResource(R.string.published_bugs_review_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text(formattedAppMessageBody(stringResource(R.string.published_bugs_review_body), MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.error), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (uploaded) Text(stringResource(R.string.published_bugs_uploaded), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)

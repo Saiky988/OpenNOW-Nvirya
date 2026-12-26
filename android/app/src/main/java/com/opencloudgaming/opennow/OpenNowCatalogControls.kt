@@ -149,7 +149,7 @@ internal fun SortPicker(
             border = null,
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = controlColor,
-                contentColor = TextPrimary,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ),
             contentPadding = PaddingValues(horizontal = if (compact) 8.dp else 12.dp),
         ) {
@@ -273,7 +273,7 @@ internal fun FilterMenu(
             border = null,
             colors = ButtonDefaults.outlinedButtonColors(
                 containerColor = filterControlColor,
-                contentColor = TextPrimary,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ),
             contentPadding = PaddingValues(horizontal = 10.dp),
         ) {
@@ -295,7 +295,7 @@ internal fun FilterMenu(
                         stringResource(R.string.catalog_filters),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 },
                 text = {
@@ -319,7 +319,7 @@ internal fun FilterMenu(
                                 ) {
                                     Checkbox(checked = isSelected, onCheckedChange = null)
                                     Spacer(Modifier.width(12.dp))
-                                    Text(option.label, style = MaterialTheme.typography.bodyLarge, color = TextPrimary)
+                                    Text(option.label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                                 }
                                 InteractionFocusFrame(
                                     visible = rowFocused,
@@ -394,7 +394,7 @@ internal fun CatalogSortFilterMenu(
                 Icon(
                     painter = painterResource(R.drawable.ic_sort_filter),
                     contentDescription = description,
-                    tint = if (selectedFilterIds.isEmpty()) TextPrimary else LocalSelectionTintColor.current,
+                    tint = if (selectedFilterIds.isEmpty()) MaterialTheme.colorScheme.onSurface else LocalSelectionTintColor.current,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -415,7 +415,7 @@ internal fun CatalogSortFilterMenu(
                         stringResource(R.string.catalog_sort_filter),
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 },
                 text = {
@@ -507,7 +507,7 @@ private fun CatalogMenuChoiceRow(
             Spacer(Modifier.width(if (checkbox) 10.dp else 0.dp))
             Text(
                 label,
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                 modifier = Modifier.weight(1f),
             )
@@ -736,12 +736,12 @@ private fun PrintedWasteOptionsColumn(
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ExpressiveLoading(54.dp)
-                    Text(stringResource(R.string.catalog_checking_queues), color = TextMuted)
+                    Text(stringResource(R.string.catalog_checking_queues), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {
             if (autoLocation == null) {
-                Text(stringResource(R.string.catalog_queue_use_default), color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.catalog_queue_use_default), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             } else if (showRecommendedCard) {
                 RecommendedPrintedWasteCard(autoLocation)
             }
@@ -861,7 +861,7 @@ private fun RecommendedPrintedWasteCard(location: PrintedWasteLocation) {
     val zoneOption = location.primary
     val zone = requireNotNull(zoneOption.zone)
     Surface(
-        contentColor = TextPrimary,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = accentSurface(),
@@ -879,14 +879,14 @@ private fun RecommendedPrintedWasteCard(location: PrintedWasteLocation) {
                 )
                 Text(
                     location.title,
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     printedWasteLocationDetail(location),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -940,7 +940,7 @@ private fun PrintedWasteLocationRow(
     val detail = printedWasteLocationDetail(location)
     Box(Modifier.fillMaxWidth()) {
         Surface(
-            contentColor = TextPrimary,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .fillMaxWidth()
                 .then(motion?.modifier ?: Modifier)
@@ -955,7 +955,7 @@ private fun PrintedWasteLocationRow(
             } else if (selected) {
                 LocalSelectionTintColor.current.copy(alpha = 0.16f)
             } else {
-                PanelAlt
+                MaterialTheme.colorScheme.surfaceVariant
             },
             tonalElevation = if (selected) 2.dp else 0.dp,
             border = if (!space && selected && listFocused && !liveSelectedOutlines) {
@@ -971,13 +971,13 @@ private fun PrintedWasteLocationRow(
                     Text(
                         location.title,
                         fontWeight = FontWeight.Bold,
-                        color = if (selected) LocalSelectionTintColor.current else TextPrimary,
+                        color = if (selected) LocalSelectionTintColor.current else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         detail,
-                        color = TextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1037,7 +1037,7 @@ private fun PrintedWasteZoneMetrics(zoneOption: PrintedWasteZoneOption) {
     QueueMetricPill(
         stringResource(R.string.stream_statusbar_metric_ping),
         zoneOption.pingMs?.let { "$it ms" } ?: "--",
-        zoneOption.pingMs?.let(::pingColor) ?: TextMuted,
+        zoneOption.pingMs?.let(::pingColor) ?: MaterialTheme.colorScheme.onSurfaceVariant,
     )
     QueueMetricPill(
         stringResource(R.string.queue_metric_ahead),
@@ -1053,12 +1053,12 @@ private fun PrintedWasteZoneMetrics(zoneOption: PrintedWasteZoneOption) {
 private fun QueueMetricPill(
     label: String,
     value: String,
-    valueColor: Color = TextPrimary,
+    valueColor: Color = Color.Unspecified,
 ) {
     Surface(
-        contentColor = TextPrimary,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = RoundedCornerShape(10.dp),
-        color = Color.Black.copy(alpha = 0.22f),
+        color = MaterialTheme.colorScheme.surfaceVariant,
         border = if (LocalAbsoluteCinemaEffects.current) {
             BorderStroke(1.dp, LocalActiveSelectionColor.current.copy(alpha = 0.72f))
         } else {
@@ -1069,8 +1069,8 @@ private fun QueueMetricPill(
             Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(label, color = TextMuted, style = MaterialTheme.typography.labelSmall)
-            Text(value, color = valueColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            Text(value, color = if (valueColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else valueColor, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

@@ -127,7 +127,7 @@ private fun FloatingBottomTabs(
                 onSearch()
             }, contentAlignment = Alignment.Center) {
                 Icon(painterResource(R.drawable.ic_search), stringResource(R.string.nav_search),
-                    Modifier.size(28.dp), tint = Color.White)
+                    Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -135,14 +135,15 @@ private fun FloatingBottomTabs(
 
 @Composable
 private fun MaterialTabs(page: AppPage, hasMessage: Boolean, onNavigate: (AppPage) -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
-    val selectedFill = lerp(Color.Black, accent, .36f)
-    val selectedInk = lerp(accent, Color.White, .56f)
+    val colors = MaterialTheme.colorScheme
+    val accent = colors.primary
+    val selectedFill = accent.copy(alpha = 0.16f)
+    val selectedInk = accent
     Row(Modifier.fillMaxWidth().selectableGroup().height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically) {
         MainTab.entries.forEach { tab ->
             val selected = page == tab.page
-            val ink = if (selected) selectedInk else Color(0xffcac4d0)
+            val ink = if (selected) selectedInk else colors.onSurfaceVariant
             // Give the leading icon its own share of the space on narrow phones.
             Box(Modifier.weight(if (selected) 1.36f else 1f).fillMaxHeight().heightIn(min = 48.dp)
                 .tabFocus()
@@ -239,7 +240,7 @@ private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (
         MainTab.entries.forEach { tab ->
             val selected = tab.page == page
             val highlighted = if (dragging) preview == tab.ordinal else selected
-            val ink = if (highlighted) tint else Color.White
+            val ink = if (highlighted) tint else MaterialTheme.colorScheme.onSurfaceVariant
             Column(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = 54.dp)
                     .tabFocus()
@@ -334,7 +335,8 @@ private fun Modifier.tabFocus(): Modifier {
 
 @Composable
 internal fun Modifier.navigationCapsule(backdrop: TabBackdrop?): Modifier {
-    if (!glassEnabled) return clip(CircleShape).background(Color(0xff1d1b20))
+    if (!glassEnabled) return clip(CircleShape).background(MaterialTheme.colorScheme.surface)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
     val base = if (LocalLightweightUi.current) this else shadow(9.dp, CircleShape, clip = false)
     return base.glassSurface(CircleShape, backdrop, prominent = true)
 }

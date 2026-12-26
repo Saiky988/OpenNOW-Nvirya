@@ -138,7 +138,7 @@ internal fun AppDataSettingsPanel(viewModel: OpenNowViewModel) {
         SettingsBackupPanel(viewModel)
         Text(
             stringResource(R.string.settings_reset_explainer),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
         SettingsActionButton(stringResource(R.string.settings_clear_cache), { clearCacheConfirmOpen = true }, Modifier.fillMaxWidth())
@@ -186,7 +186,7 @@ internal fun AndroidUpdatePanel(state: OpenNowUiState, viewModel: OpenNowViewMod
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         updateStatusTitle(update),
-                        color = SettingsText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = if (space) 2 else 1,
@@ -194,7 +194,7 @@ internal fun AndroidUpdatePanel(state: OpenNowUiState, viewModel: OpenNowViewMod
                     )
                     Text(
                         statusMessage,
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -209,7 +209,7 @@ internal fun AndroidUpdatePanel(state: OpenNowUiState, viewModel: OpenNowViewMod
                     update.progress?.let { progress ->
                         Text(
                             formatAndroidUpdateProgress(progress),
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -268,7 +268,7 @@ private fun AndroidUpdateUnavailablePanel(update: AndroidUpdateState) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         if (update.installSource.usesGooglePlayUpdates) "Updates managed by Google Play" else "APK updates unavailable",
-                        color = SettingsText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 2,
@@ -276,7 +276,7 @@ private fun AndroidUpdateUnavailablePanel(update: AndroidUpdateState) {
                     )
                     Text(
                         update.message,
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -354,7 +354,7 @@ private fun UpdateVersionSummary(update: AndroidUpdateState) {
             checked?.let {
                 Text(
                     "Last checked $it",
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -369,14 +369,14 @@ private fun UpdateInfoValue(label: String, value: String, modifier: Modifier = M
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             label,
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             value,
-            color = SettingsText,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -396,13 +396,13 @@ private fun UpdateReleaseNotes(notes: String?) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 stringResource(R.string.settings_release_notes),
-                color = SettingsText,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 releaseNotes,
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 8,
                 overflow = TextOverflow.Ellipsis,
@@ -468,8 +468,8 @@ private fun updateMessageColor(status: AndroidUpdateStatus): Color =
         AndroidUpdateStatus.Available,
         AndroidUpdateStatus.Downloaded,
         AndroidUpdateStatus.NotAvailable -> MaterialTheme.colorScheme.primary
-        AndroidUpdateStatus.Error -> Color(0xffff9f9f)
-        else -> SettingsTextMuted
+        AndroidUpdateStatus.Error -> MaterialTheme.colorScheme.error
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
 
 private fun formatAndroidUpdateProgress(progress: AndroidUpdateProgress): String {
@@ -567,7 +567,7 @@ internal fun LocalTvSettingsPanel(
         if (showTitle) {
             Text(
                 stringResource(R.string.tv_pair_settings_title),
-                color = SettingsText,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -586,7 +586,7 @@ internal fun LocalTvSettingsPanel(
                 ) {
                     Text(
                         stringResource(R.string.tv_pair_phone_title),
-                        color = SettingsText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -594,7 +594,7 @@ internal fun LocalTvSettingsPanel(
                         connector.connectedTvName?.let {
                             stringResource(R.string.tv_pair_phone_connected, it)
                         } ?: stringResource(R.string.tv_pair_phone_instructions),
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (connector.connectedTvName == null) {
@@ -633,7 +633,7 @@ internal fun LocalTvSettingsPanel(
                         if (connector.discoveryCompleted && connector.discoveredTvs.isEmpty() && connector.error == null) {
                             Text(
                                 stringResource(R.string.tv_pair_none_found),
-                                color = SettingsTextMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -690,10 +690,10 @@ private fun DiscoveredTvPairingRow(
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tv.name, color = SettingsText, fontWeight = FontWeight.SemiBold)
+            Text(tv.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text(
                 stringResource(R.string.tv_pair_code_hint),
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
             Row(
@@ -775,7 +775,7 @@ private fun AccountServicesSettingsPanel(state: OpenNowUiState, viewModel: OpenN
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = groupedRowShape(index, accounts.lastIndex),
-                color = if (selected) accentSurface() else SettingsPanelAlt,
+                color = if (selected) accentSurface() else MaterialTheme.colorScheme.surfaceVariant,
             ) {
                 Row(
                     Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -784,11 +784,11 @@ private fun AccountServicesSettingsPanel(state: OpenNowUiState, viewModel: OpenN
                 ) {
                     CloudAccountIcon(account, 40.dp, animate = false)
                     Column(Modifier.weight(1f)) {
-                        Text(account.displayName.ifBlank { "NVIDIA Account" }, style = MaterialTheme.typography.titleMedium, color = SettingsText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(account.displayName.ifBlank { "NVIDIA Account" }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             if (account.providerCode == XBOX_PROVIDER_CODE) xboxLoginProvider.displayName
                             else listOfNotNull(account.email?.takeIf { it.isNotBlank() }, account.providerCode, membershipTier).joinToString(" - "),
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -929,7 +929,7 @@ private fun AddAccountProviderDialog(
             ) {
                 Text(
                     stringResource(if (BOOSTEROID_AVAILABLE) R.string.cloud_account_select_provider else R.string.settings_select_provider),
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 providers.forEach { provider ->
@@ -976,14 +976,14 @@ private fun ProviderChoiceRow(provider: LoginProvider, selected: Boolean, onClic
             Column(Modifier.weight(1f)) {
                 Text(
                     provider.displayName,
-                    color = SettingsText,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     provider.code,
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1012,10 +1012,10 @@ private fun AccountPlayTimeStatsPanel(subscriptionInfo: SubscriptionInfo?, authS
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.account_play_time_stats), style = MaterialTheme.typography.titleMedium, color = SettingsText, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.account_play_time_stats), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 UsageMetricTile(
                     label = "Session",
@@ -1038,13 +1038,13 @@ private fun AccountPlayTimeStatsPanel(subscriptionInfo: SubscriptionInfo?, authS
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text(
                             "${formatPlayTimeHours(usedHours ?: 0.0)} used",
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.weight(1f),
                         )
                         Text(
                             "${formatPlayTimePercent(progressFraction)} of ${formatPlayTimeHours(monthlyLimit)}",
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
@@ -1080,7 +1080,7 @@ private fun AccountPlayTimeStatsPanel(subscriptionInfo: SubscriptionInfo?, authS
                     } else {
                         "Refresh Account settings after sign-in to load monthly play-time usage."
                     },
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -1096,9 +1096,9 @@ private fun UsageMetricTile(label: String, value: String, detail: String, modifi
         color = accentSurface(),
     ) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, color = SettingsTextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(value, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, color = SettingsTextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1125,8 +1125,8 @@ internal fun AndroidUpdateNoticeRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(accountUpdateTitle(update), color = SettingsText, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(accountUpdateSubtitle(update), color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(accountUpdateTitle(update), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(accountUpdateSubtitle(update), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             if (update.status == AndroidUpdateStatus.Downloading) {
                 CircularUpdateProgress(update.progress)
@@ -1138,7 +1138,7 @@ internal fun AndroidUpdateNoticeRow(
                 Icon(
                     painter = painterResource(R.drawable.ic_clear),
                     contentDescription = null,
-                    tint = SettingsTextMuted,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -1151,7 +1151,7 @@ private fun CircularUpdateProgress(progress: AndroidUpdateProgress?) {
     val label = progress?.let(::formatAndroidUpdateProgress) ?: "Downloading"
     Text(
         label,
-        color = SettingsTextMuted,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.labelSmall,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -1174,12 +1174,12 @@ private fun StorageAddonPanel(storageAddon: StorageAddon?, openExternal: (String
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.account_cloud_storage), style = MaterialTheme.typography.titleMedium, color = SettingsText, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.account_cloud_storage), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             if (storageAddon == null) {
-                Text(stringResource(R.string.settings_no_storage_addon), color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.settings_no_storage_addon), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 OutlinedButton(onClick = { openExternal(GFN_ADD_STORAGE_URL) }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.account_add_storage), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -1193,7 +1193,7 @@ private fun StorageAddonPanel(storageAddon: StorageAddon?, openExternal: (String
                         used?.let { "Used ${formatStorageGb(it)}" },
                         if (used != null && total != null) "Available ${formatStorageGb((total - used).coerceAtLeast(0.0))}" else null,
                     ).joinToString(" - "),
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (usageFraction != null) {
@@ -1201,14 +1201,14 @@ private fun StorageAddonPanel(storageAddon: StorageAddon?, openExternal: (String
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 stringResource(R.string.settings_storage_usage),
-                                color = SettingsText,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f),
                             )
                             Text(
                                 "${formatStoragePercent(usageFraction)} used",
-                                color = SettingsTextMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
                             )
                         }
@@ -1238,7 +1238,7 @@ private fun StorageAddonPanel(storageAddon: StorageAddon?, openExternal: (String
                     }
                 }
                 storageAddon.regionName?.takeIf { it.isNotBlank() }?.let { region ->
-                    Text("Location: $region", color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall)
+                    Text("Location: $region", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = { openExternal(GFN_STORAGE_MANAGEMENT_URL) }, modifier = Modifier.weight(1f)) {
@@ -1294,11 +1294,11 @@ private fun AccountConnectorsPanel(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = SettingsPanelAlt,
+        color = MaterialTheme.colorScheme.surfaceVariant,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.settings_store_connections), style = MaterialTheme.typography.titleMedium, color = SettingsText, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.settings_store_connections), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 if (!controllerNavigationEnabled) {
                     TextButton(onClick = onRefresh, enabled = !loading) {
                         Text(if (loading) "Refreshing..." else "Refresh")
@@ -1313,7 +1313,7 @@ private fun AccountConnectorsPanel(
             if (connectors.isEmpty()) {
                 Text(
                     if (loading) "Loading connected stores..." else "Connect Steam, Epic, Xbox, and other supported stores to sync your GeForce NOW library.",
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
             } else {
@@ -1354,8 +1354,8 @@ private fun ConnectorRow(
     ) {
         ConnectorStoreIcon(badge)
         Column(Modifier.weight(1f)) {
-            Text(connector.label, color = SettingsText, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(connectorStatusText(connector), color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(connector.label, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(connectorStatusText(connector), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (demoMode) {
             Text(stringResource(R.string.dev_demo_connected), color = MaterialTheme.colorScheme.primary)
@@ -1474,7 +1474,7 @@ private fun connectorStatusText(connector: AccountConnector): String {
 @Composable
 internal fun CodecDiagnosticsPanel(report: RuntimeCodecReport?) {
     if (report == null) {
-        Text(stringResource(R.string.settings_codec_diagnostics_unavailable), color = SettingsTextMuted)
+        Text(stringResource(R.string.settings_codec_diagnostics_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
         return
     }
     val clipboard = LocalClipboard.current
@@ -1511,7 +1511,7 @@ internal fun CodecDiagnosticsPanel(report: RuntimeCodecReport?) {
         }
         Text(
             report.nativeRuntimeSummary.replace("{", "").replace("}", "").replace("\"", ""),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
             maxLines = 3,
             overflow = TextOverflow.Ellipsis,
@@ -1551,8 +1551,8 @@ private fun RowScope.CodecSummaryChip(value: String, label: String) {
         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.76f),
     ) {
         Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-            Text(value, color = SettingsText, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(label, color = SettingsTextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1574,7 +1574,7 @@ private fun CodecCapabilityRow(capability: CodecCapability) {
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(capability.codec.name, color = SettingsText, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(capability.codec.name, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text(
                     status,
                     color = if (healthy) MaterialTheme.colorScheme.primary else Color(0xffffc266),
@@ -1584,14 +1584,14 @@ private fun CodecCapabilityRow(capability: CodecCapability) {
             }
             Text(
                 "WebRTC: ${capability.streamingDecoderName() ?: "none"}",
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 "Hardware decode ${yesNo(capability.streamingHardwareDecoderAvailable())} - native ${capability.nativeDecoderAvailable ?: "unknown"} - platform ${capability.decoderName ?: "none"}",
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1752,22 +1752,22 @@ internal fun ThanksPanel() {
     return
     Text(
         stringResource(R.string.settings_thanks_body),
-        color = SettingsTextMuted,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.bodyMedium,
     )
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(SettingsPanelAlt)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ExpressiveBadge(Icons.Rounded.Favorite, 40.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.settings_thanks_darkevilpt), color = SettingsText, fontWeight = FontWeight.SemiBold)
-            Text(stringResource(R.string.settings_thanks_darkevilpt_note), color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.settings_thanks_darkevilpt), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.settings_thanks_darkevilpt_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
     }
     DiscordCommunityLink(
@@ -1865,7 +1865,7 @@ internal fun DebugLogsPanel(state: OpenNowUiState, viewModel: OpenNowViewModel) 
     if (state.androidTvProfile) {
         Text(
             stringResource(R.string.settings_debug_logs_desc),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Button(
             onClick = viewModel::uploadDiagnosticShare,
@@ -1875,7 +1875,7 @@ internal fun DebugLogsPanel(state: OpenNowUiState, viewModel: OpenNowViewModel) 
         }
         Text(
             stringResource(R.string.settings_upload_logs_desc),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
     } else {
@@ -2018,7 +2018,7 @@ internal fun BatteryOptimizationPanel() {
         Text(
             text = stringResource(R.string.settings_battery_optimization_desc),
             style = MaterialTheme.typography.bodyMedium,
-            color = SettingsTextMuted
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(4.dp))
         Row(

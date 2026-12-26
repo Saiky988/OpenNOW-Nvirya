@@ -468,6 +468,10 @@ class MainActivity : ComponentActivity() {
         mascotActivity.onTouch(event)
         try {
             val decorView = window?.decorView
+            if (NvisAssistStore.isStreamActive && decorView != null) {
+                NvisAssistStore.ensureLoaded(this)
+                NvisAssistStore.onActivityMotionEvent(event, decorView.width, decorView.height, resources.displayMetrics.density)
+            }
             if (streamSystemUiActive && event.isMouseLikePointerEvent()) {
                 enforceStreamSystemUiFromInput()
                 requestExternalMousePointerCaptureIfNeeded(event)

@@ -98,6 +98,7 @@ data class ControlRowStyle(
     /** Whether the focus ring is drawn. Same value as [focusable] today, kept separate so it can diverge. */
     val showFocusRing: Boolean,
     val groupInset: Dp? = null,
+    val dividerColor: Color = OpenNowPalette.PanelHairline,
 ) {
     val grouped: Boolean get() = groupInset != null
 
@@ -365,7 +366,7 @@ internal fun Modifier.groupedRow(style: ControlRowStyle): Modifier {
     }.drawBehind {
         val stroke = 1.dp.toPx()
         val y = -stroke / 2
-        drawLine(OpenNowPalette.PanelHairline, Offset(0f, y), Offset(size.width, y), stroke)
+        drawLine(style.dividerColor, Offset(0f, y), Offset(size.width, y), stroke)
     }
 }
 
@@ -381,6 +382,7 @@ private fun GroupedControlSection(
     val rows = controlRowStyle().copy(
         shape = RectangleShape,
         groupInset = inset,
+        dividerColor = MaterialTheme.colorScheme.outlineVariant,
         containerRest = Color.Transparent,
         containerFocused = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
         horizontalPadding = 16.dp,

@@ -116,7 +116,7 @@ internal fun SettingsBackupPanel(viewModel: OpenNowViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         Text(
             stringResource(R.string.settings_backup_description),
-            color = SettingsTextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
         )
         SettingsActionButton(label = stringResource(R.string.settings_backup_create),

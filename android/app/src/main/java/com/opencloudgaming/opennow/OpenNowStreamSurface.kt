@@ -967,12 +967,21 @@ internal fun StreamScreen(
             NvisNowStreamAssistOverlay(
                 isStreaming = streamReady,
                 hudHidden = controlsOpen,
-                hideStreamButtons = state.settings.hideStreamButtons,
-                onOpenControls = {
-                    if (controlsOpen) controlsOpen = false else openControls("assist-gesture")
-                },
                 touchSender = { touches -> client.sendNativeTouch(touches) },
             )
+            DisposableEffect(streamReady, state.settings.hideStreamButtons) {
+                NvisAssistStore.isStreamActive = streamReady
+                NvisAssistStore.hideStreamButtonsActive = state.settings.hideStreamButtons
+                onDispose {
+                    NvisAssistStore.isStreamActive = false
+                    NvisAssistStore.hideStreamButtonsActive = false
+                }
+            }
+            LaunchedEffect(NvisAssistStore.menuToggleToken) {
+                if (NvisAssistStore.menuToggleToken > 0 && streamReady) {
+                    if (controlsOpen) controlsOpen = false else openControls("assist-3finger")
+                }
+            }
             val topNoticePadding = if (statsVisible && state.settings.overlayX() in 0.25f..0.75f &&
                 (state.settings.streamStatsCustomY ?: 0f) < 0.12f) 48 else 8
             if (statsVisible && !NvisAssistStore.uiHiddenByGesture) {
@@ -1151,6 +1160,15 @@ internal fun StreamScreen(
                     },
                 )
             }
+            // Floating Quick Ball, Macro trigger buttons, Lyre grid calibration, Touch Lock, AFK Blackout & Toast
+            // sit ABOVE StreamTouchLayoutOverlay so taps on Quick Ball / Macro buttons are NEVER swallowed.
+            NvisNowFloatingControlsOverlay(
+                isStreaming = streamReady,
+                hudHidden = controlsOpen,
+                onOpenControls = {
+                    if (controlsOpen) controlsOpen = false else openControls("quick-ball")
+                },
+            )
             // Keep the decoded frame untouched when the Quick Menu is open. A full-screen
             // translucent wash over SurfaceViewRenderer looked like a stuck grey compositor
             // layer on physical devices; the panel has its own opaque fill and border.

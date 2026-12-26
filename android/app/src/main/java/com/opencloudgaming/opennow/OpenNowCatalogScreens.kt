@@ -618,7 +618,7 @@ private fun StoreScrollActionButton(iconRes: Int, contentDescription: String, on
     Surface(
         shape = CircleShape,
         modifier = Modifier.glassEdge(CircleShape),
-        color = PanelAlt.copy(alpha = if (glassEnabled) 0.78f else 0.96f),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (glassEnabled) 0.78f else 0.96f),
         tonalElevation = 4.dp,
         shadowElevation = 4.dp,
     ) {
@@ -812,7 +812,7 @@ internal fun LibraryScreen(
                                     },
                                 )
                             } else {
-                                Text(stringResource(R.string.no_games_loaded), color = TextMuted)
+                                Text(stringResource(R.string.no_games_loaded), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
                     )
@@ -910,7 +910,7 @@ internal fun LibraryFilterControls(
                     } else {
                         "$gameCount / ${stringResource(R.string.library_count, totalCount)}"
                     },
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1004,7 +1004,7 @@ private fun ActiveSessionResumeCard(
     Surface(
         modifier = modifier.fillMaxWidth().glassSurface(shape),
         shape = shape,
-        color = if (glassEnabled) Color.Transparent else PanelAlt.copy(alpha = 0.92f),
+        color = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
         tonalElevation = 3.dp,
     ) {
         Row(
@@ -1020,16 +1020,16 @@ private fun ActiveSessionResumeCard(
                     .clip(RoundedCornerShape(10.dp)),
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.catalog_resume_cloud_session), color = TextPrimary, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.catalog_resume_cloud_session), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     game?.title ?: stringResource(R.string.catalog_app_id, active.appId),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     activeSessionSummary(active),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1081,14 +1081,14 @@ private fun SearchEmptyState(
     ) {
         Text(
             title,
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
         Text(
             message,
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
         )
@@ -1391,7 +1391,7 @@ private fun StoreHeroSkeleton(
                     shape,
                 ),
             shape = shape,
-            color = Panel,
+            color = MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
             shadowElevation = 1.dp,
         ) {
@@ -1590,7 +1590,7 @@ private fun CatalogCardCaption(title: String?) {
     ) {
         Text(
             text = title ?: " ",
-            color = if (title == null) Color.Transparent else TextPrimary,
+            color = if (title == null) Color.Transparent else MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium,
             maxLines = CATALOG_CARD_TITLE_LINES,
             minLines = CATALOG_CARD_TITLE_LINES,
@@ -1694,7 +1694,7 @@ private fun GameGrid(
                 if (emptyContent != null) {
                     emptyContent()
                 } else {
-                    Text(stringResource(R.string.no_games_loaded), color = TextMuted)
+                    Text(stringResource(R.string.no_games_loaded), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -1813,7 +1813,7 @@ private fun StoreGameGrid(
                         onClearFilters = if (hasFilters) onClearFilters else null,
                     )
                 } else {
-                    Text(stringResource(R.string.no_games_loaded), color = TextMuted)
+                    Text(stringResource(R.string.no_games_loaded), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -2143,7 +2143,7 @@ private fun CatalogSectionHeaderText(
         Box(Modifier.fillMaxWidth()) {
             Text(
                 text = title ?: " ",
-                color = if (title == null) Color.Transparent else TextPrimary,
+                color = if (title == null) Color.Transparent else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -2160,7 +2160,7 @@ private fun CatalogSectionHeaderText(
             Box(Modifier.fillMaxWidth()) {
                 Text(
                     text = subtitle ?: " ",
-                    color = if (subtitle == null) Color.Transparent else TextMuted,
+                    color = if (subtitle == null) Color.Transparent else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2278,7 +2278,7 @@ private fun StoreComingNextCarousel(
                     Icon(
                         painter = painterResource(R.drawable.ic_chevron_right),
                         contentDescription = null,
-                        tint = TextMuted,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .rotate(chevronRotation),
@@ -2395,7 +2395,7 @@ private fun StoreComingNextCarousel(
                             ),
                         ),
                     shape = shape,
-                    color = Panel,
+                    color = MaterialTheme.colorScheme.surface,
                     tonalElevation = if (focused) 5.dp else 0.dp,
                     shadowElevation = if (focused) 9.dp else 1.dp,
                 ) {
@@ -2422,7 +2422,7 @@ private fun StoreComingNextCarousel(
                                 .background(
                                     Brush.verticalGradient(
                                         0.45f to Color.Transparent,
-                                        1f to Background.copy(alpha = 0.85f),
+                                        1f to Color.Black.copy(alpha = 0.72f),
                                     ),
                                 ),
                         )
@@ -3824,7 +3824,7 @@ internal fun GameDetailsSheet(
                     .background(glassFill))
                 .clickable(onClick = {}),
             shape = surfaceShape,
-            color = if (glass) Color.Transparent else Panel,
+            color = if (glass) Color.Transparent else MaterialTheme.colorScheme.surface,
             tonalElevation = 0.dp,
         ) {
             val bottomInset = if (fullScreen) Modifier else
@@ -3841,7 +3841,7 @@ internal fun GameDetailsSheet(
                             Modifier
                                 .size(width = 34.dp, height = 4.dp)
                                 .clip(CircleShape)
-                                .background(TextMuted.copy(alpha = 0.45f)),
+                                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)),
                         )
                     }
                 }
@@ -4071,7 +4071,7 @@ private fun GameDetailsLandscapeContent(
                     ) {
                         Text(
                             stringResource(R.string.action_dismiss),
-                            color = if (dismissFocused) accent else TextPrimary,
+                            color = if (dismissFocused) accent else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -4234,7 +4234,7 @@ private fun GameDetailsScrollableContent(
         Surface(
             modifier = if (glassFooter) Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                 .navigationCapsule(null) else Modifier,
-            color = if (glassFooter) Color.Transparent else Panel,
+            color = if (glassFooter) Color.Transparent else MaterialTheme.colorScheme.surface,
         ) {
             // Play is the point of the screen, so it takes the width. Dismiss and the secondary
             // actions become fixed-size icons rather than equal-weight buttons that squeezed Play
@@ -4257,7 +4257,7 @@ private fun GameDetailsScrollableContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_clear),
                         contentDescription = stringResource(R.string.action_dismiss),
-                        tint = if (dismissFocused) accent else TextMuted,
+                        tint = if (dismissFocused) accent else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 actionsMenu(Modifier)
@@ -4283,7 +4283,7 @@ private fun GameDetailsScrollableContent(
                         Icon(
                             imageVector = Icons.Outlined.Cast,
                             contentDescription = stringResource(R.string.action_play_on_tv, tvName),
-                            tint = TextPrimary,
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
@@ -4304,7 +4304,7 @@ internal fun LaunchOptionsList(
     Column(verticalArrangement = Arrangement.spacedBy(if (space) 8.dp else 4.dp)) {
         Text(
             stringResource(R.string.store_selector_launchers),
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -4313,8 +4313,8 @@ internal fun LaunchOptionsList(
             Surface(
                 modifier = Modifier.fillMaxWidth().then(if (space) Modifier.spaceReadableBlock(contentPadding = 0.dp) else Modifier),
                 shape = if (space) RoundedCornerShape(4.dp) else groupedRowShape(index, variants.lastIndex),
-                color = if (isDefault) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else if (space) SpaceWhite.copy(alpha = .035f) else PanelAlt,
-                contentColor = TextPrimary,
+                color = if (isDefault) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else if (space) SpaceWhite.copy(alpha = .035f) else MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurface,
             ) {
                 Row(
                     Modifier.padding(horizontal = if (compact) 10.dp else 12.dp, vertical = if (compact) 8.dp else 10.dp),
@@ -4333,7 +4333,7 @@ internal fun LaunchOptionsList(
                             } else {
                                 details.ifBlank { stringResource(R.string.store_selector_available_launcher) }
                             },
-                            color = TextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = if (compact) 1 else 2,
                             overflow = TextOverflow.Ellipsis,
@@ -4500,7 +4500,7 @@ private fun ImageCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier)
             Icon(
                 painter = painterResource(R.drawable.ic_clear),
                 contentDescription = stringResource(R.string.action_cancel),
-                tint = TextPrimary,
+                tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -4536,7 +4536,7 @@ private fun FavoriteIconButton(favorite: Boolean, onClick: () -> Unit, modifier:
             Icon(
                 painter = painterResource(if (favorite) R.drawable.ic_save_filled else R.drawable.ic_save),
                 contentDescription = null,
-                tint = if (favorite) MaterialTheme.colorScheme.primary else TextPrimary,
+                tint = if (favorite) MaterialTheme.colorScheme.primary else Color.White,
                 modifier = Modifier.size(size * 0.5f),
             )
         }
@@ -4612,7 +4612,7 @@ private fun GameImageTitleOverlay(
     ) {
         Text(
             game.title,
-            color = TextPrimary,
+            color = Color.White,
             style = (if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium).copy(
                 shadow = textShadow,
             ),
@@ -4622,7 +4622,7 @@ private fun GameImageTitleOverlay(
         )
         Text(
             game.publisherName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.catalog_unknown_publisher),
-            color = TextPrimary.copy(alpha = 0.88f),
+            color = Color.White.copy(alpha = 0.88f),
             style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -4635,7 +4635,7 @@ private fun GameTitleBlock(game: GameInfo, compact: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 5.dp)) {
         Text(
             game.title,
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             maxLines = if (compact) 2 else 3,
@@ -4643,7 +4643,7 @@ private fun GameTitleBlock(game: GameInfo, compact: Boolean) {
         )
         Text(
             game.publisherName?.takeIf { it.isNotBlank() } ?: stringResource(R.string.catalog_unknown_publisher),
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -4670,7 +4670,7 @@ internal fun OwnershipStatusRow(game: GameInfo, compact: Boolean) {
                 ConnectorStoreIcon(launcherBadgeForStoreKey("XBOX"))
                 Text(
                     if (gameOwned) stringResource(R.string.xbox_in_library) else xboxLoginProvider.displayName,
-                    color = TextPrimary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                 )
             }
         }
@@ -4707,7 +4707,7 @@ internal fun OwnershipStatusRow(game: GameInfo, compact: Boolean) {
         Surface(
             modifier = if (space) Modifier.testTag("space-ownership-badge") else Modifier.fillMaxWidth(),
             shape = shape,
-            color = if (gameOwned) PanelAlt else Color(0xff4a1216),
+            color = if (gameOwned) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.errorContainer,
             tonalElevation = 0.dp,
         ) {
             Row(
@@ -4717,7 +4717,7 @@ internal fun OwnershipStatusRow(game: GameInfo, compact: Boolean) {
             ) {
                 Text(
                     if (gameOwned) stringResource(R.string.catalog_owned) else stringResource(R.string.catalog_not_owned),
-                    color = if (gameOwned) TextPrimary else OpenNowPalette.OnErrorContainer,
+                    color = if (gameOwned) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onErrorContainer,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     modifier = if (space) Modifier else Modifier.weight(1f),
@@ -4747,7 +4747,7 @@ internal fun OwnershipStatusRow(game: GameInfo, compact: Boolean) {
                     ConnectorStoreIcon(badge)
                     Text(
                         "Owned on $store",
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -4845,7 +4845,7 @@ internal fun GameLastPlayed(game: GameInfo) {
         text = if (relative == null) stringResource(R.string.catalog_last_played_at, absolute)
             else stringResource(R.string.catalog_last_played_at_relative, absolute, relative),
         modifier = Modifier.fillMaxWidth(),
-        color = TextMuted,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         style = MaterialTheme.typography.labelMedium,
         textAlign = TextAlign.End,
         maxLines = 2,
@@ -4869,7 +4869,7 @@ private fun GameScreenshotGallery(game: GameInfo, compact: Boolean) {
     ) {
         Text(
             stringResource(R.string.catalog_screenshots),
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
         )
@@ -4954,7 +4954,7 @@ private fun GameDescriptionDisclosure(
                 .hoverable(hoverInteraction)
                 .clickable { expanded = !expanded },
             shape = shape,
-            color = if (focused) PanelAlt.copy(alpha = 0.85f) else PanelAlt,
+            color = if (focused) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surfaceVariant,
             border = if (focused && LocalAbsoluteCinemaEffects.current) {
                 BorderStroke(1.dp, LocalActiveSelectionColor.current)
             } else {
@@ -4966,7 +4966,7 @@ private fun GameDescriptionDisclosure(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         stringResource(R.string.catalog_description),
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
@@ -4989,7 +4989,7 @@ private fun GameDescriptionDisclosure(
                 if (expanded) {
                     Text(
                         text,
-                        color = if (description == null) TextMuted else TextPrimary,
+                        color = if (description == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = if (compact) 8 else Int.MAX_VALUE,
                         overflow = TextOverflow.Ellipsis,
@@ -5060,7 +5060,7 @@ private fun DetailRow(row: GameDetailRow, compact: Boolean, shape: RoundedCorner
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (space) SpaceWhite.copy(alpha = .035f) else PanelAlt)
+            .background(if (space) SpaceWhite.copy(alpha = .035f) else MaterialTheme.colorScheme.surfaceVariant)
             .then(if (space) Modifier.testTag("space-hub-detail-${row.label}").spaceReadableBlock(focusable = false, contentPadding = 0.dp) else Modifier)
             .gameDetailInteractions(row)
             .padding(horizontal = if (compact) 10.dp else 12.dp, vertical = if (compact) 7.dp else 10.dp),
@@ -5069,7 +5069,7 @@ private fun DetailRow(row: GameDetailRow, compact: Boolean, shape: RoundedCorner
     ) {
         Text(
             row.label,
-            color = TextMuted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.width(if (compact) 82.dp else 92.dp),
             maxLines = 1,
@@ -5094,13 +5094,13 @@ private fun DetailRow(row: GameDetailRow, compact: Boolean, shape: RoundedCorner
                         icons.forEach { icon ->
                             Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                         }
-                        Text(control, color = TextPrimary, style = MaterialTheme.typography.bodySmall)
+                        Text(control, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         } else Text(
             row.value,
-            color = TextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
             maxLines = if (space) Int.MAX_VALUE else if (compact) 1 else 2,
@@ -5272,7 +5272,7 @@ private fun StoreLaunchOptionsColumn(
             )
             Text(
                 stringResource(R.string.store_selector_default_checkbox),
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f),
             )
@@ -5332,8 +5332,8 @@ private fun StoreLaunchVariantRow(
                 .selectable(selected, role = Role.RadioButton, onClick = onClick),
             shape = shape,
             border = if (focused) BorderStroke(2.dp, LocalActiveSelectionColor.current) else null,
-            color = if (selected || focused) accentSurface() else PanelAlt,
-            contentColor = TextPrimary,
+            color = if (selected || focused) accentSurface() else MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             Row(
                 Modifier.padding(14.dp),
@@ -5353,7 +5353,7 @@ private fun StoreLaunchVariantRow(
                         variantDetailsText(variant),
                     ).filter { it.isNotBlank() }.joinToString(" - ")
                     if (details.isNotBlank()) {
-                        Text(details, color = TextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(details, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (selected) {

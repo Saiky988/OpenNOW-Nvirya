@@ -44,10 +44,10 @@ private val AccountHexagon = GenericShape { size, _ ->
 internal fun CloudAccountPicker(state: OpenNowUiState, onDismiss: () -> Unit, onSwitch: (SavedAccount) -> Unit) {
     val current = state.activeCloudAccount
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = RoundedCornerShape(28.dp), color = ProfileMenuContainerColor) {
+        Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.widthIn(max = 342.dp).verticalScroll(rememberScrollState()).padding(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.account_switch_title), style = MaterialTheme.typography.titleMedium, color = TextPrimary)
+                Text(stringResource(R.string.account_switch_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(Modifier.height(12.dp))
                 val accounts = state.cloudAccounts
                 // Stagger one and two cells, keeping all saved profiles reachable on short screens.
@@ -71,7 +71,7 @@ internal fun CloudAccountPicker(state: OpenNowUiState, onDismiss: () -> Unit, on
                                         .onFocusChanged { focused = it.isFocused },
                                     shape = AccountHexagon,
                                     color = brand.color.copy(alpha = if (active) .23f else .09f),
-                                    border = if (focused) BorderStroke(3.dp, TextPrimary) else BorderStroke(
+                                    border = if (focused) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else BorderStroke(
                                         if (active) 2.dp else 1.dp, brand.color.copy(alpha = if (active) 1f else .43f)),
                                 ) {
                                     Column(Modifier.fillMaxSize().padding(horizontal = 9.dp),
@@ -79,7 +79,7 @@ internal fun CloudAccountPicker(state: OpenNowUiState, onDismiss: () -> Unit, on
                                         CloudAccountIcon(account, 36.dp, animate = false)
                                         Text(brand.title, color = brand.color, style = MaterialTheme.typography.labelSmall,
                                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(account.displayName.ifBlank { account.providerCode }, color = TextPrimary,
+                                        Text(account.displayName.ifBlank { account.providerCode }, color = MaterialTheme.colorScheme.onSurface,
                                             style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         if (active) Text(stringResource(R.string.common_active), color = brand.color,
                                             style = MaterialTheme.typography.labelSmall)

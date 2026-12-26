@@ -67,7 +67,7 @@ internal fun AndroidStreamMenuShortcutDialog(
                         Text(
                             text = stringResource(R.string.stream_menu_shortcut_current),
                             style = MaterialTheme.typography.labelSmall,
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
                             text = if (currentShortcut.equals(
@@ -104,8 +104,8 @@ internal fun AndroidStreamMenuShortcutDialog(
                 }
             }
         },
-        containerColor = SettingsPanel,
-        titleContentColor = SettingsText,
-        textContentColor = SettingsTextMuted,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

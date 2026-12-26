@@ -61,7 +61,7 @@ internal fun HdrStreamSetting(
         supported == false -> R.string.settings_hdr_android_handheld_hint
         else -> R.string.settings_hdr_profile
     }
-    Text(stringResource(hint), color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall)
+    Text(stringResource(hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     if (confirming && supported == true) {
         AlertDialog(
             onDismissRequest = { confirming = false },
@@ -76,9 +76,9 @@ internal fun HdrStreamSetting(
             dismissButton = {
                 TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) }
             },
-            containerColor = SettingsPanel,
-            titleContentColor = SettingsText,
-            textContentColor = SettingsTextMuted,
+            containerColor = MaterialTheme.colorScheme.surface,
+            titleContentColor = MaterialTheme.colorScheme.onSurface,
+            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

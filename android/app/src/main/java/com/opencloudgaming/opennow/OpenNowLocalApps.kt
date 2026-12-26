@@ -191,8 +191,8 @@ internal fun LocalAppsShelf(
     pendingRemoval?.let { app ->
         AlertDialog(
             onDismissRequest = { pendingRemoval = null },
-            title = { Text(stringResource(R.string.library_remove_local_app, app.label), color = TextPrimary) },
-            text = { Text(stringResource(R.string.library_remove_local_app_body), color = TextMuted) },
+            title = { Text(stringResource(R.string.library_remove_local_app, app.label), color = MaterialTheme.colorScheme.onSurface) },
+            text = { Text(stringResource(R.string.library_remove_local_app_body), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = {
                     onRemovePackage(app.packageName)
@@ -202,7 +202,7 @@ internal fun LocalAppsShelf(
             dismissButton = {
                 TextButton(onClick = { pendingRemoval = null }) { Text(stringResource(R.string.action_cancel)) }
             },
-            containerColor = Panel,
+            containerColor = MaterialTheme.colorScheme.surface,
         )
     }
 }
@@ -264,19 +264,19 @@ private fun LocalAppsSectionHeader(
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null,
-                tint = if (focused) Color.White else TextMuted,
+                tint = if (focused) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp).rotate(chevronRotation),
             )
             Text(
                 stringResource(R.string.library_local_apps),
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleMedium,
             )
             if (appCount > 0) {
                 Text(
                     appCount.toString(),
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium,
                 )
             }
@@ -336,7 +336,7 @@ private fun LocalAppPickerDialog(
         title = {
             Text(
                 stringResource(R.string.library_choose_local_app),
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
             )
         },
@@ -348,9 +348,9 @@ private fun LocalAppPickerDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.library_local_apps_loading), color = TextMuted)
+                    Text(stringResource(R.string.library_local_apps_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                apps.isEmpty() -> Text(stringResource(R.string.library_no_launchable_apps), color = TextMuted)
+                apps.isEmpty() -> Text(stringResource(R.string.library_no_launchable_apps), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -368,7 +368,7 @@ private fun LocalAppPickerDialog(
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
-        containerColor = Panel,
+        containerColor = MaterialTheme.colorScheme.surface,
     )
 }
 
@@ -410,7 +410,7 @@ private fun LocalAppPickerRow(
             )
             Text(
                 app.label,
-                color = TextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -478,7 +478,7 @@ private fun AddLocalAppTile(
                     .onFocusChanged { focused = it.isFocused }
                     .focusMoveHaptics()
                     .then(if (glassEnabled) Modifier.glassSurface(shape) else
-                        Modifier.clip(shape).background(PanelAlt.copy(alpha = 0.86f)))
+                        Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.86f)))
                     .semantics { role = Role.Button }
                     .clickable(onClick = activate)
                     .onPreviewKeyEvent { event ->
@@ -538,7 +538,7 @@ private fun LocalAppTile(
                     .onFocusChanged { focused = it.isFocused }
                     .focusMoveHaptics()
                     .then(if (glassEnabled) Modifier.glassSurface(shape) else
-                        Modifier.clip(shape).background(PanelAlt.copy(alpha = 0.72f)))
+                        Modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)))
                     .semantics { role = Role.Button }
                     // Long-press removes, matching how a launcher un-pins an icon, and keeps the
                     // tile free of a delete affordance that would crowd an icon this size.
@@ -601,7 +601,7 @@ private fun LocalAppTileFrame(
         tile()
         Text(
             label,
-            color = if (focused) TextPrimary else TextMuted,
+            color = if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (focused) FontWeight.Bold else FontWeight.Medium,
             style = MaterialTheme.typography.labelSmall,
             maxLines = 1,

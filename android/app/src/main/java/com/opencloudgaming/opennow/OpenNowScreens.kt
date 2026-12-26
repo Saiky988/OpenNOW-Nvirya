@@ -2111,7 +2111,7 @@ private fun AppNavigationRailItem(
         targetValue = when {
             focused -> Color.White
             selected -> navTint
-            else -> TextMuted
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
         },
         animationSpec = tween(
             durationMillis = motionDuration,
@@ -2251,8 +2251,8 @@ internal fun RowScope.BottomNavItem(
             selectedIconColor = navTint,
             selectedTextColor = navTint,
             indicatorColor = navTint.copy(alpha = 0.20f),
-            unselectedIconColor = TextMuted,
-            unselectedTextColor = TextMuted,
+            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
         icon = {
             Box(
@@ -2321,7 +2321,7 @@ private fun TopStatusBar(
     val glass = glassEnabled
     val barScrim = when {
         glass -> Color.Transparent
-        showChromeScrim -> ChromeScrim
+        showChromeScrim -> MaterialTheme.colorScheme.surface.copy(alpha = 0.90f)
         else -> Color.Transparent
     }
     Surface(
@@ -2397,7 +2397,7 @@ private fun TopBarRefreshButton(
     Box {
         Surface(
             shape = shape,
-            color = Color.White.copy(alpha = 0.1f),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
             tonalElevation = 0.dp,
         ) {
             IconButton(
@@ -2411,13 +2411,13 @@ private fun TopBarRefreshButton(
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp,
-                        color = TextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.action_refresh),
-                        tint = TextPrimary,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -2515,7 +2515,7 @@ internal fun TopBarProfileMenu(
                 .widthIn(min = 250.dp, max = 300.dp),
             // Popups must stay readable over custom wallpaper. Effects Bonanza belongs on each
             // focused item; only the landscape navigation rail is allowed to become transparent.
-            containerColor = ProfileMenuContainerColor,
+            containerColor = MaterialTheme.colorScheme.surface,
         ) {
             Column(
                 Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -2523,7 +2523,7 @@ internal fun TopBarProfileMenu(
             ) {
                 Text(
                     if (state.xboxActive) displayName else stringResource(R.string.profile_identity, displayName, tier),
-                    color = TextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1,
@@ -2531,7 +2531,7 @@ internal fun TopBarProfileMenu(
                 )
                 Text(
                     if (state.xboxActive) xboxLoginProvider.displayName else email,
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2661,13 +2661,13 @@ private fun TopStatusDetails(
                     if (focused) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier,
                 ),
             shape = shape,
-            color = if (focused) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else PanelAlt.copy(alpha = 0.9f),
+            color = if (focused) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f),
             tonalElevation = 0.dp,
         ) {
             Box(Modifier.fillMaxHeight().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
                 Text(
                     summary,
-                    color = TextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2691,7 +2691,7 @@ private fun TopBarMusicButton(control: TopBarMusicControl) {
             .semantics { contentDescription = description }
             .clickable(onClick = control.onToggle),
         shape = RoundedCornerShape(999.dp),
-        color = if (control.muted) OpenNowPalette.ErrorContainer.copy(alpha = 0.92f) else PanelAlt.copy(alpha = 0.78f),
+        color = if (control.muted) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.92f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f),
         tonalElevation = 0.dp,
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -2699,7 +2699,7 @@ private fun TopBarMusicButton(control: TopBarMusicControl) {
                 Icon(
                     painter = painterResource(R.drawable.ic_volume_off),
                     contentDescription = null,
-                    tint = OpenNowPalette.OnErrorContainer,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
                     modifier = Modifier.size(17.dp),
                 )
             } else {

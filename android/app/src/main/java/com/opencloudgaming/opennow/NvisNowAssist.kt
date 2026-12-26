@@ -2,6 +2,7 @@ package com.opencloudgaming.opennow
 
 import android.content.Context
 import android.os.SystemClock
+import android.view.MotionEvent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -10,8 +11,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -53,6 +55,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -62,8 +65,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -80,9 +85,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -234,6 +241,57 @@ internal object NvisAssistStore {
     var toastText by mutableStateOf<String?>(null)
     var cloudSongs by mutableStateOf<List<NvisCloudSong>>(emptyList())
     var cloudSyncing by mutableStateOf(false)
+    var menuToggleToken by mutableIntStateOf(0)
+    @Volatile var isStreamActive = false
+    @Volatile var hideStreamButtonsActive = false
+
+    private var lastThreeFingerDownMs = 0L
+    private var threeFingerArmed = true
+    private var lastTopTapDownMs = 0L
+
+    fun requestMenuToggle() {
+        if (uiHiddenByGesture) uiHiddenByGesture = false
+        menuToggleToken += 1
+    }
+
+    /** OS-level MotionEvent detector called in MainActivity.dispatchTouchEvent BEFORE
+     *  shouldForwardTouchBeforeViews can swallow the touch into native stream input. */
+    fun onActivityMotionEvent(event: MotionEvent, widthPx: Int, heightPx: Int, density: Float) {
+        if (!isStreamActive || widthPx <= 0 || heightPx <= 0) return
+        val action = event.actionMasked
+        val count = event.pointerCount
+
+        if (config.threeFingerToggleUi) {
+            if (count >= 3 && (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_DOWN) && threeFingerArmed) {
+                threeFingerArmed = false
+                val now = SystemClock.uptimeMillis()
+                if (now - lastThreeFingerDownMs in 80L..500L) {
+                    lastThreeFingerDownMs = 0L
+                    handleThreeFingerDoubleTap(onOpenControls = ::requestMenuToggle)
+                } else {
+                    lastThreeFingerDownMs = now
+                }
+            } else if (count < 2 || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                threeFingerArmed = true
+            }
+        }
+
+        if (hideStreamButtonsActive && action == MotionEvent.ACTION_DOWN && count == 1) {
+            val x = event.x
+            val y = event.y
+            val inCenter = x in (widthPx * 0.35f)..(widthPx * 0.65f)
+            val inTop = y <= 56f * density
+            if (inCenter && inTop) {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastTopTapDownMs in 60L..420L) {
+                    lastTopTapDownMs = 0L
+                    requestMenuToggle()
+                } else {
+                    lastTopTapDownMs = now
+                }
+            }
+        }
+    }
 
     fun ensureLoaded(context: Context) {
         if (loaded) return
@@ -324,15 +382,12 @@ internal object NvisAssistStore {
     }
 }
 
-// MARK: - In-Stream Assist Overlay (3-Finger Double-Tap, Quick Ball, Macros, Lyre Grid, Color, Crosshair)
+// MARK: - In-Stream Assist Underlay (Color Tint, Vignette, OLED Dimmer, Crosshair, Timer)
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun NvisNowStreamAssistOverlay(
     isStreaming: Boolean,
     hudHidden: Boolean = false,
-    hideStreamButtons: Boolean = false,
-    onOpenControls: (() -> Unit)? = null,
     touchSender: ((List<TouchRecord>) -> Boolean)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -358,59 +413,7 @@ internal fun NvisNowStreamAssistOverlay(
         }
     }
 
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .then(
-                if (isStreaming && cfg.threeFingerToggleUi) {
-                    Modifier.pointerInput(cfg.threeFingerToggleUi, cfg.threeFingerAction) {
-                        var lastThreeFingerDownMs = 0L
-                        var wasThreeFingers = false
-                        awaitPointerEventScope {
-                            while (true) {
-                                val event = awaitPointerEvent(PointerEventPass.Initial)
-                                val pressedCount = event.changes.count { it.pressed }
-                                if (pressedCount >= 3 && !wasThreeFingers) {
-                                    wasThreeFingers = true
-                                    val now = SystemClock.uptimeMillis()
-                                    if (now - lastThreeFingerDownMs in 80L..440L) {
-                                        lastThreeFingerDownMs = 0L
-                                        NvisAssistStore.handleThreeFingerDoubleTap(onOpenControls)
-                                    } else {
-                                        lastThreeFingerDownMs = now
-                                    }
-                                } else if (pressedCount == 0) {
-                                    wasThreeFingers = false
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
-        val fullW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-        val fullH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-
-        // Top-center double-tap hot zone when stream buttons are hidden (ported from iOS)
-        if (isStreaming && hideStreamButtons && onOpenControls != null) {
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .size(width = 110.dp, height = 44.dp)
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onDoubleTap = {
-                                NvisAssistStore.uiHiddenByGesture = false
-                                onOpenControls()
-                            },
-                        )
-                    },
-            )
-        }
-
-        // 1. Studio Color Tint + Cinema Vignette + OLED Dimmer (Zero Touch Blocking)
+    Box(modifier = modifier.fillMaxSize()) {
         if (preset.tintColor != null && cfg.fxTintAlpha > 0.005f) {
             Box(
                 Modifier
@@ -437,7 +440,6 @@ internal fun NvisNowStreamAssistOverlay(
             )
         }
 
-        // 2. Crosshair (5 styles + opacity)
         if (isStreaming && cfg.crosshairStyle != "off") {
             val chColor = Color(cfg.crosshairColor).copy(alpha = cfg.crosshairOpacity.coerceIn(0.2f, 1f))
             val chSize = cfg.crosshairSize.coerceIn(6f, 36f)
@@ -464,7 +466,6 @@ internal fun NvisNowStreamAssistOverlay(
             }
         }
 
-        // 3. Isolated 1Hz Session Timer Pill
         val effectiveHidden = NvisAssistStore.uiHiddenByGesture || hudHidden
         if (isStreaming && cfg.sessionTimer && !effectiveHidden) {
             NvisSessionTimerPill(
@@ -475,9 +476,32 @@ internal fun NvisNowStreamAssistOverlay(
                     .padding(top = 10.dp),
             )
         }
+    }
+}
 
-        // 4. Floating Macro Trigger Buttons (Draggable, Toggle/Hold)
+// MARK: - Top-Layer Floating Controls (ABOVE StreamTouchLayoutOverlay + streamTouchPassthrough)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun NvisNowFloatingControlsOverlay(
+    isStreaming: Boolean,
+    hudHidden: Boolean = false,
+    onOpenControls: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val cfg = NvisAssistStore.config
+    val effectiveHidden = NvisAssistStore.uiHiddenByGesture || hudHidden
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val fullW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
+        val fullH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+
+        // 1. Floating Macro Trigger Buttons (Draggable, unified tap/drag, passthrough)
         if (isStreaming && cfg.macroEnabled && !effectiveHidden) {
+            val halfPx = with(density) { 26.dp.roundToPx() }
             cfg.macros.filter { it.on }.forEach { macro ->
                 val running = NvisMacroEngine.isRunning(macro.id)
                 val ox = (macro.btnX / 100f * fullW).roundToInt()
@@ -487,52 +511,55 @@ internal fun NvisNowStreamAssistOverlay(
                     color = if (running) OpenNowPalette.AccentDefault else OpenNowPalette.PanelOverVideo,
                     border = BorderStroke(1.dp, if (running) OpenNowPalette.AccentDefault else OpenNowPalette.PanelHairline),
                     modifier = Modifier
-                        .offset { IntOffset(ox - 24, oy - 24) }
-                        .alpha(if (cfg.btnAutoFade && !running) 0.65f else 1f)
-                        .pointerInput(macro.id, fullW, fullH) {
-                            detectDragGestures(
-                                onDragEnd = {
-                                    if (cfg.btnEdgeSnap) {
+                        .offset {
+                            IntOffset(
+                                (ox - halfPx).coerceIn(8, (fullW - halfPx * 2f).roundToInt().coerceAtLeast(8)),
+                                (oy - halfPx).coerceIn(16, (fullH - halfPx * 2f).roundToInt().coerceAtLeast(16)),
+                            )
+                        }
+                        .streamTouchPassthrough("nvis-macro-${macro.id}")
+                        .alpha(if (cfg.btnAutoFade && !running) 0.72f else 1f)
+                        .pointerInput(macro.id, macro.mode, fullW, fullH) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val downPos = down.position
+                                var moved = false
+                                if (macro.mode == NvisMacroMode.Hold) {
+                                    NvisMacroEngine.start(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
+                                }
+                                drag(down.id) { change ->
+                                    val delta = change.positionChange()
+                                    if (!moved && (change.position - downPos).getDistance() >= touchSlop) {
+                                        moved = true
+                                    }
+                                    if (moved) {
+                                        change.consume()
                                         NvisAssistStore.update(context) { cur ->
                                             val updated = cur.macros.map { m ->
-                                                if (m.id == macro.id) m.copy(btnX = if (m.btnX < 50f) 5f else 92f) else m
+                                                if (m.id == macro.id) {
+                                                    m.copy(
+                                                        btnX = (m.btnX + delta.x / fullW * 100f).coerceIn(4f, 94f),
+                                                        btnY = (m.btnY + delta.y / fullH * 100f).coerceIn(6f, 90f),
+                                                    )
+                                                } else m
                                             }
                                             cur.copy(macros = updated)
                                         }
                                     }
-                                },
-                            ) { change, drag ->
-                                change.consume()
-                                NvisAssistStore.update(context) { cur ->
-                                    val updated = cur.macros.map { m ->
-                                        if (m.id == macro.id) {
-                                            m.copy(
-                                                btnX = (m.btnX + drag.x / fullW * 100f).coerceIn(3f, 95f),
-                                                btnY = (m.btnY + drag.y / fullH * 100f).coerceIn(6f, 92f),
-                                            )
-                                        } else m
+                                }
+                                if (macro.mode == NvisMacroMode.Hold) {
+                                    NvisMacroEngine.stop(macro.id)
+                                } else if (!moved) {
+                                    NvisMacroEngine.toggle(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
+                                } else if (cfg.btnEdgeSnap) {
+                                    NvisAssistStore.update(context) { cur ->
+                                        val updated = cur.macros.map { m ->
+                                            if (m.id == macro.id) m.copy(btnX = if (m.btnX < 50f) 5f else 92f) else m
+                                        }
+                                        cur.copy(macros = updated)
                                     }
-                                    cur.copy(macros = updated)
                                 }
                             }
-                        }
-                        .pointerInput(macro.id, macro.mode) {
-                            detectTapGestures(
-                                onPress = {
-                                    if (macro.mode == NvisMacroMode.Hold) {
-                                        NvisMacroEngine.start(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
-                                        tryAwaitRelease()
-                                        NvisMacroEngine.stop(macro.id)
-                                    } else {
-                                        tryAwaitRelease()
-                                    }
-                                },
-                                onTap = {
-                                    if (macro.mode == NvisMacroMode.Toggle) {
-                                        NvisMacroEngine.toggle(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
-                                    }
-                                },
-                            )
                         },
                 ) {
                     Text(
@@ -540,67 +567,80 @@ internal fun NvisNowStreamAssistOverlay(
                         color = if (running) OpenNowPalette.OnAccent else OpenNowPalette.TextPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                     )
                 }
             }
         }
 
-        // 5. Floating Quick Ball (1-Tap Opens Stream Controls Anytime)
-        if (isStreaming && cfg.quickBall && !effectiveHidden && onOpenControls != null) {
+        // 2. Floating Quick Ball (1-tap ALWAYS opens Stream Controls; drag moves it)
+        if (isStreaming && cfg.quickBall && !effectiveHidden) {
+            val ballSizeDp = 46.dp
+            val ballSizePx = with(density) { ballSizeDp.roundToPx() }
+            val maxX = (fullW - ballSizePx - 8f).roundToInt().coerceAtLeast(8)
+            val maxY = (fullH - ballSizePx - 16f).roundToInt().coerceAtLeast(16)
             var dragging by remember { mutableStateOf(false) }
             val alpha by animateFloatAsState(
-                targetValue = if (dragging || !cfg.btnAutoFade) 0.96f else 0.56f,
+                targetValue = if (dragging || !cfg.btnAutoFade) 0.96f else 0.72f,
                 label = "quick-ball-alpha",
             )
-            val bx = (cfg.quickBallX / 100f * fullW).roundToInt()
-            val by = (cfg.quickBallY / 100f * fullH).roundToInt()
+            val bx = (cfg.quickBallX / 100f * fullW).roundToInt().coerceIn(8, maxX)
+            val by = (cfg.quickBallY / 100f * fullH).roundToInt().coerceIn(16, maxY)
             Surface(
                 shape = CircleShape,
                 color = OpenNowPalette.PanelOverVideo,
-                border = BorderStroke(1.dp, OpenNowPalette.AccentDefault.copy(alpha = 0.55f)),
+                border = BorderStroke(1.5.dp, OpenNowPalette.AccentDefault.copy(alpha = 0.70f)),
                 modifier = Modifier
-                    .offset { IntOffset(bx.coerceIn(8, (fullW - 56f).roundToInt()), by.coerceIn(16, (fullH - 64f).roundToInt())) }
-                    .size(44.dp)
+                    .offset { IntOffset(bx, by) }
+                    .size(ballSizeDp)
+                    .streamTouchPassthrough("nvis-quick-ball")
                     .alpha(alpha)
-                    .pointerInput(fullW, fullH) {
-                        detectDragGestures(
-                            onDragStart = { dragging = true },
-                            onDragEnd = {
-                                dragging = false
-                                if (cfg.btnEdgeSnap) {
+                    .pointerInput(fullW, fullH, touchSlop) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val downPos = down.position
+                            var moved = false
+                            drag(down.id) { change ->
+                                val delta = change.positionChange()
+                                if (!moved && (change.position - downPos).getDistance() >= touchSlop) {
+                                    moved = true
+                                    dragging = true
+                                }
+                                if (moved) {
+                                    change.consume()
                                     NvisAssistStore.update(context) { cur ->
-                                        cur.copy(quickBallX = if (cur.quickBallX < 50f) 2.5f else 91f)
+                                        cur.copy(
+                                            quickBallX = (cur.quickBallX + delta.x / fullW * 100f).coerceIn(1f, 92f),
+                                            quickBallY = (cur.quickBallY + delta.y / fullH * 100f).coerceIn(4f, 88f),
+                                        )
                                     }
                                 }
-                            },
-                            onDragCancel = { dragging = false },
-                        ) { change, drag ->
-                            change.consume()
-                            NvisAssistStore.update(context) { cur ->
-                                cur.copy(
-                                    quickBallX = (cur.quickBallX + drag.x / fullW * 100f).coerceIn(1f, 93f),
-                                    quickBallY = (cur.quickBallY + drag.y / fullH * 100f).coerceIn(4f, 90f),
-                                )
+                            }
+                            dragging = false
+                            if (!moved) {
+                                onOpenControls()
+                            } else if (cfg.btnEdgeSnap) {
+                                NvisAssistStore.update(context) { cur ->
+                                    cur.copy(quickBallX = if (cur.quickBallX < 50f) 2f else 90f)
+                                }
                             }
                         }
-                    }
-                    .clickable(onClick = onOpenControls),
+                    },
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    OpenNowAppIcon(size = 24.dp)
+                    OpenNowAppIcon(size = 26.dp)
                 }
             }
         }
 
-        // 6. Lyre 3x7 Grid Calibration Overlay
+        // 3. Lyre 3x7 Grid Calibration Overlay
         if (isStreaming && NvisLyreEngine.calibratingGrid) {
             NvisLyreGridCalibrationOverlay(context = context) {
                 NvisLyreEngine.calibratingGrid = false
             }
         }
 
-        // 7. Touch Lock Overlay
+        // 4. Touch Lock Overlay
         if (isStreaming && NvisAssistStore.touchLocked) {
             Box(
                 Modifier
@@ -633,7 +673,7 @@ internal fun NvisNowStreamAssistOverlay(
             }
         }
 
-        // 8. AFK Blackout Overlay
+        // 5. AFK Blackout Overlay
         if (isStreaming && NvisAssistStore.afkBlackout) {
             Box(
                 Modifier
@@ -653,7 +693,7 @@ internal fun NvisNowStreamAssistOverlay(
             }
         }
 
-        // 9. Toast Pill
+        // 6. Toast Pill
         NvisAssistStore.toastText?.let { msg ->
             Surface(
                 shape = CircleShape,
@@ -718,6 +758,38 @@ private fun NvisSessionTimerPill(
     }
 }
 
+// MARK: - Game Assist Theme Adapter (In-Stream = Matte Obsidian, Settings = Light/Dark MaterialTheme)
+
+private val LocalNvisInStream = compositionLocalOf { false }
+
+@Composable
+private fun nvisCardBg(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.PanelRowRest else MaterialTheme.colorScheme.surface
+
+@Composable
+private fun nvisInnerBg(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.Panel else MaterialTheme.colorScheme.surfaceVariant
+
+@Composable
+private fun nvisText(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.TextPrimary else MaterialTheme.colorScheme.onSurface
+
+@Composable
+private fun nvisTextMuted(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.TextMuted else MaterialTheme.colorScheme.onSurfaceVariant
+
+@Composable
+private fun nvisBorder(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.PanelHairline else MaterialTheme.colorScheme.outlineVariant
+
+@Composable
+private fun nvisAccent(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.AccentDefault else MaterialTheme.colorScheme.primary
+
+@Composable
+private fun nvisOnAccent(): Color =
+    if (LocalNvisInStream.current) OpenNowPalette.OnAccent else MaterialTheme.colorScheme.onPrimary
+
 // MARK: - Game Assist Panel (4 Clean Sub-Tabs: Display / Controls / Macro / Lyre)
 
 private enum class AssistSubTab(val label: String) {
@@ -733,6 +805,17 @@ internal fun NvisGameAssistPanel(
     inStream: Boolean = false,
     onClosePanel: (() -> Unit)? = null,
 ) {
+    CompositionLocalProvider(LocalNvisInStream provides inStream) {
+        NvisGameAssistPanelContent(inStream = inStream, onClosePanel = onClosePanel)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NvisGameAssistPanelContent(
+    inStream: Boolean,
+    onClosePanel: (() -> Unit)?,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { NvisAssistStore.ensureLoaded(context) }
@@ -746,7 +829,8 @@ internal fun NvisGameAssistPanel(
             Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(OpenNowPalette.PanelRowRest)
+                .background(nvisCardBg())
+                .border(1.dp, nvisBorder(), RoundedCornerShape(12.dp))
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -755,12 +839,12 @@ internal fun NvisGameAssistPanel(
                 Surface(
                     onClick = { selectedTab = idx },
                     shape = RoundedCornerShape(9.dp),
-                    color = if (active) OpenNowPalette.AccentDefault.copy(alpha = 0.20f) else Color.Transparent,
+                    color = if (active) nvisAccent().copy(alpha = 0.18f) else Color.Transparent,
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(
                         tab.label,
-                        color = if (active) OpenNowPalette.AccentDefault else OpenNowPalette.TextMuted,
+                        color = if (active) nvisAccent() else nvisTextMuted(),
                         fontSize = 12.sp,
                         fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
                         textAlign = TextAlign.Center,
@@ -805,10 +889,10 @@ internal fun NvisGameAssistPanel(
                                 onClick = { NvisAssistStore.applyPreset(context, preset.id) },
                                 label = { Text(preset.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = OpenNowPalette.AccentDefault.copy(alpha = 0.22f),
-                                    selectedLabelColor = OpenNowPalette.AccentDefault,
-                                    containerColor = OpenNowPalette.PanelRowRest,
-                                    labelColor = OpenNowPalette.TextPrimary,
+                                    selectedContainerColor = nvisAccent().copy(alpha = 0.20f),
+                                    selectedLabelColor = nvisAccent(),
+                                    containerColor = nvisInnerBg(),
+                                    labelColor = nvisText(),
                                 ),
                             )
                         }
@@ -860,6 +944,11 @@ internal fun NvisGameAssistPanel(
                                 label = { Text("Toggle UI", fontSize = 11.sp) },
                             )
                         }
+                        Text(
+                            "Double-tap with 3 fingers or tap/drag the Quick Ball to open the in-stream menu anytime.",
+                            color = nvisTextMuted(),
+                            fontSize = 11.sp,
+                        )
                     }
                     NvisSwitchRow("Floating Quick Ball", cfg.quickBall) { on ->
                         NvisAssistStore.update(context) { it.copy(quickBall = on) }
@@ -890,7 +979,7 @@ internal fun NvisGameAssistPanel(
                             NvisAssistStore.update(context) { it.copy(crosshairOpacity = v) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Color", color = OpenNowPalette.TextMuted, fontSize = 12.sp)
+                            Text("Color", color = nvisTextMuted(), fontSize = 12.sp)
                             Spacer(Modifier.weight(1f))
                             NvisFilters.crosshairColors.forEach { (_, hex) ->
                                 val active = cfg.crosshairColor == hex
@@ -942,8 +1031,8 @@ internal fun NvisGameAssistPanel(
                         val running = NvisMacroEngine.isRunning(macro.id)
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = OpenNowPalette.PanelRowRest,
-                            border = BorderStroke(1.dp, if (running) OpenNowPalette.AccentDefault.copy(alpha = 0.55f) else OpenNowPalette.PanelHairline),
+                            color = nvisInnerBg(),
+                            border = BorderStroke(1.dp, if (running) nvisAccent().copy(alpha = 0.55f) else nvisBorder()),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -952,8 +1041,8 @@ internal fun NvisGameAssistPanel(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text(macro.name, color = OpenNowPalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text("${macro.mode.name} · ${macro.steps.size} step(s) · ${macro.interval.toInt()}ms", color = OpenNowPalette.TextMuted, fontSize = 11.sp)
+                                    Text(macro.name, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                                    Text("${macro.mode.name} · ${macro.steps.size} step(s) · ${macro.interval.toInt()}ms", color = nvisTextMuted(), fontSize = 11.sp)
                                 }
                                 if (inStream) {
                                     IconButton(
@@ -962,7 +1051,7 @@ internal fun NvisGameAssistPanel(
                                         Icon(
                                             if (running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                                             contentDescription = macro.name,
-                                            tint = if (running) OpenNowPalette.StatusPoor else OpenNowPalette.AccentDefault,
+                                            tint = if (running) OpenNowPalette.StatusPoor else nvisAccent(),
                                         )
                                     }
                                 }
@@ -974,14 +1063,14 @@ internal fun NvisGameAssistPanel(
                                             cur.copy(macros = cur.macros.map { if (it.id == macro.id) it.copy(on = enabled) else it })
                                         }
                                     },
-                                    colors = SwitchDefaults.colors(checkedThumbColor = OpenNowPalette.OnAccent, checkedTrackColor = OpenNowPalette.AccentDefault),
+                                    colors = SwitchDefaults.colors(checkedThumbColor = nvisOnAccent(), checkedTrackColor = nvisAccent()),
                                 )
                             }
                         }
                     }
                     Text(
                         "Macro buttons float over native touch streams using isolated slots 5–7.",
-                        color = OpenNowPalette.TextMuted,
+                        color = nvisTextMuted(),
                         fontSize = 11.sp,
                     )
                 }
@@ -992,7 +1081,7 @@ internal fun NvisGameAssistPanel(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
                             onClick = { scope.launch { NvisAssistStore.syncCloudLyre() } },
-                            colors = ButtonDefaults.buttonColors(containerColor = OpenNowPalette.AccentDefault, contentColor = OpenNowPalette.OnAccent),
+                            colors = ButtonDefaults.buttonColors(containerColor = nvisAccent(), contentColor = nvisOnAccent()),
                             modifier = Modifier.weight(1f),
                         ) {
                             Icon(Icons.Rounded.CloudDownload, null, modifier = Modifier.size(16.dp))
@@ -1014,14 +1103,14 @@ internal fun NvisGameAssistPanel(
                     if (NvisLyreEngine.isPlaying || NvisLyreEngine.currentSong != null) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = OpenNowPalette.PanelRowRest,
+                            color = nvisInnerBg(),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
                                         NvisLyreEngine.currentSong?.name ?: "",
-                                        color = OpenNowPalette.TextPrimary,
+                                        color = nvisText(),
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 12.sp,
                                         maxLines = 1,
@@ -1032,13 +1121,13 @@ internal fun NvisGameAssistPanel(
                                         Icon(Icons.Rounded.Stop, null, tint = OpenNowPalette.StatusPoor, modifier = Modifier.size(18.dp))
                                     }
                                     IconButton(onClick = { NvisLyreEngine.playNext(cfg) }, modifier = Modifier.size(30.dp)) {
-                                        Icon(Icons.Rounded.SkipNext, null, tint = OpenNowPalette.AccentDefault, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.SkipNext, null, tint = nvisAccent(), modifier = Modifier.size(18.dp))
                                     }
                                 }
                                 LinearProgressIndicator(
                                     progress = { NvisLyreEngine.progress },
-                                    color = OpenNowPalette.AccentDefault,
-                                    trackColor = Color.White.copy(alpha = 0.12f),
+                                    color = nvisAccent(),
+                                    trackColor = nvisBorder(),
                                     modifier = Modifier.fillMaxWidth().height(3.dp),
                                 )
                             }
@@ -1064,7 +1153,7 @@ internal fun NvisGameAssistPanel(
                                     Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(OpenNowPalette.PanelRowRest)
+                                        .background(nvisInnerBg())
                                         .clickable {
                                             if (inStream) NvisLyreEngine.play(song, cfg)
                                             else NvisAssistStore.toastText = "Launch a game to play"
@@ -1073,10 +1162,10 @@ internal fun NvisGameAssistPanel(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Icon(Icons.Rounded.PlayArrow, null, tint = OpenNowPalette.AccentDefault, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.PlayArrow, null, tint = nvisAccent(), modifier = Modifier.size(18.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(song.name, color = OpenNowPalette.TextPrimary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${song.bpm} BPM · ${song.tag}", color = OpenNowPalette.TextMuted, fontSize = 10.sp)
+                                        Text(song.name, color = nvisText(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${song.bpm} BPM · ${song.tag}", color = nvisTextMuted(), fontSize = 10.sp)
                                     }
                                     IconButton(
                                         onClick = {
@@ -1090,7 +1179,7 @@ internal fun NvisGameAssistPanel(
                                         Icon(
                                             if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                             null,
-                                            tint = if (isFav) Color(0xFFFF453A) else OpenNowPalette.TextMuted,
+                                            tint = if (isFav) Color(0xFFFF453A) else nvisTextMuted(),
                                             modifier = Modifier.size(16.dp),
                                         )
                                     }
@@ -1125,8 +1214,8 @@ private fun NvisCard(
 ) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = OpenNowPalette.PanelRowRest,
-        border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+        color = nvisCardBg(),
+        border = BorderStroke(1.dp, nvisBorder()),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
@@ -1134,8 +1223,8 @@ private fun NvisCard(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, tint = OpenNowPalette.AccentDefault, modifier = Modifier.size(17.dp))
-                Text(title, color = OpenNowPalette.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Icon(icon, null, tint = nvisAccent(), modifier = Modifier.size(17.dp))
+                Text(title, color = nvisText(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
             content()
         }
@@ -1146,10 +1235,10 @@ private fun NvisCard(
 private fun NvisModeButton(label: String, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+        border = BorderStroke(1.dp, nvisBorder()),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = OpenNowPalette.Panel,
-            contentColor = OpenNowPalette.TextPrimary,
+            containerColor = nvisInnerBg(),
+            contentColor = nvisText(),
         ),
     ) {
         Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -1163,13 +1252,13 @@ private fun NvisSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = OpenNowPalette.TextPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = nvisText(), fontSize = 13.sp, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = OpenNowPalette.OnAccent,
-                checkedTrackColor = OpenNowPalette.AccentDefault,
+                checkedThumbColor = nvisOnAccent(),
+                checkedTrackColor = nvisAccent(),
             ),
         )
     }
@@ -1185,16 +1274,16 @@ private fun NvisSliderRow(
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = OpenNowPalette.TextMuted, fontSize = 12.sp)
-            Text(formatted, color = OpenNowPalette.TextPrimary, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text(label, color = nvisTextMuted(), fontSize = 12.sp)
+            Text(formatted, color = nvisText(), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
             onValueChange = onValueChange,
             valueRange = range,
             colors = SliderDefaults.colors(
-                thumbColor = OpenNowPalette.AccentDefault,
-                activeTrackColor = OpenNowPalette.AccentDefault,
+                thumbColor = nvisAccent(),
+                activeTrackColor = nvisAccent(),
             ),
         )
     }

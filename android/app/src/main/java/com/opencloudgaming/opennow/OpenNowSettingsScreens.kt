@@ -179,7 +179,7 @@ internal data class LauncherBadge(
     val iconRes: Int,
     val name: String,
     val background: Color,
-    val foreground: Color = SettingsText,
+    val foreground: Color = Color.White,
 )
 
 internal fun shouldEnableSettingsControllerNavigation(
@@ -449,7 +449,7 @@ internal fun SettingsScreen(
                             active = if (searchQuery.isBlank()) settingsCategoryParent(displayedCategory) ?: displayedCategory else null,
                         )
                     }
-                    VerticalDivider(color = OpenNowPalette.PanelHairline)
+                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
                 Column(Modifier.weight(1f)) {
                     if (showSearch && !bottomSearch) {
@@ -881,7 +881,7 @@ private fun SettingsContent(
                             R.string.settings_detected_recommendation,
                             recommended.recommendationSummary(),
                         ),
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
@@ -1083,7 +1083,7 @@ private fun SettingsContent(
                     if (settingsAvailableStream.codec == VideoCodec.AV1) {
                         Text(
                             stringResource(R.string.settings_av1_ten_bit_hint),
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -1146,7 +1146,7 @@ private fun SettingsContent(
                     }
                     Text(
                         stringResource(R.string.settings_session_proxy_hint),
-                        color = SettingsTextMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (settings.stream.sessionProxyEnabled) {
@@ -1175,7 +1175,7 @@ private fun SettingsContent(
                 )
                 Text(
                     stringResource(R.string.settings_recording_next_session_hint),
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 SettingSwitch(
@@ -1296,7 +1296,7 @@ private fun SettingsContent(
                 )
                 Text(
                     text = stringResource(R.string.stream_menu_shortcut_description),
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 SettingSwitch(stringResource(R.string.settings_clipboard_paste), settings.clipboardPaste) { enabled -> viewModel.updateSettings(settings.copy(clipboardPaste = enabled)) }
@@ -1304,7 +1304,7 @@ private fun SettingsContent(
     CategorySettingsSection(selectedCategory, SettingsCategory.Input, searchQuery, stringResource(R.string.settings_section_physical_input), "input", "physical", "bluetooth", "controller", "gamepad", "keyboard", "dead zone", "swap", "wasd", "arrows") {
                 Text(
                     stringResource(R.string.settings_physical_input_description),
-                    color = SettingsTextMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (state.androidTvProfile) {
@@ -1468,7 +1468,7 @@ private fun SettingsContent(
                     ) {
                         Text(
                             text = stringResource(R.string.settings_native_touch_high_performance_hint),
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -1488,7 +1488,7 @@ private fun SettingsContent(
                         }
                         Text(
                             text = stringResource(R.string.stream_mouse_with_touch_controller_description),
-                            color = SettingsTextMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -1876,7 +1876,7 @@ private fun SettingsContent(
                 if (deviceHasBattery) {
                     Text(
                         text = stringResource(R.string.settings_battery_optimization_title),
-                        color = SettingsText,
+                        color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleSmall,
                     )
                     BatteryOptimizationPanel()
@@ -1957,7 +1957,7 @@ private fun DeviceStreamRecommendationWarning(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = warningColor.copy(alpha = 0.10f),
-        contentColor = SettingsText,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, warningColor.copy(alpha = 0.38f)),
     ) {
         Column(
@@ -1972,14 +1972,14 @@ private fun DeviceStreamRecommendationWarning(
             )
             Text(
                 reasons.joinToString(", "),
-                color = SettingsText,
+                color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(
                 recommended?.let {
                     "Use Recommended (${it.recommendationSummary()}) and restart the stream before reporting lag. You can still use Custom and send a report after acknowledging the warning."
                 } ?: "The Recommended preset is the safer option for lag troubleshooting.",
-                color = SettingsTextMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -2058,7 +2058,7 @@ private fun GeneralSettingsStyle(content: @Composable (expressive: Boolean) -> U
         LocalControlSectionStyle provides controlSectionStyle().copy(grouped = false, usesCard = false, itemSpacing = 6.dp),
         LocalControlRowStyle provides controlRowStyle().copy(
             shape = RoundedCornerShape(22.dp),
-            containerRest = SettingsPanelAlt,
+            containerRest = MaterialTheme.colorScheme.surfaceVariant,
             containerFocused = accentSurface(),
             borderRestWidth = 0.dp,
             horizontalPadding = 18.dp,
@@ -2090,7 +2090,7 @@ private fun CategorySettingsSection(
                         Row(Modifier.padding(top = 8.dp, bottom = 4.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             ExpressiveBadge(generalIcon, 36.dp)
-                            Text(title, style = MaterialTheme.typography.titleLarge, color = SettingsText, fontWeight = FontWeight.Bold)
+                            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         }
                         content()
                     }

@@ -11,10 +11,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.opencloudgaming.opennow.ui.theme.OpenNowPalette
 
 /** Both launch steps keep their own state, focus requesters and modal scrim. */
 @Composable
@@ -34,7 +36,7 @@ internal fun LaunchSelectorCard(
         val shape = if (space) RoundedCornerShape(8.dp) else panelShape(32)
         Card(
             modifier = modifier.align(if (horizontal) Alignment.CenterEnd else Alignment.Center).then(size).glassEdge(shape),
-            colors = CardDefaults.cardColors(containerColor = if (space) SpaceInk else MaterialTheme.colorScheme.surface, contentColor = TextPrimary),
+            colors = CardDefaults.cardColors(containerColor = if (space) SpaceInk else MaterialTheme.colorScheme.surface, contentColor = if (space) OpenNowPalette.TextPrimary else MaterialTheme.colorScheme.onSurface),
             shape = shape,
         ) {
             if (horizontal) {
