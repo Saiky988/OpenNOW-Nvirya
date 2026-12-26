@@ -103,6 +103,7 @@ import androidx.media3.ui.PlayerView
 import kotlinx.coroutines.delay
 import com.opencloudgaming.opennow.ui.theme.LocalReduceMotion
 import com.opencloudgaming.opennow.ui.theme.OpenNowMotion
+import com.opencloudgaming.opennow.ui.theme.OpenNowPalette
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
