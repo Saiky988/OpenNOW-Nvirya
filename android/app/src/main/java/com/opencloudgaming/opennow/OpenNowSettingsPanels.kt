@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -1424,7 +1425,7 @@ private const val GFN_STORAGE_MANAGEMENT_URL = "https://gfn.link/cloudstorage"
 private const val GFN_STORAGE_RESET_URL = "https://gfn.link/resetstorage"
 private const val GFN_ADD_STORAGE_URL = "https://gfn.link/addstorage"
 private const val GFN_ACCOUNT_HELP_URL = "https://gfn.link/5399"
-private const val OPENNOW_GITHUB_URL = "https://github.com/OpenCloudGaming/OpenNOW"
+private const val OPENNOW_GITHUB_URL = "https://github.com/Saiky988/OpenNOW-Nvirya"
 
 private data class DeveloperCredit(
     val name: String,
@@ -1635,107 +1636,112 @@ internal fun StreamStatsPosition.next(): StreamStatsPosition =
 @Composable
 internal fun AppVersionPanel(settings: AppSettings, onSettingsChange: (AppSettings) -> Unit) {
     val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
     var tapCount by remember { mutableStateOf(0) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(accentSurface())
-            .clickable {
-                tapCount += 1
-                when (val result = developerOptionsTapResult(tapCount, settings.developerOptionsUnlocked)) {
-                    is DeveloperOptionsTapResult.Silent -> Unit
-                    is DeveloperOptionsTapResult.Countdown -> Toast.makeText(
-                        context,
-                        context.getString(R.string.dev_unlock_countdown, result.remaining),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    is DeveloperOptionsTapResult.Unlocked -> {
-                        tapCount = 0
-                        onSettingsChange(settings.unlockingDeveloperOptions())
-                        Toast.makeText(context, R.string.dev_unlock_done, Toast.LENGTH_LONG).show()
-                    }
-                    is DeveloperOptionsTapResult.AlreadyUnlocked -> {
-                        tapCount = 0
-                        Toast.makeText(context, R.string.dev_unlock_already, Toast.LENGTH_SHORT).show()
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable {
+                    tapCount += 1
+                    when (val result = developerOptionsTapResult(tapCount, settings.developerOptionsUnlocked)) {
+                        is DeveloperOptionsTapResult.Silent -> Unit
+                        is DeveloperOptionsTapResult.Countdown -> Toast.makeText(
+                            context,
+                            context.getString(R.string.dev_unlock_countdown, result.remaining),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                        is DeveloperOptionsTapResult.Unlocked -> {
+                            tapCount = 0
+                            onSettingsChange(settings.unlockingDeveloperOptions())
+                            Toast.makeText(context, R.string.dev_unlock_done, Toast.LENGTH_LONG).show()
+                        }
+                        is DeveloperOptionsTapResult.AlreadyUnlocked -> {
+                            tapCount = 0
+                            Toast.makeText(context, R.string.dev_unlock_already, Toast.LENGTH_SHORT).show()
+                        }
                     }
                 }
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OpenNowAppIcon(size = 56.dp)
+            val isTv = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            val platformLabel = if (isTv) "Android TV" else "Android"
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("NvisNOW", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text("Version ${BuildConfig.VERSION_NAME} · Build ${BuildConfig.VERSION_CODE}", color = colors.primary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text("$platformLabel · Saiky988", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        OpenNowAppIcon(size = 64.dp)
-        val isTv = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) == android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
-        val platformLabel = if (isTv) "Android TV" else "Android"
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("NvisNOW", color = SettingsText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Version 1.0.140 · Build 140", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
-            Text("Platform: $platformLabel · Developer: Saiky988", color = SettingsTextMuted, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 @Composable
 internal fun OpenNowGitHubPanel() {
-    return
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(SettingsPanelAlt)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("NvisNOW Repository", color = SettingsText, fontWeight = FontWeight.SemiBold)
-            Text("OpenCloudGaming/OpenNOW", color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        OutlinedButton(onClick = {
-            scope.launch { openExternalUrlOrCopy(context, clipboard, OPENNOW_GITHUB_URL, "GitHub link copied") }
-        }) {
-            Text("GitHub", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.about_repo_title), color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                Text("Saiky988/OpenNOW-Nvirya", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(onClick = {
+                scope.launch { openExternalUrlOrCopy(context, clipboard, OPENNOW_GITHUB_URL, "GitHub link copied") }
+            }) {
+                Text("GitHub", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
 
 @Composable
 internal fun DeveloperPanel() {
-    return
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        DEVELOPER_CREDITS.forEachIndexed { index, developer ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(groupedRowShape(index, DEVELOPER_CREDITS.lastIndex))
-                    .background(SettingsPanelAlt)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    modifier = Modifier.size(52.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                ) {
-                    UrlImage("${developer.githubUrl}.png?size=160", Modifier.fillMaxSize().clip(CircleShape))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(developer.name, color = SettingsText, fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.settings_developer_label), color = SettingsTextMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                OutlinedButton(onClick = {
-                    scope.launch { openExternalUrlOrCopy(context, clipboard, developer.githubUrl, "GitHub link copied") }
-                }) {
-                    Text("GitHub", maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Saiky988", color = colors.onSurface, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.about_maintainer_role), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedButton(onClick = {
+                scope.launch { openExternalUrlOrCopy(context, clipboard, "https://github.com/Saiky988", "GitHub link copied") }
+            }) {
+                Text("Profile", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

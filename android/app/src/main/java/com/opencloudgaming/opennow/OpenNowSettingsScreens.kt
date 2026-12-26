@@ -792,8 +792,7 @@ private fun SettingsContent(
     }
     val updates = SettingsCategory.Updates
     if (selectedCategory == SettingsCategory.General && searchQuery.isBlank()) {
-        GeneralSettingsStyle { expressive ->
-            SettingsDonationBanner(expressive = expressive)
+        GeneralSettingsStyle { _ ->
             ControlNavigationRow(
                 label = stringResource(updates.titleRes),
                 leadingIcon = updates.icon,
@@ -1897,32 +1896,34 @@ private fun SettingsContent(
                 OpenNowGitHubPanel()
                 DeveloperPanel()
             }
-    CategorySettingsSection(
-        selectedCategory, SettingsCategory.About, searchQuery, stringResource(R.string.settings_section_notices),
-        stringResource(R.string.settings_notice_ads), stringResource(R.string.ad_support_id), "advertising",
-    ) {
-        var showAdsNotice by remember { mutableStateOf(false) }
-        ControlNavigationRow(
-            label = stringResource(R.string.settings_notice_ads),
-            onClick = { showAdsNotice = true },
-        )
-        state.adSupportId?.let { id ->
-            val clipboard = LocalClipboard.current
-            val scope = rememberCoroutineScope()
-            ControlActionRow(
-                label = stringResource(R.string.ad_support_id),
-                value = id,
-                actionLabel = stringResource(R.string.ad_support_copy),
-                onClick = {
-                    scope.launch {
-                        clipboard.copyPlainText(id)
-                        Toast.makeText(context, R.string.ad_support_copied, Toast.LENGTH_SHORT).show()
-                    }
-                },
+    if (state.adSupportId != null) {
+        CategorySettingsSection(
+            selectedCategory, SettingsCategory.About, searchQuery, stringResource(R.string.settings_section_notices),
+            stringResource(R.string.settings_notice_ads), stringResource(R.string.ad_support_id), "advertising",
+        ) {
+            var showAdsNotice by remember { mutableStateOf(false) }
+            ControlNavigationRow(
+                label = stringResource(R.string.settings_notice_ads),
+                onClick = { showAdsNotice = true },
             )
-        }
-        if (showAdsNotice) {
-            SupportNoticeDialog(onDismiss = { showAdsNotice = false })
+            state.adSupportId?.let { id ->
+                val clipboard = LocalClipboard.current
+                val scope = rememberCoroutineScope()
+                ControlActionRow(
+                    label = stringResource(R.string.ad_support_id),
+                    value = id,
+                    actionLabel = stringResource(R.string.ad_support_copy),
+                    onClick = {
+                        scope.launch {
+                            clipboard.copyPlainText(id)
+                            Toast.makeText(context, R.string.ad_support_copied, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                )
+            }
+            if (showAdsNotice) {
+                SupportNoticeDialog(onDismiss = { showAdsNotice = false })
+            }
         }
     }
     if (searchQuery.isNotBlank()) {

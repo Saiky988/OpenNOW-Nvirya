@@ -159,7 +159,7 @@
     <string name="dev_unlock_countdown">%1$d more taps to show developer options</string>
     <string name="dev_unlock_done">Developer options are now in Cài đặt</string>
     <string name="dev_unlock_already">Developer options are already shown</string>
-    <string name="settings_category_about_summary">Version, credits, and support</string>
+    <string name="settings_category_about_summary">Phiên bản, mã nguồn và thông tin ứng dụng</string>
     <string name="settings_show_card_titles">Show game titles</string>
     <string name="search_clear">Clear search</string>
     <string name="search_voice">Voice search</string>
@@ -1089,7 +1089,7 @@
     <string name="keyboard_wheel_hint">Drag toward a key and lift to tap it. Return to the center to cancel.</string>
     <string name="keyboard_reassign">Edit bindings</string>
     <string name="settings_category_game_assist">Hỗ trợ Game</string>
-    <string name="settings_category_game_assist_summary">24 color filters, crosshair, Cloud Lyre, and phiên chơi tools</string>
+    <string name="settings_category_game_assist_summary">24 bộ lọc màu, tâm ngắm, Cloud Lyre và công cụ phiên chơi</string>
 
     <!-- Vietnamese resources from locales/vi.json -->
     <string name="stream_statusbar_touch_controls_button">Touch controls shortcut</string>
@@ -1849,4 +1849,11 @@ Thanks for your understanding.</string>
     <string name="touch_icon_inventory">Inventory</string>
     <string name="touch_icon_map">Map</string>
     <string name="touch_icon_menu">Menu</string>
+    <string name="theme_mode">Giao diện sáng / tối</string>
+    <string name="theme_system">Theo máy</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="surprise_me">Ngẫu nhiên</string>
+    <string name="about_repo_title">Mã nguồn dự án</string>
+    <string name="about_maintainer_role">Phát triển NvisNOW · UI/UX · Nền tảng OpenNOW</string>
 </resources>

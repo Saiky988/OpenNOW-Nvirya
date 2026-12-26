@@ -76,21 +76,24 @@ internal fun AppBottomTabs(
         return
     }
     val colors = MaterialTheme.colorScheme
-    NavigationBar(
-        containerColor = colors.background,
-        tonalElevation = 0.dp,
-    ) {
-        MainTab.entries.forEach { tab ->
-            BottomNavItem(
-                selected = page == tab.page,
-                onClick = { onNavigate(tab.page) },
-                iconRes = tab.icon,
-                label = stringResource(tab.label),
-                showNotificationDot = tab == MainTab.Settings && hasMessage,
-            )
-            // Search is an action on the current page and never takes over the selection.
-            if (tab == MainTab.Store) {
-                BottomNavItem(false, onSearch, R.drawable.ic_search, stringResource(R.string.nav_search))
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalDivider(thickness = 0.5.dp, color = colors.onSurface.copy(alpha = 0.08f))
+        NavigationBar(
+            containerColor = colors.surface,
+            tonalElevation = 0.dp,
+        ) {
+            MainTab.entries.forEach { tab ->
+                BottomNavItem(
+                    selected = page == tab.page,
+                    onClick = { onNavigate(tab.page) },
+                    iconRes = tab.icon,
+                    label = stringResource(tab.label),
+                    showNotificationDot = tab == MainTab.Settings && hasMessage,
+                )
+                // Search is an action on the current page and never takes over the selection.
+                if (tab == MainTab.Store) {
+                    BottomNavItem(false, onSearch, R.drawable.ic_search, stringResource(R.string.nav_search))
+                }
             }
         }
     }

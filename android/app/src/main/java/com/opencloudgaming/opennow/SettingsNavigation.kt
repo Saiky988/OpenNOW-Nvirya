@@ -12,11 +12,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeveloperMode
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Monitor
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Palette
@@ -48,6 +51,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.BorderStroke
+import com.opencloudgaming.opennow.ui.theme.AppAppearanceMode
+import com.opencloudgaming.opennow.ui.theme.LocalAppAppearanceMode
+import com.opencloudgaming.opennow.ui.theme.LocalAppAppearanceSetter
 import com.opencloudgaming.opennow.ui.theme.OpenNowPalette
 
 internal enum class SettingsCategory(
@@ -123,29 +130,54 @@ private fun SettingsAccountCard(
     val subtitle = when {
         account == null -> if (rail) null else stringResource(R.string.settings_category_account_summary)
         account.providerCode == XBOX_PROVIDER_CODE -> xboxLoginProvider.displayName
-        rail -> tier
-        else -> listOfNotNull(email?.takeUnless { it == name }, tier).joinToString(" · ").ifBlank { null }
+        rail -> null
+        else -> email?.takeUnless { it == name }
     }
     val colors = MaterialTheme.colorScheme
-    NavigationRow(rail, active, onClick, background = if (rail) colors.surfaceVariant else accentSurface()) {
-        val badgeSize = if (rail) 34.dp else 56.dp
+    NavigationRow(rail, active, onClick, background = if (rail) colors.surfaceVariant else colors.surface) {
+        val badgeSize = if (rail) 34.dp else 52.dp
         if (account != null) {
             AccountProfileBadge(account, badgeSize)
         } else ExpressiveBadge(badgeSize, profile = true) {
-            Icon(SettingsCategory.Account.icon, null, modifier = Modifier.size(if (rail) 20.dp else 28.dp))
+            Icon(SettingsCategory.Account.icon, null, modifier = Modifier.size(if (rail) 20.dp else 26.dp))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                name, color = colors.onSurface,
-                modifier = if (name == label) Modifier else Modifier.semantics { contentDescription = label },
-                style = if (rail) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    name, color = colors.onSurface,
+                    modifier = Modifier.weight(1f, fill = false).then(
+                        if (name == label) Modifier else Modifier.semantics { contentDescription = label }
+                    ),
+                    style = if (rail) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                if (!rail && !tier.isNullOrBlank()) {
+                    val paid = tier.uppercase().let {
+                        it.contains("ULTIMATE") || it.contains("PRIORITY") || it.contains("PERFORMANCE")
+                    }
+                    Box(
+                        Modifier
+                            .clip(CircleShape)
+                            .background(if (paid) colors.primary else colors.surfaceVariant)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            tier.uppercase(),
+                            color = if (paid) colors.onPrimary else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
             if (subtitle != null) Text(
                 subtitle, color = colors.onSurfaceVariant,
-                style = if (rail) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
-                maxLines = if (rail) 1 else 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -153,17 +185,79 @@ private fun SettingsAccountCard(
 
 private val navigationGroups = listOf(
     R.string.settings_group_gameplay to listOf(
-        SettingsCategory.Stream, SettingsCategory.Recording, SettingsCategory.Input, SettingsCategory.OnScreenControls, SettingsCategory.Overlay,
+        SettingsCategory.Stream, SettingsCategory.GameAssist, SettingsCategory.Input,
+        SettingsCategory.OnScreenControls, SettingsCategory.Overlay, SettingsCategory.Recording,
     ),
     R.string.settings_group_app to listOf(
         SettingsCategory.General, SettingsCategory.Interface,
         SettingsCategory.Advanced, SettingsCategory.Developer,
     ),
     R.string.stream_panel_section_support to listOf(
-        SettingsCategory.BugReports, SettingsCategory.RequestGame, SettingsCategory.TestNetwork,
-        SettingsCategory.Changelogs, SettingsCategory.About,
+        SettingsCategory.TestNetwork, SettingsCategory.About,
     ),
 )
+
+@Composable
+private fun SettingsThemeModeRow() {
+    val current = LocalAppAppearanceMode.current
+    val setMode = LocalAppAppearanceSetter.current
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(14.dp)
+    val options = listOf(
+        Triple(AppAppearanceMode.System, Icons.Outlined.BrightnessAuto, R.string.theme_system),
+        Triple(AppAppearanceMode.Light, Icons.Outlined.LightMode, R.string.theme_light),
+        Triple(AppAppearanceMode.Dark, Icons.Outlined.DarkMode, R.string.theme_dark),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.theme_mode),
+            Modifier.padding(start = 6.dp).semantics { heading() },
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = shape,
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                options.forEach { (mode, icon, labelRes) ->
+                    val selected = current == mode
+                    Row(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) colors.surfaceVariant else Color.Transparent)
+                            .clickable { setMode(mode) }
+                            .padding(vertical = 9.dp, horizontal = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(labelRes),
+                            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -213,31 +307,32 @@ internal fun SettingsNavigation(
             SettingsAccountCard(state, rail, active == SettingsCategory.Account) {
                 onSelectCategory(SettingsCategory.Account)
             }
-            if (!rail) SettingsDonationBanner()
+            if (!rail) SettingsThemeModeRow()
             navigationGroups.forEach { (label, members) ->
                 val visible = remember(categories, members) { members.filter { it in categories } }
                 if (visible.isEmpty()) return@forEach
                 if (rail) {
-                    HorizontalDivider(color = OpenNowPalette.PanelHairline)
+                    HorizontalDivider(color = colors.outlineVariant)
                 } else {
                     Text(
                         stringResource(label),
                         Modifier.padding(start = 6.dp, top = 6.dp).semantics { heading() },
-                        color = colors.primary,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-                val groupShape = panelShape()
+                val groupShape = RoundedCornerShape(16.dp)
                 Column(
                     modifier = if (rail) Modifier else Modifier.fillMaxWidth()
-                        .glassEdge(groupShape).clip(groupShape).background(colors.surfaceVariant),
+                        .clip(groupShape)
+                        .background(colors.surface),
                     verticalArrangement = Arrangement.spacedBy(if (rail) 2.dp else 0.dp),
                 ) {
                     visible.forEachIndexed { index, category ->
                         if (!rail && index > 0) HorizontalDivider(
-                            Modifier.padding(start = 68.dp, end = 16.dp),
-                            color = colors.onSurface.copy(alpha = .12f),
+                            Modifier.padding(start = 62.dp, end = 16.dp),
+                            color = colors.onSurface.copy(alpha = .08f),
                         )
                         SettingsCategoryRow(
                             category = category,
@@ -246,7 +341,7 @@ internal fun SettingsNavigation(
                             shape = if (rail) CircleShape else RectangleShape,
                             summary = when {
                                 rail -> null
-                                tvProfile || category == SettingsCategory.Stream -> stringResource(category.summaryRes)
+                                tvProfile || category == SettingsCategory.Stream || category == SettingsCategory.GameAssist -> stringResource(category.summaryRes)
                                 else -> null
                             },
                             onClick = { onSelectCategory(category) },
@@ -285,10 +380,18 @@ private fun SettingsCategoryRow(
             Icon(category.icon, null, tint = if (highlight) colors.primary else colors.onSurfaceVariant,
                 modifier = Modifier.size(20.dp))
         } else {
-            Box(Modifier.size(38.dp).background(if (highlight) colors.primary else accentSurface(), CircleShape),
-                contentAlignment = Alignment.Center) {
-                Icon(category.icon, null, tint = if (highlight) colors.onPrimary else colors.primary,
-                    modifier = Modifier.size(22.dp))
+            Box(
+                Modifier
+                    .size(34.dp)
+                    .background(if (highlight) colors.primary else colors.surfaceVariant, RoundedCornerShape(10.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    category.icon,
+                    null,
+                    tint = if (highlight) colors.onPrimary else colors.onSurfaceVariant,
+                    modifier = Modifier.size(19.dp),
+                )
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

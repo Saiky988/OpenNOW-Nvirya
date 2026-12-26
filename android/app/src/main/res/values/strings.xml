@@ -1131,4 +1131,11 @@
     <string name="keyboard_reassign">Edit bindings</string>
     <string name="settings_category_game_assist">Game Assist</string>
     <string name="settings_category_game_assist_summary">24 color filters, crosshair, Cloud Lyre, and session tools</string>
+    <string name="theme_mode">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="surprise_me">Surprise Me</string>
+    <string name="about_repo_title">Source Repository</string>
+    <string name="about_maintainer_role">NvisNOW Maintainer · UI/UX · Based on OpenNOW</string>
 </resources>

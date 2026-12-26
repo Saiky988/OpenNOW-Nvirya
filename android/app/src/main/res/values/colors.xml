@@ -4,6 +4,6 @@
   theme needs live here; everything Compose draws reads from the Kotlin token object.
 -->
 <resources>
-    <color name="opennow_background">#FF090B0D</color>
-    <color name="opennow_accent">#FF6AF0A0</color>
+    <color name="opennow_background">#FF0A0B0E</color>
+    <color name="opennow_accent">#FF22D37D</color>
 </resources>

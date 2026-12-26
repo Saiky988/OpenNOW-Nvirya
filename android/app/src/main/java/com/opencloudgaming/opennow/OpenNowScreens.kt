@@ -154,7 +154,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material.icons.automirrored.rounded.BatteryUnknown
 import androidx.compose.material.icons.rounded.Battery0Bar
 import androidx.compose.material.icons.rounded.Battery1Bar
@@ -176,12 +178,16 @@ import androidx.compose.material.icons.rounded.Wifi1Bar
 import androidx.compose.material.icons.rounded.Wifi2Bar
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
+import androidx.activity.compose.LocalActivity
+import androidx.core.view.WindowCompat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -298,6 +304,9 @@ import com.opencloudgaming.opennow.ui.controls.ControlSliderRow
 import com.opencloudgaming.opennow.ui.controls.ControlSwitchRow
 import com.opencloudgaming.opennow.ui.controls.LocalControlRowStyle
 import com.opencloudgaming.opennow.ui.controls.LocalControlSectionStyle
+import com.opencloudgaming.opennow.ui.theme.AppAppearanceMode
+import com.opencloudgaming.opennow.ui.theme.LocalAppAppearanceMode
+import com.opencloudgaming.opennow.ui.theme.LocalAppAppearanceSetter
 import com.opencloudgaming.opennow.ui.theme.LocalReduceMotion
 import com.opencloudgaming.opennow.ui.theme.LocalReduceForegroundMotion
 import com.opencloudgaming.opennow.ui.theme.OpenNowMotion
@@ -463,31 +472,78 @@ fun OpenNowTheme(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val accent = settings.uiAccent.themeColor
+    val activity = LocalActivity.current
+    var appearanceMode by remember(context) { mutableStateOf(AppAppearanceMode.load(context)) }
+    val setAppearanceMode: (AppAppearanceMode) -> Unit = remember(context) {
+        { next ->
+            appearanceMode = next
+            AppAppearanceMode.save(context, next)
+        }
+    }
+    val systemDark = isSystemInDarkTheme()
+    val useDarkTheme = when (appearanceMode) {
+        AppAppearanceMode.System -> systemDark
+        AppAppearanceMode.Light -> false
+        AppAppearanceMode.Dark -> true
+    }
+    val accent = if (!useDarkTheme && settings.uiAccent == UiAccent.OpenNow) {
+        OpenNowPalette.AccentDefaultLight
+    } else {
+        settings.uiAccent.themeColor
+    }
+    val onAccent = if (useDarkTheme) OpenNowPalette.OnAccent else Color.White
     val configuration = LocalConfiguration.current
-    val colorScheme = remember(context, configuration, settings.uiAccent, settings.dynamicColor, settings.interfaceStyle) {
-        val fallbackScheme = darkColorScheme(
-            primary = accent,
-            onPrimary = OpenNowPalette.OnAccent,
-            background = Background,
-            surface = Panel,
-            surfaceVariant = PanelAlt,
-            onBackground = TextPrimary,
-            onSurface = TextPrimary,
-            onSurfaceVariant = TextMuted,
-            secondary = settings.uiAccent.themeSecondaryColor,
-            errorContainer = OpenNowPalette.ErrorContainer,
-            onErrorContainer = OpenNowPalette.OnErrorContainer,
-        )
-        val base = if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context).copy(
+    val colorScheme = remember(context, configuration, useDarkTheme, accent, onAccent, settings.uiAccent, settings.dynamicColor, settings.interfaceStyle) {
+        val fallbackScheme = if (useDarkTheme) {
+            darkColorScheme(
                 primary = accent,
-                onPrimary = OpenNowPalette.OnAccent,
+                onPrimary = onAccent,
+                background = OpenNowPalette.Background,
+                surface = OpenNowPalette.Panel,
+                surfaceVariant = OpenNowPalette.PanelAlt,
+                onBackground = OpenNowPalette.TextPrimary,
+                onSurface = OpenNowPalette.TextPrimary,
+                onSurfaceVariant = OpenNowPalette.TextMuted,
+                outlineVariant = OpenNowPalette.PanelHairline,
                 secondary = settings.uiAccent.themeSecondaryColor,
-                tertiary = Green,
                 errorContainer = OpenNowPalette.ErrorContainer,
                 onErrorContainer = OpenNowPalette.OnErrorContainer,
             )
+        } else {
+            lightColorScheme(
+                primary = accent,
+                onPrimary = onAccent,
+                background = OpenNowPalette.LightBackground,
+                surface = OpenNowPalette.LightPanel,
+                surfaceVariant = OpenNowPalette.LightPanelAlt,
+                onBackground = OpenNowPalette.LightTextPrimary,
+                onSurface = OpenNowPalette.LightTextPrimary,
+                onSurfaceVariant = OpenNowPalette.LightTextMuted,
+                outlineVariant = OpenNowPalette.LightHairline,
+                secondary = accent,
+                errorContainer = OpenNowPalette.LightErrorContainer,
+                onErrorContainer = OpenNowPalette.LightOnErrorContainer,
+            )
+        }
+        val base = if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (useDarkTheme) {
+                dynamicDarkColorScheme(context).copy(
+                    primary = accent,
+                    onPrimary = onAccent,
+                    secondary = settings.uiAccent.themeSecondaryColor,
+                    tertiary = Green,
+                    errorContainer = OpenNowPalette.ErrorContainer,
+                    onErrorContainer = OpenNowPalette.OnErrorContainer,
+                )
+            } else {
+                dynamicLightColorScheme(context).copy(
+                    primary = accent,
+                    onPrimary = onAccent,
+                    secondary = accent,
+                    errorContainer = OpenNowPalette.LightErrorContainer,
+                    onErrorContainer = OpenNowPalette.LightOnErrorContainer,
+                )
+            }
         } else {
             fallbackScheme
         }
@@ -499,8 +555,17 @@ fun OpenNowTheme(
             InterfaceStyle.LiquidGlass -> base.copy(
                 surface = base.surface.copy(alpha = .82f),
                 surfaceVariant = base.surfaceVariant.copy(alpha = .68f),
-                onSurfaceVariant = Color(0xffe0e7ef),
+                onSurfaceVariant = if (useDarkTheme) Color(0xffe0e7ef) else OpenNowPalette.LightTextMuted,
             )
+        }
+    }
+    SideEffect {
+        if (!prioritizeStream) {
+            activity?.window?.let { window ->
+                val controller = WindowCompat.getInsetsController(window, window.decorView)
+                controller.isAppearanceLightStatusBars = !useDarkTheme
+                controller.isAppearanceLightNavigationBars = !useDarkTheme
+            }
         }
     }
     val lowRamDevice = remember(context) {
@@ -537,6 +602,8 @@ fun OpenNowTheme(
         handheldFeedback = gamingHandheld,
     )
     CompositionLocalProvider(
+        LocalAppAppearanceMode provides appearanceMode,
+        LocalAppAppearanceSetter provides setAppearanceMode,
         LocalInterfaceStyle provides settings.interfaceStyle,
         LocalLightweightUi provides lightweight,
         LocalReduceMotion provides reduceMotion,

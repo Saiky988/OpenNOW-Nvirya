@@ -1,30 +1,67 @@
 package com.opencloudgaming.opennow.ui.theme
 
+import android.content.Context
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import com.opencloudgaming.opennow.StreamQualityLevel
 
+enum class AppAppearanceMode(val storageValue: String) {
+    System("system"),
+    Light("light"),
+    Dark("dark");
+
+    companion object {
+        private const val PREFS_NAME = "nvisnow_appearance"
+        private const val KEY_MODE = "appearance_mode"
+
+        fun fromStorage(raw: String?): AppAppearanceMode =
+            entries.firstOrNull { it.storageValue == raw } ?: System
+
+        fun load(context: Context): AppAppearanceMode {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return fromStorage(prefs.getString(KEY_MODE, System.storageValue))
+        }
+
+        fun save(context: Context, mode: AppAppearanceMode) {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_MODE, mode.storageValue)
+                .apply()
+        }
+    }
+}
+
+val LocalAppAppearanceMode = staticCompositionLocalOf { AppAppearanceMode.System }
+val LocalAppAppearanceSetter = staticCompositionLocalOf<(AppAppearanceMode) -> Unit> { {} }
+
 /**
- * The single source of truth for every colour in the app.
- *
- * Before this existed the palette was declared twice (once in `OpenNowScreens.kt`, once in
- * `OpenNowSettingsScreens.kt` with identical hex under different names) and another ~75 one-off
- * `Color(0x..)` literals were scattered inline. Anything that appears more than once belongs here.
+ * The single source of truth for every colour in the app (mirrors iOS OpenNOWDesign.swift).
  */
 object OpenNowPalette {
-    // Core surfaces
-    val Background = Color(0xff07090d)
-    val Panel = Color(0xff11161e)
-    val PanelAlt = Color(0xff19202b)
+    // Dark Obsidian surfaces
+    val Background = Color(0xff0a0b0e)
+    val Panel = Color(0xff13161c)
+    val PanelAlt = Color(0xff1c212a)
 
-    // Text
-    val TextPrimary = Color(0xffeef3f5)
-    val TextMuted = Color(0xff98a4aa)
+    // Light Crisp surfaces
+    val LightBackground = Color(0xfff5f7fa)
+    val LightPanel = Color(0xffffffff)
+    val LightPanelAlt = Color(0xffebf0f5)
 
-    /** Sits on top of the accent — near-black so bright accents stay legible. */
+    // Text (Dark)
+    val TextPrimary = Color(0xfff4f6f8)
+    val TextMuted = Color(0xff9aa3ae)
+
+    // Text (Light)
+    val LightTextPrimary = Color(0xff111827)
+    val LightTextMuted = Color(0xff5b6472)
+
+    /** Sits on top of the accent — near-black so bright dark-mode accents stay legible. */
     val OnAccent = Color(0xff08090c)
 
-    // Accents (mirrors UiAccent in Models.kt)
-    val AccentDefault = Color(0xff2ce58b)
+    // Accents (mirrors UiAccent in Models.kt & iOS OpenNOWDesign.swift)
+    val AccentDefault = Color(0xff22d37d)
+    val AccentDefaultLight = Color(0xff0b7a4a)
     val AccentDefaultSecondary = Color(0xfff4fff7)
     val AccentPixel = Color(0xff8ab4f8)
     val AccentHotPink = Color(0xffff4fb8)
@@ -44,6 +81,8 @@ object OpenNowPalette {
     // Feedback
     val ErrorContainer = Color(0xff33181c)
     val OnErrorContainer = Color(0xffffb8bf)
+    val LightErrorContainer = Color(0xfffdecec)
+    val LightOnErrorContainer = Color(0xff8c1d2a)
 
     /**
      * The quality ladder, shared by the in-stream stats pill and the post-session report so the two
@@ -73,7 +112,8 @@ object OpenNowPalette {
     val PanelRowFocused = Color(0xff23303e)
 
     /** Hairline that keeps an overlay's edge visible against a bright frame. */
-    val PanelHairline = Color.White.copy(alpha = 0.11f)
+    val PanelHairline = Color.White.copy(alpha = 0.08f)
+    val LightHairline = Color.Black.copy(alpha = 0.08f)
 
     /** Full-screen wash behind a stream overlay. */
     val StreamScrim = Color.Black.copy(alpha = 0.55f)

@@ -98,6 +98,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Lock
@@ -366,6 +367,13 @@ internal fun HomeScreen(
                                     onFilterToggle = viewModel::toggleCatalogFilter,
                                     showToolbar = !controlsInTopBar,
                                     catalogAdAccess = catalogAdAccess,
+                                    onSurpriseMe = if (visibleGames.isNotEmpty()) {
+                                        {
+                                            val pick = visibleGames.random()
+                                            haptics?.play(HapticCue.Activate)
+                                            viewModel.selectGame(pick)
+                                        }
+                                    } else null,
                                 )
                             }
                             if (resultsOnly) {
@@ -477,6 +485,7 @@ private fun StoreScrollableControls(
     onFilterToggle: (String) -> Unit,
     showToolbar: Boolean = true,
     catalogAdAccess: CatalogAdAccess? = null,
+    onSurpriseMe: (() -> Unit)? = null,
 ) {
     val filterOptions = rememberCatalogFilterOptions(
         remember(state.catalogResult.filterGroups) {
@@ -493,6 +502,7 @@ private fun StoreScrollableControls(
                 onSortChange = onSortChange,
                 onFilterToggle = onFilterToggle,
                 modifier = Modifier.fillMaxWidth(),
+                onSurpriseMe = onSurpriseMe,
             )
         }
         SelectedFilterChips(options = filterOptions, selectedIds = state.catalogFilterIds, onToggle = onFilterToggle)
@@ -508,6 +518,7 @@ internal fun StoreCatalogToolbar(
     onFilterToggle: (String) -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    onSurpriseMe: (() -> Unit)? = null,
 ) {
     val filterOptions = rememberCatalogFilterOptions(
         remember(state.catalogResult.filterGroups) {
@@ -528,6 +539,34 @@ internal fun StoreCatalogToolbar(
         )
         if (filterOptions.isNotEmpty()) {
             FilterMenu(options = filterOptions, selectedIds = state.catalogFilterIds, onToggle = onFilterToggle, compact = compact)
+        }
+        if (onSurpriseMe != null && !compact) {
+            Spacer(Modifier.weight(1f))
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.clickable(onClick = onSurpriseMe),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.Casino,
+                        contentDescription = stringResource(R.string.surprise_me),
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        stringResource(R.string.surprise_me),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
         }
     }
 }
@@ -3294,8 +3333,9 @@ private fun GameCard(
                     .glassEdge(cardShape, (focused || hovered || pressed) && glassEnabled && !LocalLightweightUi.current)
                     .focusable(interactionSource = interaction),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (expressiveUi) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f) else Panel,
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 ),
+                border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = if (focused) 8.dp else 0.dp),
                 shape = cardShape,
             ) {
