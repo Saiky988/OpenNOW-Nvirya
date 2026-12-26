@@ -168,8 +168,8 @@ enum OpenNOWPalette {
     // and a white catalog behind a dark game reads as two different applications.
     static let catalogBackdrop = Color(hex: 0x0A0B0E)
     static let wallpaperBackdrop = Color(hex: 0x070B09)
-    static let imagePlaceholder = Color(hex: 0x101319)
-    static let shimmerBase = Color(hex: 0x11151C)
+    static let imagePlaceholder = dynamicColor(dark: 0x101319, light: 0xE5EAF0)
+    static let shimmerBase = dynamicColor(dark: 0x11151C, light: 0xEAF0F6)
 
     // Text
     static let textPrimary = dynamicColor(dark: Color(hex: 0xF4F6F8), light: Color(uiColor: .label))

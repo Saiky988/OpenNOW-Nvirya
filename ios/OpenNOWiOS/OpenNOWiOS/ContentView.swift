@@ -91,7 +91,80 @@ struct ContentView: View {
             }
         }
         .preferredColorScheme(appearanceMode.colorScheme)
+        .onAppear { syncAppearanceToWindows(appearanceMode) }
+        .onChangeCompat(of: appearanceModeRaw) { _ in
+            syncAppearanceToWindows(appearanceMode)
+        }
     }
+
+    private func syncAppearanceToWindows(_ mode: AppAppearanceMode) {
+        #if canImport(UIKit)
+        let style: UIUserInterfaceStyle = switch mode {
+        case .system: .unspecified
+        case .light: .light
+        case .dark: .dark
+        }
+        let bg = UIColor { traits in
+            traits.userInterfaceStyle == .light
+                ? UIColor(red: 245/255, green: 247/255, blue: 250/255, alpha: 0.98)
+                : UIColor(red: 10/255, green: 11/255, blue: 14/255, alpha: 0.98)
+        }
+        let tabBg = UIColor { traits in
+            traits.userInterfaceStyle == .light
+                ? UIColor(red: 255/255, green: 255/255, blue: 255/255, alpha: 0.98)
+                : UIColor(red: 10/255, green: 11/255, blue: 14/255, alpha: 0.98)
+        }
+        let border = UIColor { traits in
+            traits.userInterfaceStyle == .light
+                ? UIColor(white: 0.0, alpha: 0.08)
+                : UIColor(white: 1.0, alpha: 0.08)
+        }
+        let titleColor = UIColor { traits in
+            traits.userInterfaceStyle == .light
+                ? UIColor(red: 17/255, green: 24/255, blue: 39/255, alpha: 1)
+                : UIColor(red: 244/255, green: 246/255, blue: 248/255, alpha: 1)
+        }
+        let tabBar = UITabBarAppearance()
+        tabBar.configureWithOpaqueBackground()
+        tabBar.backgroundColor = tabBg
+        tabBar.shadowColor = border
+        UITabBar.appearance().standardAppearance = tabBar
+        UITabBar.appearance().scrollEdgeAppearance = tabBar
+
+        let navBar = UINavigationBarAppearance()
+        navBar.configureWithOpaqueBackground()
+        navBar.backgroundColor = bg
+        navBar.shadowColor = border
+        navBar.titleTextAttributes = [.foregroundColor: titleColor]
+        navBar.largeTitleTextAttributes = [.foregroundColor: titleColor]
+        UINavigationBar.appearance().standardAppearance = navBar
+        UINavigationBar.appearance().scrollEdgeAppearance = navBar
+        UINavigationBar.appearance().compactAppearance = navBar
+
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = style
+                if let tab = findTabBarController(window.rootViewController) {
+                    tab.tabBar.standardAppearance = tabBar
+                    tab.tabBar.scrollEdgeAppearance = tabBar
+                }
+            }
+        }
+        #endif
+    }
+
+    #if canImport(UIKit)
+    private func findTabBarController(_ root: UIViewController?) -> UITabBarController? {
+        guard let root else { return nil }
+        if let tab = root as? UITabBarController { return tab }
+        if let nav = root as? UINavigationController { return findTabBarController(nav.visibleViewController) }
+        for child in root.children {
+            if let found = findTabBarController(child) { return found }
+        }
+        return findTabBarController(root.presentedViewController)
+    }
+    #endif
 
     #if DEBUG
     private var debugQueuePreviewPosition: Int? {
@@ -261,7 +334,7 @@ private struct IntroSetupView: View {
                     } label: {
                         HStack(spacing: 8) {
                             Circle()
-                                .fill(item.onDarkColor)
+                                .fill(item.color)
                                 .frame(width: 14, height: 14)
                             Text(item.label)
                                 .font(.subheadline.weight(.medium))
@@ -277,7 +350,7 @@ private struct IntroSetupView: View {
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .strokeBorder(isSelected ? item.onDarkColor : OpenNOWPalette.hairline, lineWidth: isSelected ? 1.5 : 1)
+                                .strokeBorder(isSelected ? item.color : OpenNOWPalette.hairline, lineWidth: isSelected ? 1.5 : 1)
                         }
                     }
                     .buttonStyle(.plain)
@@ -1025,7 +1098,7 @@ private struct JumpBackStatusBanner: View {
         .background(OpenNOWPalette.surfaceRaised, in: shape)
         .overlay {
             shape.strokeBorder(
-                contrast == .increased ? Color.white.opacity(0.65) : OpenNOWPalette.hairline,
+                contrast == .increased ? OpenNOWPalette.textPrimary.opacity(0.45) : OpenNOWPalette.hairline,
                 lineWidth: contrast == .increased ? 1.5 : 1
             )
             .allowsHitTesting(false)

@@ -42,9 +42,9 @@ struct SkeletonShimmerModifier: ViewModifier {
                             LinearGradient(
                                 colors: [
                                     .clear,
-                                    Color.white.opacity(0.08),
-                                    Color.white.opacity(0.30),
-                                    Color.white.opacity(0.08),
+                                    OpenNOWPalette.textPrimary.opacity(0.05),
+                                    OpenNOWPalette.textPrimary.opacity(0.16),
+                                    OpenNOWPalette.textPrimary.opacity(0.05),
                                     .clear
                                 ],
                                 startPoint: .top,
@@ -153,7 +153,7 @@ struct GlassCardModifier: ViewModifier {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                        .stroke(OpenNOWPalette.hairline, lineWidth: 1)
                 )
                 .shadow(color: .black.opacity(0.10), radius: 8, y: 4)
         }
@@ -456,7 +456,7 @@ struct NvisQueueProgressBar: View {
             let clamped = min(max(progress, 0), 1)
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Color.white.opacity(0.12))
+                    .fill(OpenNOWPalette.surfaceInset)
                 Capsule()
                     .fill(accent.color)
                     .frame(width: max(6, proxy.size.width * CGFloat(clamped)))

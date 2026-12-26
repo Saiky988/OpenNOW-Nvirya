@@ -1501,11 +1501,11 @@ private struct GameCatalogGridSkeletonCard: View {
 
             HStack {
                 Circle()
-                    .fill(Color.white.opacity(0.18))
+                    .fill(OpenNOWPalette.textMuted.opacity(0.22))
                     .frame(width: 42, height: 42)
                 Spacer()
                 Circle()
-                    .fill(Color.white.opacity(0.18))
+                    .fill(OpenNOWPalette.textMuted.opacity(0.22))
                     .frame(width: 42, height: 42)
             }
             .padding(8)
@@ -1514,7 +1514,7 @@ private struct GameCatalogGridSkeletonCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                .stroke(OpenNOWPalette.hairline, lineWidth: 1)
         )
         .accessibilityHidden(true)
     }
@@ -1567,9 +1567,9 @@ private struct GameBannerSkeletonCard: View {
         ZStack(alignment: .bottomLeading) {
             LinearGradient(
                 colors: [
-                    Color.secondary.opacity(0.22),
-                    Color.secondary.opacity(0.12),
-                    Color.black.opacity(0.16)
+                    OpenNOWPalette.shimmerBase,
+                    OpenNOWPalette.surfaceInset,
+                    OpenNOWPalette.shimmerBase
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
@@ -1577,14 +1577,14 @@ private struct GameBannerSkeletonCard: View {
 
             VStack(alignment: .leading, spacing: 7) {
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(Color.white.opacity(0.24))
+                    .fill(OpenNOWPalette.textMuted.opacity(0.24))
                     .frame(maxWidth: .infinity)
                     .frame(height: 9)
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(Color.white.opacity(0.18))
+                    .fill(OpenNOWPalette.textMuted.opacity(0.18))
                     .frame(width: 74, height: 8)
                 RoundedRectangle(cornerRadius: 4, style: .continuous)
-                    .fill(Color.white.opacity(0.14))
+                    .fill(OpenNOWPalette.textMuted.opacity(0.14))
                     .frame(width: 46, height: 7)
             }
             .padding(10)
@@ -1593,7 +1593,7 @@ private struct GameBannerSkeletonCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                .stroke(OpenNOWPalette.hairline, lineWidth: 1)
         )
         .accessibilityHidden(true)
     }
@@ -2137,6 +2137,7 @@ private struct ComingNextCarousel: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.openNowCatalogCoveredByStream) private var coveredByStream
+    @Environment(\.openNowAccent) private var accent
     @State private var selectedPage = 0
     @State private var pageProgress: CGFloat = 0
     @State private var focusedGameID: String?
@@ -2287,9 +2288,9 @@ private struct ComingNextCarousel: View {
                 ForEach(games.indices, id: \.self) { index in
                     let length = index == selectedPage ? activeIndicatorWidth : indicatorSize
                     ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.46))
+                        Capsule().fill(OpenNOWPalette.textMuted.opacity(0.32))
                         if index == selectedPage {
-                            HeroPageProgressFill(progress: pageProgress).fill(.white)
+                            HeroPageProgressFill(progress: pageProgress).fill(OpenNOWPalette.textPrimary)
                         }
                     }
                     .frame(width: length, height: indicatorSize)
@@ -2297,10 +2298,10 @@ private struct ComingNextCarousel: View {
             }
             .padding(.vertical, 6)
             .padding(.horizontal, 8)
-            .background(OpenNOWPalette.surfaceRaised, in: Capsule())
+            .background(OpenNOWPalette.surfaceInset, in: Capsule())
             .overlay {
                 Capsule().strokeBorder(
-                    (isPagePickerFocused || isLegacyPagePickerFocused) ? Color.white : OpenNOWPalette.hairline,
+                    (isPagePickerFocused || isLegacyPagePickerFocused) ? accent.color : OpenNOWPalette.hairline,
                     lineWidth: 1
                 )
             }
@@ -3777,12 +3778,12 @@ struct GameArtworkLoadingPlaceholder: View {
         VStack(spacing: 3) {
             Text(initials)
                 .font(.system(size: max(17, iconSize * 0.62), weight: .semibold, design: .rounded))
-                .foregroundStyle(OpenNOWPalette.textOnDark.opacity(0.32))
+                .foregroundStyle(OpenNOWPalette.textPrimary.opacity(0.32))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Image(systemName: game.icon)
                 .font(.system(size: max(9, iconSize * 0.22), weight: .semibold))
-                .foregroundStyle(OpenNOWPalette.textMutedOnDark.opacity(0.55))
+                .foregroundStyle(OpenNOWPalette.textMuted.opacity(0.55))
         }
         .padding(6)
     }
