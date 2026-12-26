@@ -1,6 +1,9 @@
 package com.opencloudgaming.opennow
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.hardware.Sensor
 import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,7 +16,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -31,29 +36,45 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GridOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.PanTool
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -66,6 +87,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -210,7 +232,9 @@ internal data class NvisAssistConfig(
     val lyreRowOrder: String = "highTop",
     val lyreTwoThumbCap: Boolean = false,
     val lyreBreathPause: Boolean = true,
+    val lyreFloatingBar: Boolean = true,
     val lyreFavs: List<String> = emptyList(),
+    val assistLang: String = "auto", // auto, vi, en, zh
 ) {
     val hasVideoAdjustments: Boolean
         get() = abs(fxContrast - 1f) > 0.005f ||
@@ -245,8 +269,86 @@ internal object NvisAssistStore {
     var cloudSongs by mutableStateOf<List<NvisCloudSong>>(emptyList())
     var cloudSyncing by mutableStateOf(false)
     var menuToggleToken by mutableIntStateOf(0)
+    var editingMacroLayout by mutableStateOf(false)
+    var lyreBarDismissed by mutableStateOf(false)
     @Volatile var isStreamActive = false
     @Volatile var hideStreamButtonsActive = false
+
+    fun resolvedLang(): String {
+        val explicit = config.assistLang
+        if (explicit != "auto") return explicit
+        val sys = Locale.getDefault().language.lowercase(Locale.US)
+        return when {
+            sys.startsWith("vi") -> "vi"
+            sys.startsWith("zh") -> "zh"
+            else -> "en"
+        }
+    }
+
+    fun tr(en: String, vi: String, zh: String = en): String = when (resolvedLang()) {
+        "vi" -> vi
+        "zh" -> zh
+        else -> en
+    }
+
+    fun exportConfigJson(): String = json.encodeToString(config)
+
+    fun importConfigJson(context: Context, raw: String): Boolean = runCatching {
+        val decoded = json.decodeFromString<NvisAssistConfig>(raw.trim())
+        config = decoded
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit().putString(KEY_CFG, json.encodeToString(decoded)).apply()
+        toastText = tr("Config imported", "Đã nhập cấu hình", "已导入配置")
+        true
+    }.getOrElse {
+        toastText = tr("Invalid JSON config", "JSON cấu hình không hợp lệ", "JSON 配置无效")
+        false
+    }
+
+    fun unstickInput() {
+        NvisMacroEngine.stopAll()
+        NvisLyreEngine.stop()
+        NvisGyroEngine.stop()
+        NvisTouchEngine.cancelAll()
+        toastText = tr("Cleared stuck touches", "Đã gỡ kẹt chạm", "已清除卡住的触控")
+    }
+
+    fun addMacro(context: Context): String {
+        val m = NvisMacro(
+            name = "Macro ${config.macros.size + 1}",
+            on = true,
+            mode = NvisMacroMode.Toggle,
+            interval = 120.0,
+            btnX = 88f,
+            btnY = (26f + (config.macros.size % 5) * 12f).coerceIn(18f, 80f),
+            steps = listOf(NvisMacroStep(t = NvisStepType.Tap, x = 50.0, y = 50.0, hold = 32.0, wait = 80.0)),
+        )
+        update(context) { it.copy(macroEnabled = true, macros = it.macros + m) }
+        return m.id
+    }
+
+    fun duplicateMacro(context: Context, id: String): String? {
+        val src = config.macros.firstOrNull { it.id == id } ?: return null
+        val copy = src.copy(
+            id = java.util.UUID.randomUUID().toString(),
+            name = "${src.name} Copy",
+            btnY = (src.btnY + 11f).coerceIn(14f, 84f),
+            steps = src.steps.map { it.copy(id = java.util.UUID.randomUUID().toString()) },
+        )
+        update(context) { it.copy(macros = it.macros + copy) }
+        return copy.id
+    }
+
+    fun deleteMacro(context: Context, id: String) {
+        NvisMacroEngine.stop(id)
+        update(context) { it.copy(macros = it.macros.filterNot { m -> m.id == id }) }
+    }
+
+    fun resetDefaultMacros(context: Context) {
+        NvisMacroEngine.stopAll()
+        update(context) { it.copy(macros = NvisMacro.defaultMacros()) }
+        toastText = tr("Macros reset", "Đã đặt lại Macro mặc định", "已重置默认宏")
+    }
 
     private var lastThreeFingerDownMs = 0L
     private var threeFingerArmed = true
@@ -349,7 +451,13 @@ internal object NvisAssistStore {
             }
             "afk" -> {
                 update(context) { it.copy(oledDim = 0.45f, afkGuard = true) }
-                toastText = "Mode: AFK Eco"
+                toastText = tr("Mode: AFK Eco", "Chế độ: Tiết kiệm AFK", "模式：挂机省电")
+            }
+            "lyre" -> {
+                update(context) { it.copy(lyreFloatingBar = true) }
+                lyreBarDismissed = false
+                if (isStreamActive) NvisLyreEngine.calibratingGrid = true
+                toastText = tr("Mode: Co-op Lyre", "Chế độ: Đàn Lyre", "模式：协奏琴")
             }
         }
     }
@@ -498,15 +606,33 @@ internal fun NvisNowFloatingControlsOverlay(
     val cfg = NvisAssistStore.config
     val effectiveHidden = NvisAssistStore.uiHiddenByGesture || hudHidden
 
+    // Sync Android Gyroscope Aim Engine lifecycle with live stream
+    DisposableEffect(context, isStreaming, cfg.gyroAim) {
+        NvisGyroEngine.sync(context, isStreaming && cfg.gyroAim)
+        onDispose {
+            NvisGyroEngine.stop()
+        }
+    }
+
+    // Auto-dismiss toast after 2.2s
+    LaunchedEffect(NvisAssistStore.toastText) {
+        if (NvisAssistStore.toastText != null) {
+            delay(2200L)
+            NvisAssistStore.toastText = null
+        }
+    }
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val fullW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val fullH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
 
-        // 1. Floating Macro Trigger Buttons (Draggable, unified tap/drag, passthrough)
-        if (isStreaming && cfg.macroEnabled && !effectiveHidden) {
-            val halfPx = with(density) { 26.dp.roundToPx() }
+        // 1. Floating Macro Trigger Buttons (LOCKED by default — tap/hold never drags by mistake!)
+        // Dragging only works inside NvisMacroLayoutEditorOverlay via "Edit Layout".
+        if (isStreaming && cfg.macroEnabled && !effectiveHidden && !NvisAssistStore.editingMacroLayout) {
             cfg.macros.filter { it.on }.forEach { macro ->
                 val running = NvisMacroEngine.isRunning(macro.id)
+                val sizeDp = macro.btnSizeDp.coerceIn(38f, 72f).dp
+                val halfPx = with(density) { (sizeDp / 2f).roundToPx() }
                 val ox = (macro.btnX / 100f * fullW).roundToInt()
                 val oy = (macro.btnY / 100f * fullH).roundToInt()
                 Surface(
@@ -517,63 +643,59 @@ internal fun NvisNowFloatingControlsOverlay(
                         .offset {
                             IntOffset(
                                 (ox - halfPx).coerceIn(8, (fullW - halfPx * 2f).roundToInt().coerceAtLeast(8)),
-                                (oy - halfPx).coerceIn(16, (fullH - halfPx * 2f).roundToInt().coerceAtLeast(16)),
+                                (oy - halfPx).coerceIn(12, (fullH - halfPx * 2f).roundToInt().coerceAtLeast(12)),
                             )
                         }
+                        .size(sizeDp)
                         .streamTouchPassthrough("nvis-macro-${macro.id}")
-                        .alpha(if (cfg.btnAutoFade && !running) 0.72f else 1f)
-                        .pointerInput(macro.id, macro.mode, fullW, fullH) {
+                        .alpha(if (cfg.btnAutoFade && !running) (macro.btnOpacity * 0.78f).coerceIn(0.35f, 1f) else macro.btnOpacity.coerceIn(0.45f, 1f))
+                        .pointerInput(macro.id, macro.mode) {
                             awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val downPos = down.position
-                                var moved = false
+                                awaitFirstDown(requireUnconsumed = false)
                                 if (macro.mode == NvisMacroMode.Hold) {
                                     NvisMacroEngine.start(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
-                                }
-                                drag(down.id) { change ->
-                                    val delta = change.positionChange()
-                                    if (!moved && (change.position - downPos).getDistance() >= touchSlop) {
-                                        moved = true
-                                    }
-                                    if (moved) {
-                                        change.consume()
-                                        NvisAssistStore.update(context) { cur ->
-                                            val updated = cur.macros.map { m ->
-                                                if (m.id == macro.id) {
-                                                    m.copy(
-                                                        btnX = (m.btnX + delta.x / fullW * 100f).coerceIn(4f, 94f),
-                                                        btnY = (m.btnY + delta.y / fullH * 100f).coerceIn(6f, 90f),
-                                                    )
-                                                } else m
-                                            }
-                                            cur.copy(macros = updated)
-                                        }
-                                    }
-                                }
-                                if (macro.mode == NvisMacroMode.Hold) {
+                                    waitForUpOrCancellation()
                                     NvisMacroEngine.stop(macro.id)
-                                } else if (!moved) {
-                                    NvisMacroEngine.toggle(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
-                                } else if (cfg.btnEdgeSnap) {
-                                    NvisAssistStore.update(context) { cur ->
-                                        val updated = cur.macros.map { m ->
-                                            if (m.id == macro.id) m.copy(btnX = if (m.btnX < 50f) 5f else 92f) else m
-                                        }
-                                        cur.copy(macros = updated)
+                                } else {
+                                    val up = waitForUpOrCancellation()
+                                    if (up != null) {
+                                        NvisMacroEngine.toggle(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery)
                                     }
                                 }
                             }
                         },
                 ) {
-                    Text(
-                        macro.name.take(5),
-                        color = if (running) OpenNowPalette.OnAccent else OpenNowPalette.TextPrimary,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            macro.name.take(5),
+                            color = if (running) OpenNowPalette.OnAccent else OpenNowPalette.TextPrimary,
+                            fontSize = 10.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                        )
+                    }
                 }
             }
+        }
+
+        // 1b. Interactive Macro Layout Editor Overlay (Drag buttons & step targets directly on game!)
+        if (isStreaming && NvisAssistStore.editingMacroLayout) {
+            NvisMacroLayoutEditorOverlay(
+                context = context,
+                fullW = fullW,
+                fullH = fullH,
+                onDone = { NvisAssistStore.editingMacroLayout = false },
+            )
+        }
+
+        // 1c. Floating Mini Lyre Music Bar
+        if (isStreaming && cfg.lyreFloatingBar && !NvisAssistStore.lyreBarDismissed &&
+            !effectiveHidden && NvisLyreEngine.currentSong != null && !NvisLyreEngine.calibratingGrid
+        ) {
+            NvisLyreFloatingBarOverlay(
+                onOpenControls = onOpenControls,
+                onDismissBar = { NvisAssistStore.lyreBarDismissed = true },
+            )
         }
 
         // 2. Floating Quick Ball (1-tap ALWAYS opens Stream Controls; drag moves it)
@@ -825,32 +947,69 @@ private fun NvisGameAssistPanelContent(
     val cfg = NvisAssistStore.config
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var lyreQuery by rememberSaveable { mutableStateOf("") }
+    var expandedMacroId by rememberSaveable { mutableStateOf<String?>(null) }
+    var showImportDialog by remember { mutableStateOf(false) }
+    var importDraft by remember { mutableStateOf("") }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        // Sleek iOS-style 36dp segmented switcher
+    fun tr(en: String, vi: String, zh: String = en) = NvisAssistStore.tr(en, vi, zh)
+
+    if (showImportDialog) {
+        AlertDialog(
+            onDismissRequest = { showImportDialog = false },
+            containerColor = nvisCardBg(),
+            title = { Text(tr("Import Config JSON", "Nhập cấu hình JSON", "导入配置 JSON"), color = nvisText()) },
+            text = {
+                OutlinedTextField(
+                    value = importDraft,
+                    onValueChange = { importDraft = it },
+                    placeholder = { Text("{ ... }", fontFamily = FontFamily.Monospace) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp, max = 240.dp),
+                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, color = nvisText()),
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { if (NvisAssistStore.importConfigJson(context, importDraft)) showImportDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = nvisAccent(), contentColor = nvisOnAccent()),
+                ) { Text(tr("Apply", "Áp dụng", "应用")) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showImportDialog = false }) { Text(tr("Cancel", "Hủy", "取消"), color = nvisTextMuted()) }
+            },
+        )
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        // Compact 32dp segmented switcher matching iOS
         Row(
             Modifier
                 .fillMaxWidth()
-                .height(36.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .height(32.dp)
+                .clip(RoundedCornerShape(9.dp))
                 .background(nvisInnerBg())
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            AssistSubTab.entries.forEachIndexed { idx, tab ->
+            val tabLabels = listOf(
+                tr("Display", "Hiển thị", "画面"),
+                tr("Controls", "Điều khiển", "操控"),
+                "Macro",
+                "Lyre",
+            )
+            tabLabels.forEachIndexed { idx, lbl ->
                 val active = selectedTab == idx
                 Surface(
                     onClick = { selectedTab = idx },
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(7.dp),
                     color = if (active) nvisCardBg() else Color.Transparent,
                     shadowElevation = if (active && !inStream) 1.dp else 0.dp,
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
-                            stringResource(tab.labelRes),
+                            lbl,
                             color = if (active) nvisText() else nvisTextMuted(),
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -860,21 +1019,28 @@ private fun NvisGameAssistPanelContent(
             }
         }
 
-        when (AssistSubTab.entries[selectedTab]) {
-            AssistSubTab.Display -> {
-                NvisCard(title = stringResource(R.string.assist_quick_modes), icon = Icons.Rounded.AutoAwesome) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NvisModeButton(stringResource(R.string.assist_mode_balanced), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "balanced") }
-                        NvisModeButton(stringResource(R.string.assist_mode_cinema), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "cinema") }
-                        NvisModeButton(stringResource(R.string.assist_mode_afk_eco), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "afk") }
+        when (selectedTab) {
+            0 -> {
+                // Display Tab: 2x2 Quick Modes + Dropdown 24 Studio Filters + Tight Sliders
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NvisModeButton(tr("Balanced", "Cân bằng", "均衡"), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "balanced") }
+                        NvisModeButton(tr("Cinema", "Điện ảnh", "电影"), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "cinema") }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NvisModeButton(tr("Co-op Lyre", "Đàn Lyre", "协奏琴"), Modifier.weight(1f)) {
+                            NvisAssistStore.applyQuickMode(context, "lyre")
+                            if (inStream) onClosePanel?.invoke()
+                        }
+                        NvisModeButton(tr("AFK Eco", "Tiết kiệm", "省电"), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "afk") }
                     }
                     if (inStream) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            NvisModeButton(stringResource(R.string.assist_afk_blackout), Modifier.weight(1f)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            NvisModeButton(tr("AFK Blackout", "Màn đen AFK", "息屏挂机"), Modifier.weight(1f)) {
                                 NvisAssistStore.afkBlackout = true
                                 onClosePanel?.invoke()
                             }
-                            NvisModeButton(stringResource(R.string.assist_touch_lock), Modifier.weight(1f)) {
+                            NvisModeButton(tr("Touch Lock", "Khóa chạm", "防误触锁"), Modifier.weight(1f)) {
                                 NvisAssistStore.touchLocked = true
                                 onClosePanel?.invoke()
                             }
@@ -882,138 +1048,89 @@ private fun NvisGameAssistPanelContent(
                     }
                 }
 
-                NvisCard(title = stringResource(R.string.assist_studio_filters, NvisFilters.all.size), icon = Icons.Rounded.Tune) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        NvisFilters.all.chunked(2).forEach { pair ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                pair.forEach { preset ->
-                                    val selected = cfg.fxPresetId == preset.id
-                                    Surface(
-                                        onClick = { NvisAssistStore.applyPreset(context, preset.id) },
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (selected) nvisAccent().copy(alpha = 0.14f) else nvisInnerBg(),
-                                        border = if (selected) BorderStroke(1.dp, nvisAccent().copy(alpha = 0.55f)) else null,
-                                        modifier = Modifier.weight(1f).heightIn(min = 42.dp),
-                                    ) {
-                                        Row(
-                                            Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        ) {
-                                            Box(
-                                                Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(if (selected) nvisAccent() else nvisTextMuted().copy(alpha = 0.35f)),
-                                            )
-                                            Text(
-                                                preset.name,
-                                                color = if (selected) nvisAccent() else nvisText(),
-                                                fontSize = 11.sp,
-                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                                maxLines = 2,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                    }
-                                }
-                                if (pair.size == 1) Spacer(Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    NvisSliderRow(stringResource(R.string.assist_contrast), cfg.fxContrast, 0.7f..1.6f, String.format(Locale.US, "%.2f×", cfg.fxContrast)) { v ->
-                        NvisAssistStore.update(context) { it.copy(fxContrast = v) }
-                    }
-                    NvisSliderRow(stringResource(R.string.assist_saturation), cfg.fxSaturation, 0f..2f, String.format(Locale.US, "%.2f×", cfg.fxSaturation)) { v ->
-                        NvisAssistStore.update(context) { it.copy(fxSaturation = v) }
-                    }
-                    NvisSliderRow(stringResource(R.string.assist_brightness), cfg.fxBrightness, -0.25f..0.25f, String.format(Locale.US, "%+.2f", cfg.fxBrightness)) { v ->
+                NvisCard(
+                    title = tr("Color Preset", "Bộ lọc màu", "色彩预设"),
+                    icon = Icons.Rounded.Tune,
+                    trailing = {
+                        Text(
+                            tr("Reset", "Đặt lại", "重置"),
+                            color = nvisAccent(),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable { NvisAssistStore.resetPicture(context) }.padding(horizontal = 4.dp, vertical = 2.dp),
+                        )
+                    },
+                ) {
+                    val activePreset = NvisFilters.byId(cfg.fxPresetId)
+                    NvisDropdownRow(
+                        label = tr("Preset (${NvisFilters.all.size})", "Bộ lọc (${NvisFilters.all.size})", "预设 (${NvisFilters.all.size})"),
+                        selectedText = activePreset.name,
+                        options = NvisFilters.all.map { it.id to it.name },
+                        onSelect = { id -> NvisAssistStore.applyPreset(context, id) },
+                    )
+                    NvisSliderRow(tr("Brightness", "Độ sáng", "亮度"), cfg.fxBrightness, -0.35f..0.35f, String.format(Locale.US, "%+.0f%%", cfg.fxBrightness * 100f)) { v ->
                         NvisAssistStore.update(context) { it.copy(fxBrightness = v) }
                     }
-                    NvisSliderRow(stringResource(R.string.assist_tint), cfg.fxTintAlpha, 0f..0.35f, "${(cfg.fxTintAlpha * 100).toInt()}%") { v ->
+                    NvisSliderRow(tr("Contrast", "Tương phản", "对比度"), cfg.fxContrast, 0.6f..1.6f, "${(cfg.fxContrast * 100).toInt()}%") { v ->
+                        NvisAssistStore.update(context) { it.copy(fxContrast = v) }
+                    }
+                    NvisSliderRow(tr("Saturation", "Bão hòa", "饱和度"), cfg.fxSaturation, 0f..2f, "${(cfg.fxSaturation * 100).toInt()}%") { v ->
+                        NvisAssistStore.update(context) { it.copy(fxSaturation = v) }
+                    }
+                    NvisSliderRow(tr("Tint Strength", "Phủ sắc", "色调"), cfg.fxTintAlpha, 0f..0.35f, "${(cfg.fxTintAlpha * 100).toInt()}%") { v ->
                         NvisAssistStore.update(context) { it.copy(fxTintAlpha = v) }
                     }
-                    NvisSliderRow(stringResource(R.string.assist_vignette), cfg.fxVignette, 0f..0.50f, "${(cfg.fxVignette * 100).toInt()}%") { v ->
+                    NvisSliderRow(tr("Vignette", "Tối góc", "暗角"), cfg.fxVignette, 0f..0.50f, "${(cfg.fxVignette * 100).toInt()}%") { v ->
                         NvisAssistStore.update(context) { it.copy(fxVignette = v) }
                     }
-                    NvisSliderRow(stringResource(R.string.assist_oled_dimmer), cfg.oledDim, 0f..0.75f, "${(cfg.oledDim * 100).toInt()}%") { v ->
+                    NvisSliderRow(tr("OLED Dimmer", "Làm tối OLED", "OLED降亮"), cfg.oledDim, 0f..0.75f, "${(cfg.oledDim * 100).toInt()}%") { v ->
                         NvisAssistStore.update(context) { it.copy(oledDim = v) }
-                    }
-                    OutlinedButton(
-                        onClick = { NvisAssistStore.resetPicture(context) },
-                        border = BorderStroke(1.dp, nvisBorder()),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.assist_reset_picture))
                     }
                 }
             }
 
-            AssistSubTab.Controls -> {
-                NvisCard(title = stringResource(R.string.assist_gestures_title), icon = Icons.Rounded.TouchApp) {
-                    NvisSwitchRow(stringResource(R.string.assist_three_finger), cfg.threeFingerToggleUi) { on ->
-                        NvisAssistStore.update(context) { it.copy(threeFingerToggleUi = on) }
+            1 -> {
+                // Controls Tab: Gyro Aim + Crosshair Dropdown + Gestures + Unstick + Language + JSON Backup
+                NvisCard(title = tr("Aim & Crosshair", "Ngắm & Tâm ngắm", "瞄准与准星"), icon = Icons.Rounded.Bolt) {
+                    NvisSwitchRow(tr("Gyro Motion Aim", "Ngắm bằng con quay (Gyro)", "陀螺仪瞄准"), cfg.gyroAim) { on ->
+                        NvisAssistStore.update(context) { it.copy(gyroAim = on) }
                     }
-                    if (cfg.threeFingerToggleUi) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            NvisChoicePill(
-                                label = stringResource(R.string.assist_action_open_menu),
-                                selected = cfg.threeFingerAction == NvisGestureAction.OPEN_MENU,
-                                modifier = Modifier.weight(1f),
-                                onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.OPEN_MENU) } },
-                            )
-                            NvisChoicePill(
-                                label = stringResource(R.string.assist_action_toggle_ui),
-                                selected = cfg.threeFingerAction == NvisGestureAction.TOGGLE_UI,
-                                modifier = Modifier.weight(1f),
-                                onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.TOGGLE_UI) } },
-                            )
+                    if (cfg.gyroAim) {
+                        NvisSliderRow(tr("Sensitivity", "Độ nhạy", "灵敏度"), cfg.gyroSens, 0.3f..4.0f, String.format(Locale.US, "%.1f×", cfg.gyroSens)) { v ->
+                            NvisAssistStore.update(context) { it.copy(gyroSens = v) }
                         }
-                        Text(
-                            stringResource(R.string.assist_gesture_hint),
-                            color = nvisTextMuted(),
-                            fontSize = 11.sp,
-                        )
-                    }
-                    NvisSwitchRow(stringResource(R.string.assist_quick_ball), cfg.quickBall) { on ->
-                        NvisAssistStore.update(context) { it.copy(quickBall = on) }
-                    }
-                    NvisSwitchRow(stringResource(R.string.assist_edge_snap), cfg.btnEdgeSnap) { on ->
-                        NvisAssistStore.update(context) { it.copy(btnEdgeSnap = on) }
-                    }
-                    NvisSwitchRow(stringResource(R.string.assist_auto_fade), cfg.btnAutoFade) { on ->
-                        NvisAssistStore.update(context) { it.copy(btnAutoFade = on) }
-                    }
-                }
-
-                NvisCard(title = stringResource(R.string.assist_crosshair_session), icon = Icons.Rounded.Bolt) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("off", "dot", "cross", "circle", "tcross").forEach { style ->
-                            NvisChoicePill(
-                                label = style.uppercase(Locale.US),
-                                selected = cfg.crosshairStyle == style,
-                                onClick = { NvisAssistStore.update(context) { it.copy(crosshairStyle = style) } },
-                            )
+                        NvisSliderRow(tr("Smoothing", "Làm mượt", "平滑"), cfg.gyroSmoothing, 0.1f..0.9f, "${(cfg.gyroSmoothing * 100).toInt()}%") { v ->
+                            NvisAssistStore.update(context) { it.copy(gyroSmoothing = v) }
+                        }
+                        NvisSliderRow(tr("Deadzone", "Vùng chết", "死区"), cfg.gyroDeadzone, 0f..0.8f, String.format(Locale.US, "%.2f", cfg.gyroDeadzone)) { v ->
+                            NvisAssistStore.update(context) { it.copy(gyroDeadzone = v) }
+                        }
+                        NvisSwitchRow(tr("Invert Y-Axis", "Đảo trục dọc Y", "反转 Y 轴"), cfg.gyroInvertY) { on ->
+                            NvisAssistStore.update(context) { it.copy(gyroInvertY = on) }
                         }
                     }
+                    HorizontalDivider(color = nvisBorder(), thickness = 0.5.dp)
+                    NvisDropdownRow(
+                        label = tr("Crosshair", "Tâm ngắm", "准星"),
+                        selectedText = cfg.crosshairStyle.uppercase(Locale.US),
+                        options = listOf("off", "dot", "cross", "circle", "tcross").map { it to it.uppercase(Locale.US) },
+                        onSelect = { st -> NvisAssistStore.update(context) { it.copy(crosshairStyle = st) } },
+                    )
                     if (cfg.crosshairStyle != "off") {
-                        NvisSliderRow(stringResource(R.string.assist_size), cfg.crosshairSize, 6f..36f, "${cfg.crosshairSize.toInt()}dp") { v ->
+                        NvisSliderRow(tr("Size", "Kích thước", "大小"), cfg.crosshairSize, 6f..36f, "${cfg.crosshairSize.toInt()}dp") { v ->
                             NvisAssistStore.update(context) { it.copy(crosshairSize = v) }
                         }
-                        NvisSliderRow(stringResource(R.string.assist_opacity), cfg.crosshairOpacity, 0.25f..1f, "${(cfg.crosshairOpacity * 100).toInt()}%") { v ->
+                        NvisSliderRow(tr("Opacity", "Độ mờ", "透明度"), cfg.crosshairOpacity, 0.25f..1f, "${(cfg.crosshairOpacity * 100).toInt()}%") { v ->
                             NvisAssistStore.update(context) { it.copy(crosshairOpacity = v) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.assist_color), color = nvisTextMuted(), fontSize = 12.sp)
+                            Text(tr("Color", "Màu sắc", "颜色"), color = nvisTextMuted(), fontSize = 11.5.sp)
                             Spacer(Modifier.weight(1f))
                             NvisFilters.crosshairColors.forEach { (_, hex) ->
                                 val active = cfg.crosshairColor == hex
                                 Box(
                                     Modifier
-                                        .size(24.dp)
+                                        .size(22.dp)
                                         .clip(CircleShape)
                                         .background(Color(hex))
                                         .border(if (active) 2.5.dp else 1.dp, nvisText().copy(alpha = if (active) 1f else 0.45f), CircleShape)
@@ -1022,217 +1139,709 @@ private fun NvisGameAssistPanelContent(
                             }
                         }
                     }
+                }
 
-                    NvisSwitchRow(stringResource(R.string.assist_session_timer), cfg.sessionTimer) { on ->
+                NvisCard(title = tr("Session & Protection", "Phiên chơi & Bảo vệ", "会话与保护"), icon = Icons.Rounded.TouchApp) {
+                    NvisSwitchRow(tr("3-Finger Double-Tap", "Chạm đúp 3 ngón", "三指双击"), cfg.threeFingerToggleUi) { on ->
+                        NvisAssistStore.update(context) { it.copy(threeFingerToggleUi = on) }
+                    }
+                    if (cfg.threeFingerToggleUi) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            NvisChoicePill(
+                                label = tr("Open Menu", "Mở Menu", "打开菜单"),
+                                selected = cfg.threeFingerAction == NvisGestureAction.OPEN_MENU,
+                                modifier = Modifier.weight(1f),
+                                onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.OPEN_MENU) } },
+                            )
+                            NvisChoicePill(
+                                label = tr("Toggle UI", "Ẩn/Hiện UI", "隐藏界面"),
+                                selected = cfg.threeFingerAction == NvisGestureAction.TOGGLE_UI,
+                                modifier = Modifier.weight(1f),
+                                onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.TOGGLE_UI) } },
+                            )
+                        }
+                    }
+                    NvisSwitchRow(tr("Floating Quick Ball", "Nút nổi Quick Ball", "悬浮球"), cfg.quickBall) { on ->
+                        NvisAssistStore.update(context) { it.copy(quickBall = on) }
+                    }
+                    NvisSwitchRow(tr("Session Countdown", "Đếm ngược phiên chơi", "会话倒计时"), cfg.sessionTimer) { on ->
                         NvisAssistStore.update(context) { it.copy(sessionTimer = on) }
                     }
                     if (cfg.sessionTimer) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf(60 to "60m", 180 to "3h", 360 to "6h", 480 to "8h").forEach { (mins, lbl) ->
-                                NvisChoicePill(
-                                    label = lbl,
-                                    selected = cfg.sessionLimitMin == mins,
-                                    onClick = { NvisAssistStore.update(context) { it.copy(sessionLimitMin = mins) } },
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) {
+                                NvisDropdownRow(
+                                    label = tr("Limit", "Giới hạn", "时长"),
+                                    selectedText = when (cfg.sessionLimitMin) { 60 -> "60m"; 180 -> "3h"; 360 -> "6h"; else -> "8h" },
+                                    options = listOf("60" to "60m", "180" to "3h", "360" to "6h", "480" to "8h"),
+                                    onSelect = { raw -> raw.toIntOrNull()?.let { m -> NvisAssistStore.update(context) { it.copy(sessionLimitMin = m) } } },
                                 )
                             }
-                            OutlinedButton(onClick = { NvisAssistStore.resetSessionTimer() }) {
-                                Text(stringResource(R.string.assist_reset), fontSize = 11.sp)
+                            Surface(
+                                onClick = { NvisAssistStore.resetSessionTimer() },
+                                shape = RoundedCornerShape(8.dp),
+                                color = nvisInnerBg(),
+                            ) {
+                                Text(tr("Reset", "Đặt lại", "重置"), color = nvisText(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp))
                             }
                         }
                     }
-                    NvisSwitchRow(stringResource(R.string.assist_anti_afk), cfg.afkGuard) { on ->
+                    NvisSwitchRow(tr("Anti-AFK Guard", "Chống ngắt AFK", "防挂机"), cfg.afkGuard) { on ->
                         NvisAssistStore.update(context) { it.copy(afkGuard = on) }
+                    }
+                    HorizontalDivider(color = nvisBorder(), thickness = 0.5.dp)
+                    Surface(
+                        onClick = { NvisAssistStore.unstickInput() },
+                        shape = RoundedCornerShape(9.dp),
+                        color = OpenNowPalette.StatusFair.copy(alpha = 0.16f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.PanTool, null, tint = OpenNowPalette.StatusFair, modifier = Modifier.size(14.dp))
+                            Text(tr("Unstick Touch", "Gỡ kẹt chạm", "解除卡触"), color = OpenNowPalette.StatusFair, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    NvisDropdownRow(
+                        label = tr("Language", "Ngôn ngữ", "语言"),
+                        selectedText = when (cfg.assistLang) { "vi" -> "Tiếng Việt"; "en" -> "English"; "zh" -> "中文"; else -> "Auto" },
+                        options = listOf("auto" to "Auto", "vi" to "Tiếng Việt", "en" to "English", "zh" to "中文"),
+                        onSelect = { lang -> NvisAssistStore.update(context) { it.copy(assistLang = lang) } },
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Surface(
+                            onClick = {
+                                val cm = context.getSystemService(ClipboardManager::class.java)
+                                cm?.setPrimaryClip(ClipData.newPlainText("NvisNOW Assist Config", NvisAssistStore.exportConfigJson()))
+                                NvisAssistStore.toastText = tr("JSON copied", "Đã sao chép JSON", "已复制 JSON")
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            color = nvisInnerBg(),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(tr("Copy JSON", "Sao chép JSON", "复制 JSON"), color = nvisText(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
+                        }
+                        Surface(
+                            onClick = {
+                                val cm = context.getSystemService(ClipboardManager::class.java)
+                                importDraft = cm?.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+                                showImportDialog = true
+                            },
+                            shape = RoundedCornerShape(8.dp),
+                            color = nvisInnerBg(),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text(tr("Import JSON", "Nhập JSON", "导入 JSON"), color = nvisAccent(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 8.dp))
+                        }
                     }
                 }
             }
 
-            AssistSubTab.Macro -> {
-                NvisCard(title = stringResource(R.string.assist_macro_engine), icon = Icons.Rounded.TouchApp) {
-                    NvisSwitchRow(stringResource(R.string.assist_enable_macros), cfg.macroEnabled) { on ->
+            2 -> {
+                // Macro Tab: Full iOS Parity — Locked Buttons by default + Edit Layout Overlay + Add/Edit/Delete/Step Editor
+                NvisCard(title = tr("Macro Settings", "Cài đặt Macro", "宏设置"), icon = Icons.Rounded.TouchApp) {
+                    NvisSwitchRow(tr("Enable Macros", "Bật nút Macro nổi", "启用宏按钮"), cfg.macroEnabled) { on ->
                         if (!on) NvisMacroEngine.stopAll()
                         NvisAssistStore.update(context) { it.copy(macroEnabled = on) }
                     }
-                    NvisSwitchRow(stringResource(R.string.assist_human_cadence), cfg.macroHumanCadence) { on ->
+                    NvisSwitchRow(tr("Human Cadence", "Nhịp bấm tự nhiên", "拟人节奏"), cfg.macroHumanCadence) { on ->
                         NvisAssistStore.update(context) { it.copy(macroHumanCadence = on) }
                     }
-                    cfg.macros.forEach { macro ->
-                        val running = NvisMacroEngine.isRunning(macro.id)
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = nvisInnerBg(),
-                            border = BorderStroke(1.dp, if (running) nvisAccent().copy(alpha = 0.55f) else nvisBorder()),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(macro.name, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                                    Text("${macro.mode.name} · ${macro.steps.size} step(s) · ${macro.interval.toInt()}ms", color = nvisTextMuted(), fontSize = 11.sp)
-                                }
-                                if (inStream) {
-                                    IconButton(
-                                        onClick = { NvisMacroEngine.toggle(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery) },
-                                    ) {
-                                        Icon(
-                                            if (running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                                            contentDescription = macro.name,
-                                            tint = if (running) OpenNowPalette.StatusPoor else nvisAccent(),
-                                        )
-                                    }
-                                }
-                                Switch(
-                                    checked = macro.on,
-                                    onCheckedChange = { enabled ->
-                                        if (!enabled) NvisMacroEngine.stop(macro.id)
-                                        NvisAssistStore.update(context) { cur ->
-                                            cur.copy(macros = cur.macros.map { if (it.id == macro.id) it.copy(on = enabled) else it })
-                                        }
-                                    },
-                                    colors = SwitchDefaults.colors(checkedThumbColor = nvisOnAccent(), checkedTrackColor = nvisAccent()),
-                                )
-                            }
+                    if (cfg.macroHumanCadence) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Micro-Break Every", "Nghỉ ngắn mỗi", "微停顿间隔"), color = nvisTextMuted(), fontSize = 11.5.sp, modifier = Modifier.weight(1f))
+                            IconButton(
+                                onClick = { NvisAssistStore.update(context) { it.copy(macroMicroBreakEvery = (it.macroMicroBreakEvery - 2).coerceAtLeast(0)) } },
+                                modifier = Modifier.size(28.dp),
+                            ) { Icon(Icons.Rounded.Remove, null, tint = nvisText(), modifier = Modifier.size(16.dp)) }
+                            Text(
+                                if (cfg.macroMicroBreakEvery == 0) tr("Off", "Tắt", "关") else "${cfg.macroMicroBreakEvery}",
+                                color = nvisText(), fontSize = 11.5.sp, fontFamily = FontFamily.Monospace,
+                            )
+                            IconButton(
+                                onClick = { NvisAssistStore.update(context) { it.copy(macroMicroBreakEvery = (it.macroMicroBreakEvery + 2).coerceAtMost(40)) } },
+                                modifier = Modifier.size(28.dp),
+                            ) { Icon(Icons.Rounded.Add, null, tint = nvisText(), modifier = Modifier.size(16.dp)) }
                         }
                     }
+                    NvisSwitchRow(tr("Edge-Snap Buttons", "Tự dính cạnh", "吸附边缘"), cfg.btnEdgeSnap) { on ->
+                        NvisAssistStore.update(context) { it.copy(btnEdgeSnap = on) }
+                    }
+                    NvisSwitchRow(tr("Auto-Fade Idle", "Tự làm mờ nút", "闲置透明"), cfg.btnAutoFade) { on ->
+                        NvisAssistStore.update(context) { it.copy(btnAutoFade = on) }
+                    }
+                }
+
+                // Edit Layout + Stop All primary actions
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(
+                        onClick = {
+                            NvisAssistStore.update(context) { it.copy(macroEnabled = true) }
+                            if (inStream) {
+                                NvisAssistStore.editingMacroLayout = true
+                                onClosePanel?.invoke()
+                            } else {
+                                NvisAssistStore.toastText = tr("Launch a game to edit positions", "Vào game để kéo vị trí nút", "进入游戏后拖动布局")
+                            }
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                        color = nvisAccent(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.ViewInAr, null, tint = nvisOnAccent(), modifier = Modifier.size(15.dp))
+                            Text(tr("Edit Layout", "Chỉnh bố cục", "编辑布局"), color = nvisOnAccent(), fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(
+                        onClick = { NvisMacroEngine.stopAll() },
+                        shape = RoundedCornerShape(10.dp),
+                        color = OpenNowPalette.ErrorContainer.copy(alpha = 0.85f),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 9.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.Stop, null, tint = OpenNowPalette.OnErrorContainer, modifier = Modifier.size(15.dp))
+                            Text(tr("Stop All", "Dừng tất cả", "全部停止"), color = OpenNowPalette.OnErrorContainer, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                // Header + Add Macro
+                Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Macro buttons float over native touch streams using isolated slots 5–7.",
-                        color = nvisTextMuted(),
-                        fontSize = 11.sp,
+                        tr("MACROS (${cfg.macros.size})", "DANH SÁCH MACRO (${cfg.macros.size})", "宏列表 (${cfg.macros.size})"),
+                        color = nvisTextMuted(), fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f),
+                    )
+                    Surface(
+                        onClick = { expandedMacroId = NvisAssistStore.addMacro(context) },
+                        shape = CircleShape,
+                        color = nvisAccent().copy(alpha = 0.16f),
+                    ) {
+                        Row(Modifier.padding(horizontal = 9.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Icon(Icons.Rounded.Add, null, tint = nvisAccent(), modifier = Modifier.size(14.dp))
+                            Text(tr("Add", "Thêm", "新建"), color = nvisAccent(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+
+                cfg.macros.forEach { macro ->
+                    NvisMacroEditorCard(
+                        context = context,
+                        macro = macro,
+                        inStream = inStream,
+                        expanded = expandedMacroId == macro.id,
+                        onToggleExpand = { expandedMacroId = if (expandedMacroId == macro.id) null else macro.id },
                     )
                 }
+
+                Text(
+                    tr("Reset Defaults", "Đặt lại mặc định", "恢复默认"),
+                    color = nvisTextMuted(),
+                    fontSize = 11.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().clickable { NvisAssistStore.resetDefaultMacros(context) }.padding(vertical = 6.dp),
+                )
             }
 
-            AssistSubTab.Lyre -> {
-                NvisCard(title = stringResource(R.string.assist_lyre_studio), icon = Icons.Rounded.MusicNote) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
+            else -> {
+                // Lyre Tab: Play Style + Queue Mode + Tags + A-B Loop + Scrub + Floating Mini Bar + Grid
+                NvisCard(title = tr("Cloud Lyre Studio", "Đàn Lyre đám mây", "云端协奏琴"), icon = Icons.Rounded.MusicNote) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        Surface(
                             onClick = { scope.launch { NvisAssistStore.syncCloudLyre() } },
-                            colors = ButtonDefaults.buttonColors(containerColor = nvisAccent(), contentColor = nvisOnAccent()),
+                            shape = RoundedCornerShape(9.dp),
+                            color = nvisAccent(),
                             modifier = Modifier.weight(1f),
                         ) {
-                            Icon(Icons.Rounded.CloudDownload, null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                if (NvisLyreEngine.syncing) stringResource(R.string.assist_syncing)
-                                else stringResource(R.string.assist_sync_count, NvisLyreEngine.songs.size),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                            Row(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.CloudDownload, null, tint = nvisOnAccent(), modifier = Modifier.size(15.dp))
+                                Text(
+                                    if (NvisLyreEngine.syncing) tr("Syncing…", "Đang tải…", "同步中…")
+                                    else tr("Sync (${NvisLyreEngine.songs.size})", "Đồng bộ (${NvisLyreEngine.songs.size})", "同步 (${NvisLyreEngine.songs.size})"),
+                                    color = nvisOnAccent(), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+                                )
+                            }
                         }
                         if (inStream) {
-                            OutlinedButton(onClick = {
-                                NvisLyreEngine.calibratingGrid = !NvisLyreEngine.calibratingGrid
-                                onClosePanel?.invoke()
-                            }) {
-                                Icon(Icons.Rounded.GridOn, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(R.string.assist_grid), fontSize = 12.sp)
+                            Surface(
+                                onClick = {
+                                    NvisLyreEngine.calibratingGrid = !NvisLyreEngine.calibratingGrid
+                                    onClosePanel?.invoke()
+                                },
+                                shape = RoundedCornerShape(9.dp),
+                                color = nvisInnerBg(),
+                                border = BorderStroke(1.dp, nvisBorder()),
+                            ) {
+                                Row(Modifier.padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Rounded.GridOn, null, tint = nvisText(), modifier = Modifier.size(15.dp))
+                                    Text(tr("Grid", "Căn lưới", "校准"), color = nvisText(), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                }
                             }
                         }
                     }
 
-                    if (NvisLyreEngine.isPlaying || NvisLyreEngine.currentSong != null) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = nvisInnerBg(),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        NvisLyreEngine.currentSong?.name ?: "",
-                                        color = nvisText(),
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    IconButton(onClick = { NvisLyreEngine.stop() }, modifier = Modifier.size(30.dp)) {
-                                        Icon(Icons.Rounded.Stop, null, tint = OpenNowPalette.StatusPoor, modifier = Modifier.size(18.dp))
+                    NvisLyreEngine.currentSong?.let { activeSong ->
+                        Surface(shape = RoundedCornerShape(10.dp), color = nvisInnerBg(), modifier = Modifier.fillMaxWidth()) {
+                            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(activeSong.name, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                                    IconButton(onClick = { if (NvisLyreEngine.isPlaying) NvisLyreEngine.stop() else NvisLyreEngine.play(activeSong, cfg) }, modifier = Modifier.size(26.dp)) {
+                                        Icon(if (NvisLyreEngine.isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = if (NvisLyreEngine.isPlaying) OpenNowPalette.StatusPoor else nvisAccent(), modifier = Modifier.size(16.dp))
                                     }
-                                    IconButton(onClick = { NvisLyreEngine.playNext(cfg) }, modifier = Modifier.size(30.dp)) {
-                                        Icon(Icons.Rounded.SkipNext, null, tint = nvisAccent(), modifier = Modifier.size(18.dp))
+                                    IconButton(onClick = { NvisLyreEngine.playNext(cfg) }, modifier = Modifier.size(26.dp)) {
+                                        Icon(Icons.Rounded.SkipNext, null, tint = nvisAccent(), modifier = Modifier.size(16.dp))
                                     }
                                 }
-                                LinearProgressIndicator(
-                                    progress = { NvisLyreEngine.progress },
-                                    color = nvisAccent(),
-                                    trackColor = nvisBorder(),
-                                    modifier = Modifier.fillMaxWidth().height(3.dp),
+                                Slider(
+                                    value = NvisLyreEngine.progress,
+                                    onValueChange = { NvisLyreEngine.seekTo(it) },
+                                    colors = SliderDefaults.colors(thumbColor = nvisAccent(), activeTrackColor = nvisAccent(), inactiveTrackColor = nvisBorder()),
+                                    modifier = Modifier.fillMaxWidth().height(20.dp),
                                 )
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    NvisChoicePill("A", NvisLyreEngine.loopAMs != null, Modifier.weight(1f)) { NvisLyreEngine.markLoopA() }
+                                    NvisChoicePill("B", NvisLyreEngine.loopBMs != null, Modifier.weight(1f)) { NvisLyreEngine.markLoopB() }
+                                    NvisChoicePill(tr("Clear", "Xóa", "清除"), false, Modifier.weight(1f)) { NvisLyreEngine.clearABLoop() }
+                                }
                             }
                         }
+                    }
+
+                    NvisDropdownRow(
+                        label = tr("Play Style", "Phong cách", "演奏风格"),
+                        selectedText = NvisLyreEngine.humanPresets.firstOrNull { it.first == cfg.lyreHumanStyle }?.second ?: "Pro",
+                        options = NvisLyreEngine.humanPresets,
+                        onSelect = { style -> NvisLyreEngine.applyHumanStyle(context, style) },
+                    )
+                    NvisDropdownRow(
+                        label = tr("Queue Mode", "Chế độ phát", "播放模式"),
+                        selectedText = when (cfg.lyreQueueMode) { "loopOne" -> tr("Loop One", "Lặp 1 bài", "单曲循环"); "shuffle" -> tr("Shuffle", "Ngẫu nhiên", "随机"); "once" -> tr("Once", "1 lần", "单次"); else -> tr("Loop All", "Lặp tất cả", "列表循环") },
+                        options = listOf(
+                            "loopAll" to tr("Loop All", "Lặp tất cả", "列表循环"),
+                            "loopOne" to tr("Loop One", "Lặp 1 bài", "单曲循环"),
+                            "shuffle" to tr("Shuffle", "Ngẫu nhiên", "随机"),
+                            "once" to tr("Once", "1 lần", "单次"),
+                        ),
+                        onSelect = { qm -> NvisAssistStore.update(context) { it.copy(lyreQueueMode = qm) } },
+                    )
+                    NvisSwitchRow(tr("Floating Mini Bar", "Thanh nhạc nổi", "悬浮音乐条"), cfg.lyreFloatingBar) { on ->
+                        NvisAssistStore.lyreBarDismissed = false
+                        NvisAssistStore.update(context) { it.copy(lyreFloatingBar = on) }
                     }
 
                     if (NvisLyreEngine.songs.isNotEmpty()) {
+                        val tags = NvisLyreEngine.availableTags()
+                        if (tags.size > 1) {
+                            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                tags.forEach { tag ->
+                                    NvisChoicePill(tag, NvisLyreEngine.activeTag == tag) { NvisLyreEngine.activeTag = tag }
+                                }
+                            }
+                        }
                         OutlinedTextField(
                             value = lyreQuery,
                             onValueChange = { lyreQuery = it },
-                            placeholder = { Text(stringResource(R.string.assist_search_songs), fontSize = 12.sp) },
-                            leadingIcon = { Icon(Icons.Rounded.Search, null, modifier = Modifier.size(18.dp)) },
+                            placeholder = { Text(tr("Search songs", "Tìm bài hát", "搜索曲目"), fontSize = 11.5.sp) },
+                            leadingIcon = { Icon(Icons.Rounded.Search, null, modifier = Modifier.size(16.dp)) },
                             singleLine = true,
+                            textStyle = MaterialTheme.typography.bodySmall.copy(color = nvisText()),
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        val filtered = NvisLyreEngine.songs.filter {
-                            lyreQuery.isBlank() || it.name.contains(lyreQuery, ignoreCase = true)
-                        }.take(12)
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val filtered = NvisLyreEngine.songs.filter { song ->
+                            (NvisLyreEngine.activeTag == "All" || song.tag == NvisLyreEngine.activeTag) &&
+                                (lyreQuery.isBlank() || song.name.contains(lyreQuery, ignoreCase = true))
+                        }.take(18)
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             filtered.forEach { song ->
                                 val isFav = song.id in cfg.lyreFavs
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(nvisInnerBg())
                                         .clickable {
-                                            if (inStream) NvisLyreEngine.play(song, cfg)
-                                            else NvisAssistStore.toastText = "Launch a game to play"
+                                            if (inStream) {
+                                                NvisAssistStore.lyreBarDismissed = false
+                                                NvisLyreEngine.play(song, cfg)
+                                            } else {
+                                                NvisAssistStore.toastText = tr("Launch a game to play", "Vào game để phát đàn", "进入游戏后演奏")
+                                            }
                                         }
-                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                        .padding(horizontal = 8.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Icon(Icons.Rounded.PlayArrow, null, tint = nvisAccent(), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.PlayArrow, null, tint = nvisAccent(), modifier = Modifier.size(16.dp))
                                     Column(Modifier.weight(1f)) {
-                                        Text(song.name, color = nvisText(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text("${song.bpm} BPM · ${song.tag}", color = nvisTextMuted(), fontSize = 10.sp)
+                                        Text(song.name, color = nvisText(), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text("${song.bpm} BPM · ${song.tag}", color = nvisTextMuted(), fontSize = 9.5.sp)
                                     }
                                     IconButton(
                                         onClick = {
                                             NvisAssistStore.update(context) { cur ->
-                                                val nextFavs = if (isFav) cur.lyreFavs - song.id else cur.lyreFavs + song.id
-                                                cur.copy(lyreFavs = nextFavs)
+                                                cur.copy(lyreFavs = if (isFav) cur.lyreFavs - song.id else cur.lyreFavs + song.id)
                                             }
                                         },
-                                        modifier = Modifier.size(28.dp),
+                                        modifier = Modifier.size(26.dp),
                                     ) {
-                                        Icon(
-                                            if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                            null,
-                                            tint = if (isFav) Color(0xFFFF453A) else nvisTextMuted(),
-                                            modifier = Modifier.size(16.dp),
-                                        )
+                                        Icon(if (isFav) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder, null, tint = if (isFav) Color(0xFFFF453A) else nvisTextMuted(), modifier = Modifier.size(15.dp))
                                     }
                                 }
                             }
                         }
                     }
 
-                    NvisSliderRow(stringResource(R.string.assist_speed), cfg.lyreSpeed, 0.5f..1.5f, String.format(Locale.US, "%.2f×", cfg.lyreSpeed)) { v ->
+                    NvisSliderRow(tr("Speed", "Tốc độ", "速度"), cfg.lyreSpeed, 0.5f..1.5f, String.format(Locale.US, "%.2f×", cfg.lyreSpeed)) { v ->
                         NvisAssistStore.update(context) { it.copy(lyreSpeed = v) }
                     }
-                    NvisSliderRow(stringResource(R.string.assist_transpose), cfg.lyreTranspose.toFloat(), -12f..12f, String.format(Locale.US, "%+d st", cfg.lyreTranspose)) { v ->
+                    NvisSliderRow(tr("Transpose", "Chuyển tông", "移调"), cfg.lyreTranspose.toFloat(), -12f..12f, String.format(Locale.US, "%+d st", cfg.lyreTranspose)) { v ->
                         NvisAssistStore.update(context) { it.copy(lyreTranspose = v.roundToInt()) }
                     }
-                    NvisSwitchRow(stringResource(R.string.assist_two_thumb), cfg.lyreTwoThumbCap) { on ->
+                    NvisSwitchRow(tr("Two-Thumb Cap", "Giới hạn 2 ngón", "双指限制"), cfg.lyreTwoThumbCap) { on ->
                         NvisAssistStore.update(context) { it.copy(lyreTwoThumbCap = on) }
                     }
-                    NvisSwitchRow(stringResource(R.string.assist_breath_pause), cfg.lyreBreathPause) { on ->
+                    NvisSwitchRow(tr("Breath Pause", "Nghỉ lấy hơi", "换气停顿"), cfg.lyreBreathPause) { on ->
                         NvisAssistStore.update(context) { it.copy(lyreBreathPause = on) }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NvisMacroEditorCard(
+    context: Context,
+    macro: NvisMacro,
+    inStream: Boolean,
+    expanded: Boolean,
+    onToggleExpand: () -> Unit,
+) {
+    val cfg = NvisAssistStore.config
+    val running = NvisMacroEngine.isRunning(macro.id)
+    fun tr(en: String, vi: String, zh: String = en) = NvisAssistStore.tr(en, vi, zh)
+    fun mutate(fn: (NvisMacro) -> NvisMacro) {
+        NvisAssistStore.update(context) { cur ->
+            cur.copy(macros = cur.macros.map { if (it.id == macro.id) fn(it) else it })
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(11.dp),
+        color = nvisCardBg(),
+        border = BorderStroke(0.75.dp, if (running) nvisAccent().copy(alpha = 0.6f) else nvisBorder()),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    Modifier.weight(1f).clickable(onClick = onToggleExpand),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = nvisTextMuted(), modifier = Modifier.size(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(macro.name, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${macro.mode.name.uppercase(Locale.US)} · ${macro.steps.size} step · ${macro.interval.toInt()}ms", color = nvisTextMuted(), fontSize = 10.sp)
+                    }
+                }
+                if (inStream) {
+                    IconButton(
+                        onClick = { NvisMacroEngine.toggle(macro, cfg.macroHumanCadence, cfg.macroMicroBreakEvery) },
+                        modifier = Modifier.size(28.dp),
+                    ) {
+                        Icon(if (running) Icons.Rounded.Stop else Icons.Rounded.PlayArrow, null, tint = if (running) OpenNowPalette.StatusPoor else nvisAccent(), modifier = Modifier.size(17.dp))
+                    }
+                }
+                Switch(
+                    checked = macro.on,
+                    onCheckedChange = { en ->
+                        if (!en) NvisMacroEngine.stop(macro.id)
+                        mutate { it.copy(on = en) }
+                    },
+                    colors = SwitchDefaults.colors(checkedThumbColor = nvisOnAccent(), checkedTrackColor = nvisAccent()),
+                )
+            }
+
+            if (expanded) {
+                HorizontalDivider(color = nvisBorder(), thickness = 0.5.dp)
+                OutlinedTextField(
+                    value = macro.name,
+                    onValueChange = { name -> mutate { it.copy(name = name) } },
+                    label = { Text(tr("Name", "Tên", "名称"), fontSize = 10.sp) },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodySmall.copy(color = nvisText()),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    NvisChoicePill("Toggle", macro.mode == NvisMacroMode.Toggle, Modifier.weight(1f)) { mutate { it.copy(mode = NvisMacroMode.Toggle) } }
+                    NvisChoicePill("Hold", macro.mode == NvisMacroMode.Hold, Modifier.weight(1f)) { mutate { it.copy(mode = NvisMacroMode.Hold) } }
+                }
+                NvisSliderRow(tr("Interval", "Chu kỳ", "间隔"), macro.interval.toFloat(), 20f..2000f, "${macro.interval.toInt()}ms") { v -> mutate { it.copy(interval = v.toDouble()) } }
+                NvisSliderRow(tr("Button Size", "Cỡ nút", "按钮大小"), macro.btnSizeDp, 38f..72f, "${macro.btnSizeDp.toInt()}dp") { v -> mutate { it.copy(btnSizeDp = v) } }
+                NvisSliderRow(tr("Opacity", "Độ mờ", "透明度"), macro.btnOpacity, 0.45f..1f, "${(macro.btnOpacity * 100).toInt()}%") { v -> mutate { it.copy(btnOpacity = v) } }
+
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("STEPS (${macro.steps.size})", "CÁC BƯỚC (${macro.steps.size})", "步骤 (${macro.steps.size})"), color = nvisTextMuted(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(
+                        tr("+ Add Step", "+ Thêm bước", "+ 添加步骤"),
+                        color = nvisAccent(),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable {
+                            mutate { it.copy(steps = it.steps + NvisMacroStep(t = NvisStepType.Tap, x = 50.0, y = 50.0, hold = 32.0, wait = 80.0)) }
+                        }.padding(4.dp),
+                    )
+                }
+                macro.steps.forEachIndexed { sIdx, step ->
+                    Surface(shape = RoundedCornerShape(8.dp), color = nvisInnerBg(), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("S${sIdx + 1}", color = nvisAccent(), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                                Box(Modifier.weight(1f)) {
+                                    NvisDropdownRow(
+                                        label = "",
+                                        selectedText = step.t.shortLabel,
+                                        options = NvisStepType.entries.map { it.name to it.shortLabel },
+                                        onSelect = { raw ->
+                                            val nt = runCatching { NvisStepType.valueOf(raw) }.getOrDefault(NvisStepType.Tap)
+                                            mutate { m -> m.copy(steps = m.steps.mapIndexed { i, st -> if (i == sIdx) st.copy(t = nt) else st }) }
+                                        },
+                                    )
+                                }
+                                IconButton(
+                                    onClick = { mutate { m -> m.copy(steps = m.steps.filterIndexed { i, _ -> i != sIdx }) } },
+                                    modifier = Modifier.size(24.dp),
+                                ) { Icon(Icons.Rounded.Delete, null, tint = OpenNowPalette.StatusPoor, modifier = Modifier.size(15.dp)) }
+                            }
+                            if (step.t != NvisStepType.Wait && step.t != NvisStepType.Repeat) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Box(Modifier.weight(1f)) {
+                                        NvisSliderRow("X%", step.x.toFloat(), 0f..100f, "${step.x.toInt()}%") { v ->
+                                            mutate { m -> m.copy(steps = m.steps.mapIndexed { i, st -> if (i == sIdx) st.copy(x = v.toDouble()) else st }) }
+                                        }
+                                    }
+                                    Box(Modifier.weight(1f)) {
+                                        NvisSliderRow("Y%", step.y.toFloat(), 0f..100f, "${step.y.toInt()}%") { v ->
+                                            mutate { m -> m.copy(steps = m.steps.mapIndexed { i, st -> if (i == sIdx) st.copy(y = v.toDouble()) else st }) }
+                                        }
+                                    }
+                                }
+                            }
+                            val msVal = if (step.t == NvisStepType.Wait || step.t == NvisStepType.Repeat) step.wait else if (step.t == NvisStepType.Hold || step.t == NvisStepType.Swipe || step.t == NvisStepType.Circle) step.dur else step.hold
+                            NvisSliderRow(tr("Delay/Hold", "Giữ/Chờ", "时间"), msVal.toFloat(), 15f..1500f, "${msVal.toInt()}ms") { v ->
+                                mutate { m ->
+                                    m.copy(steps = m.steps.mapIndexed { i, st ->
+                                        if (i != sIdx) st
+                                        else if (st.t == NvisStepType.Wait || st.t == NvisStepType.Repeat) st.copy(wait = v.toDouble())
+                                        else if (st.t == NvisStepType.Hold || st.t == NvisStepType.Swipe || st.t == NvisStepType.Circle) st.copy(dur = v.toDouble())
+                                        else st.copy(hold = v.toDouble())
+                                    })
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(
+                        onClick = { NvisAssistStore.duplicateMacro(context, macro.id) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = nvisInnerBg(),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(Modifier.padding(vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.ContentCopy, null, tint = nvisText(), modifier = Modifier.size(13.dp))
+                            Text(tr("Duplicate", "Nhân bản", "复制"), color = nvisText(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    Surface(
+                        onClick = { NvisAssistStore.deleteMacro(context, macro.id) },
+                        shape = RoundedCornerShape(8.dp),
+                        color = OpenNowPalette.ErrorContainer.copy(alpha = 0.75f),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Row(Modifier.padding(vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Delete, null, tint = OpenNowPalette.OnErrorContainer, modifier = Modifier.size(13.dp))
+                            Text(tr("Delete", "Xóa", "删除"), color = OpenNowPalette.OnErrorContainer, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NvisMacroLayoutEditorOverlay(
+    context: Context,
+    fullW: Float,
+    fullH: Float,
+    onDone: () -> Unit,
+) {
+    val cfg = NvisAssistStore.config
+    val density = LocalDensity.current
+    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f))) {
+        // Draggable Macro Trigger Buttons
+        cfg.macros.filter { it.on }.forEach { macro ->
+            val sizeDp = macro.btnSizeDp.coerceIn(38f, 72f).dp
+            val halfPx = with(density) { (sizeDp / 2f).roundToPx() }
+            val ox = (macro.btnX / 100f * fullW).roundToInt()
+            val oy = (macro.btnY / 100f * fullH).roundToInt()
+            Surface(
+                shape = CircleShape,
+                color = OpenNowPalette.PanelOverVideo,
+                border = BorderStroke(2.dp, OpenNowPalette.AccentDefault),
+                modifier = Modifier
+                    .offset { IntOffset((ox - halfPx).coerceIn(8, (fullW - halfPx * 2f).roundToInt().coerceAtLeast(8)), (oy - halfPx).coerceIn(12, (fullH - halfPx * 2f).roundToInt().coerceAtLeast(12))) }
+                    .size(sizeDp)
+                    .streamTouchPassthrough("nvis-edit-btn-${macro.id}")
+                    .pointerInput(macro.id, fullW, fullH) {
+                        detectDragGestures(
+                            onDragEnd = {
+                                if (cfg.btnEdgeSnap) {
+                                    NvisAssistStore.update(context) { cur ->
+                                        cur.copy(macros = cur.macros.map { m -> if (m.id == macro.id) m.copy(btnX = if (m.btnX < 50f) 5f else 92f) else m })
+                                    }
+                                }
+                            },
+                        ) { change, dragAmount ->
+                            change.consume()
+                            NvisAssistStore.update(context) { cur ->
+                                cur.copy(macros = cur.macros.map { m ->
+                                    if (m.id == macro.id) m.copy(
+                                        btnX = (m.btnX + dragAmount.x / fullW * 100f).coerceIn(3f, 95f),
+                                        btnY = (m.btnY + dragAmount.y / fullH * 100f).coerceIn(6f, 92f),
+                                    ) else m
+                                })
+                            }
+                        }
+                    },
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(macro.name.take(5), color = OpenNowPalette.AccentDefault, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            // Draggable Step Target Handles
+            val handleHalf = with(density) { 14.dp.roundToPx() }
+            macro.steps.forEachIndexed { sIdx, step ->
+                if (step.t != NvisStepType.Wait && step.t != NvisStepType.Repeat) {
+                    val sx = (step.x.toFloat() / 100f * fullW).roundToInt()
+                    val sy = (step.y.toFloat() / 100f * fullH).roundToInt()
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF1E90FF).copy(alpha = 0.88f),
+                        border = BorderStroke(1.5.dp, Color.White),
+                        modifier = Modifier
+                            .offset { IntOffset((sx - handleHalf).coerceIn(4, (fullW - handleHalf * 2f).roundToInt().coerceAtLeast(4)), (sy - handleHalf).coerceIn(4, (fullH - handleHalf * 2f).roundToInt().coerceAtLeast(4))) }
+                            .size(28.dp)
+                            .streamTouchPassthrough("nvis-edit-step-${macro.id}-$sIdx")
+                            .pointerInput(macro.id, sIdx, fullW, fullH) {
+                                detectDragGestures { change, dragAmount ->
+                                    change.consume()
+                                    NvisAssistStore.update(context) { cur ->
+                                        cur.copy(macros = cur.macros.map { m ->
+                                            if (m.id != macro.id) m
+                                            else m.copy(steps = m.steps.mapIndexed { idx, st ->
+                                                if (idx != sIdx) st
+                                                else st.copy(
+                                                    x = (st.x + dragAmount.x / fullW * 100.0).coerceIn(2.0, 98.0),
+                                                    y = (st.y + dragAmount.y / fullH * 100.0).coerceIn(4.0, 96.0),
+                                                )
+                                            })
+                                        })
+                                    }
+                                }
+                            },
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("${sIdx + 1}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Top Floating Done Bar
+        Surface(
+            shape = CircleShape,
+            color = OpenNowPalette.PanelOverVideo,
+            border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp).streamTouchPassthrough("nvis-edit-done"),
+        ) {
+            Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    NvisAssistStore.tr("Drag buttons & step targets", "Kéo nút & chấm vị trí bước", "拖动按钮与步骤坐标"),
+                    color = OpenNowPalette.TextPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
+                )
+                Surface(
+                    onClick = onDone,
+                    shape = CircleShape,
+                    color = OpenNowPalette.AccentDefault,
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Rounded.Check, null, tint = OpenNowPalette.OnAccent, modifier = Modifier.size(14.dp))
+                        Text(NvisAssistStore.tr("Done", "Xong", "完成"), color = OpenNowPalette.OnAccent, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NvisDropdownRow(
+    label: String,
+    selectedText: String,
+    options: List<Pair<String, String>>,
+    onSelect: (String) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (label.isNotBlank()) {
+            Text(label, color = nvisText(), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box {
+            Surface(
+                onClick = { open = true },
+                shape = RoundedCornerShape(8.dp),
+                color = nvisInnerBg(),
+                border = BorderStroke(0.75.dp, nvisBorder()),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(selectedText, color = nvisAccent(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Icon(Icons.Rounded.ArrowDropDown, null, tint = nvisAccent(), modifier = Modifier.size(16.dp))
+                }
+            }
+            DropdownMenu(
+                expanded = open,
+                onDismissRequest = { open = false },
+                containerColor = nvisCardBg(),
+            ) {
+                options.forEach { (id, title) ->
+                    DropdownMenuItem(
+                        text = { Text(title, color = nvisText(), fontSize = 12.sp) },
+                        onClick = {
+                            open = false
+                            onSelect(id)
+                        },
+                    )
                 }
             }
         }
@@ -1243,21 +1852,23 @@ private fun NvisGameAssistPanelContent(
 private fun NvisCard(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = nvisCardBg(),
         border = if (LocalNvisInStream.current) BorderStroke(0.75.dp, nvisBorder()) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, tint = nvisAccent(), modifier = Modifier.size(16.dp))
-                Text(title, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(icon, null, tint = nvisAccent(), modifier = Modifier.size(15.dp))
+                Text(title, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                trailing?.invoke()
             }
             content()
         }
@@ -1272,15 +1883,16 @@ private fun NvisModeButton(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
-        color = nvisInnerBg(),
-        modifier = modifier.height(38.dp),
+        shape = RoundedCornerShape(9.dp),
+        color = nvisCardBg(),
+        border = BorderStroke(0.75.dp, nvisBorder()),
+        modifier = modifier.height(34.dp),
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
             Text(
                 label,
                 color = nvisText(),
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1298,12 +1910,12 @@ private fun NvisChoicePill(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(8.dp),
         color = if (selected) nvisAccent().copy(alpha = 0.16f) else nvisInnerBg(),
         border = if (selected) BorderStroke(1.dp, nvisAccent().copy(alpha = 0.50f)) else null,
         modifier = modifier,
     ) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
             Text(
                 label,
                 color = if (selected) nvisAccent() else nvisText(),
@@ -1319,11 +1931,11 @@ private fun NvisChoicePill(
 @Composable
 private fun NvisSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().heightIn(min = 34.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, color = nvisText(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = nvisText(), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
@@ -1345,8 +1957,8 @@ private fun NvisSliderRow(
 ) {
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = nvisTextMuted(), fontSize = 12.sp)
-            Text(formatted, color = nvisText(), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+            Text(label, color = nvisTextMuted(), fontSize = 11.sp)
+            Text(formatted, color = nvisText(), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
         Slider(
             value = value.coerceIn(range.start, range.endInclusive),
@@ -1355,7 +1967,9 @@ private fun NvisSliderRow(
             colors = SliderDefaults.colors(
                 thumbColor = nvisAccent(),
                 activeTrackColor = nvisAccent(),
+                inactiveTrackColor = nvisBorder(),
             ),
+            modifier = Modifier.height(22.dp),
         )
     }
 }

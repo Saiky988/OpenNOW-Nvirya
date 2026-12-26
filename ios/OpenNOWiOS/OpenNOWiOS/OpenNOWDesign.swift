@@ -57,7 +57,7 @@ enum AppAppearanceMode: String, CaseIterable, Identifiable {
 
     var label: LocalizedStringKey {
         switch self {
-        case .system: return "System"
+        case .system: return "Follow device"
         case .light: return "Light"
         case .dark: return "Dark"
         }
@@ -80,6 +80,22 @@ enum AppAppearanceMode: String, CaseIterable, Identifiable {
     }
 
     static let storageKey = "OpenNOW.iOS.appearanceMode"
+}
+
+// MARK: - Dynamic Version Info
+
+enum AppVersionInfo {
+    static var marketing: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+    }
+
+    static var build: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+    }
+
+    static var summary: String {
+        "Version \(marketing) · Build \(build) · Saiky988"
+    }
 }
 
 // MARK: - Accent

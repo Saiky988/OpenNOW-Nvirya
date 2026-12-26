@@ -42,7 +42,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .nvirya: return String(localized: "Macros, Auto Lyre, gyro aim, and 24 color filters")
         case .advanced: return String(localized: "Experimental features and diagnostics")
         case .account: return String(localized: "Sign-in, storage, connected stores")
-        case .about: return String(localized: "Version 1.0.143 · Build 143 · Saiky988")
+        case .about: return AppVersionInfo.summary
         }
     }
 
@@ -402,7 +402,7 @@ struct SettingsView: View {
         case .input:
             return store.settings.fingerMouseEnabled ? String(localized: "Touch") : nil
         case .about:
-            return "1.0.140"
+            return AppVersionInfo.marketing
         default:
             return nil
         }
@@ -457,7 +457,7 @@ struct SettingsView: View {
             }
             if SettingsCategory.about.matches(searchText) {
                 NavigationLink(value: SettingsDestination.category(.about)) {
-                    SettingsCategoryLabel(category: .about, value: "1.0.140")
+                    SettingsCategoryLabel(category: .about, value: AppVersionInfo.marketing)
                 }
                 .listRowBackground(OpenNOWPalette.surfaceRaised)
             }
@@ -1761,8 +1761,8 @@ struct SettingsView: View {
             }
             .padding(.vertical, 4)
 
-            LabeledContent("Version", value: "1.0.140")
-            LabeledContent("Build", value: "140")
+            LabeledContent("Version", value: AppVersionInfo.marketing)
+            LabeledContent("Build", value: AppVersionInfo.build)
             LabeledContent("Platform", value: OpenNOWPlatform.displayName)
             LabeledContent("Developer", value: "Saiky988")
         }

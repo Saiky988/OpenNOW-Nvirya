@@ -108,16 +108,32 @@ import kotlin.math.sin
 
 @Composable
 internal fun QueueLoadingScreen(state: OpenNowUiState, viewModel: OpenNowViewModel) {
-    QueueScreenLayout(banner = {
-        if (canShowQueueBanner(state)) {
-            QueueBannerAd(
-                sessionId = state.streamSession?.sessionId.orEmpty(),
-                containerColor = if (state.settings.experimentalSpaceUi) SpaceInk else Panel,
-            )
-        }
-    }) { footerHeight ->
-        ExpressiveSection(enabled = !state.settings.experimentalSpaceUi) {
-            QueueLoadingContent(state, viewModel, footerHeight)
+    val queueColorScheme = androidx.compose.material3.darkColorScheme(
+        primary = OpenNowPalette.AccentDefault,
+        onPrimary = OpenNowPalette.OnAccent,
+        background = OpenNowPalette.Background,
+        surface = OpenNowPalette.Panel,
+        surfaceVariant = OpenNowPalette.PanelAlt,
+        onBackground = OpenNowPalette.TextPrimary,
+        onSurface = OpenNowPalette.TextPrimary,
+        onSurfaceVariant = OpenNowPalette.TextMuted,
+        outlineVariant = OpenNowPalette.PanelHairline,
+        outline = Color.White.copy(alpha = 0.16f),
+        errorContainer = OpenNowPalette.ErrorContainer,
+        onErrorContainer = OpenNowPalette.OnErrorContainer,
+    )
+    MaterialTheme(colorScheme = queueColorScheme) {
+        QueueScreenLayout(banner = {
+            if (canShowQueueBanner(state)) {
+                QueueBannerAd(
+                    sessionId = state.streamSession?.sessionId.orEmpty(),
+                    containerColor = if (state.settings.experimentalSpaceUi) SpaceInk else Panel,
+                )
+            }
+        }) { footerHeight ->
+            ExpressiveSection(enabled = !state.settings.experimentalSpaceUi) {
+                QueueLoadingContent(state, viewModel, footerHeight)
+            }
         }
     }
 }
@@ -241,7 +257,7 @@ private fun QueueLoadingContent(state: OpenNowUiState, viewModel: OpenNowViewMod
         if (state.settings.experimentalSpaceUi) Box(Modifier.fillMaxSize().background(SpaceInk))
         else if (reduceMotion || isSettingUp || hasPlayableAd || !androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-                listOf(accentSurface(), Background),
+                listOf(Color(0xff0d1b14), OpenNowPalette.Background),
             )))
         } else QueueAmbientBackdrop(
             accent = state.settings.uiAccent.color,
@@ -868,9 +884,16 @@ private fun QueueProgressIndicator(
 ) {
     when {
         connectingProgress != null -> ExpressiveProgress(connectingProgress, modifier)
-        LocalReduceMotion.current || LocalInterfaceStyle.current != InterfaceStyle.Material3 -> LinearProgressIndicator(modifier)
-        else -> LinearWavyProgressIndicator(modifier = modifier,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = .2f))
+        LocalReduceMotion.current || LocalInterfaceStyle.current != InterfaceStyle.Material3 -> LinearProgressIndicator(
+            modifier = modifier,
+            color = OpenNowPalette.AccentDefault,
+            trackColor = OpenNowPalette.PanelAlt,
+        )
+        else -> LinearWavyProgressIndicator(
+            modifier = modifier,
+            color = OpenNowPalette.AccentDefault,
+            trackColor = OpenNowPalette.PanelAlt,
+        )
     }
 }
 
@@ -962,7 +985,7 @@ private fun QueueStatusPanel(
                     )
                     if (queuePosition != null) {
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(accentSurface())
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(OpenNowPalette.PanelAlt)
                                 .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .clearAndSetSemantics { contentDescription = queueCopy },
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -1190,10 +1213,28 @@ private fun QueueActions(stack: Boolean, onMinimize: (() -> Unit)?, onCancel: ()
         val height = if (stack) 48.dp else 52.dp
         val padding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
         if (LocalInterfaceStyle.current == InterfaceStyle.Default) {
-            if (onMinimize != null) OutlinedButton(onClick = onMinimize, modifier = layout, contentPadding = padding) {
+            if (onMinimize != null) FilledTonalButton(
+                onClick = onMinimize,
+                modifier = layout.heightIn(min = height),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = OpenNowPalette.PanelAlt,
+                    contentColor = OpenNowPalette.TextPrimary,
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+                contentPadding = padding,
+            ) {
                 Text(stringResource(R.string.action_minimize), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            OutlinedButton(onClick = onCancel, modifier = layout, contentPadding = padding) {
+            OutlinedButton(
+                onClick = onCancel,
+                modifier = layout.heightIn(min = height),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = OpenNowPalette.ErrorContainer.copy(alpha = 0.85f),
+                    contentColor = OpenNowPalette.OnErrorContainer,
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, OpenNowPalette.StatusPoor.copy(alpha = 0.35f)),
+                contentPadding = padding,
+            ) {
                 Text(stringResource(R.string.action_cancel), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         } else {
@@ -1202,8 +1243,10 @@ private fun QueueActions(stack: Boolean, onMinimize: (() -> Unit)?, onCancel: ()
                 modifier = layout.heightIn(min = height),
                 shapes = ButtonDefaults.shapesFor(height),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = accentSurface(), contentColor = MaterialTheme.colorScheme.primary,
+                    containerColor = OpenNowPalette.PanelAlt,
+                    contentColor = OpenNowPalette.TextPrimary,
                 ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, OpenNowPalette.PanelHairline),
                 contentPadding = padding,
             ) {
                 Text(stringResource(R.string.action_minimize), maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1212,6 +1255,11 @@ private fun QueueActions(stack: Boolean, onMinimize: (() -> Unit)?, onCancel: ()
                 onClick = onCancel,
                 modifier = layout.heightIn(min = height),
                 shapes = ButtonDefaults.shapesFor(height),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = OpenNowPalette.ErrorContainer.copy(alpha = 0.85f),
+                    contentColor = OpenNowPalette.OnErrorContainer,
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, OpenNowPalette.StatusPoor.copy(alpha = 0.35f)),
                 contentPadding = padding,
             ) {
                 Text(stringResource(R.string.action_cancel), maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -1,6 +1,11 @@
 package com.opencloudgaming.opennow
 
 import android.graphics.ColorMatrix
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -261,6 +266,8 @@ internal data class NvisMacro(
     val speed: Double = 1.0,
     val btnX: Float = 90f,
     val btnY: Float = 30f,
+    val btnSizeDp: Float = 48f,
+    val btnOpacity: Float = 0.88f,
     val steps: List<NvisMacroStep> = emptyList(),
 ) {
     companion object {
@@ -468,4 +475,101 @@ internal object NvisMacroEngine {
             }
         }
     }
+}
+
+// MARK: - Gyro Motion Aim Engine (Android SensorManager)
+
+internal object NvisGyroEngine : SensorEventListener {
+    private var sensorManager: SensorManager? = null
+    private var running = false
+    private var smoothX = 0f
+    private var smoothY = 0f
+    private var lastNs = 0L
+    private var aimX = 50.0
+    private var aimY = 50.0
+    private var touchActive = false
+
+    fun sync(context: Context, enabled: Boolean) {
+        if (enabled && !running && NvisTouchEngine.isAvailable()) {
+            val mgr = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+            val gyro = mgr.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
+            sensorManager = mgr
+            smoothX = 0f
+            smoothY = 0f
+            lastNs = 0L
+            aimX = 50.0
+            aimY = 50.0
+            touchActive = false
+            running = mgr.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME)
+        } else if ((!enabled || !NvisTouchEngine.isAvailable()) && running) {
+            stop()
+        }
+    }
+
+    fun stop() {
+        runCatching { sensorManager?.unregisterListener(this) }
+        sensorManager = null
+        running = false
+        if (touchActive) {
+            NvisTouchEngine.send(TouchPhase.UP, aimX, aimY, slot = 7)
+            touchActive = false
+        }
+    }
+
+    override fun onSensorChanged(event: SensorEvent?) {
+        val ev = event ?: return
+        val cfg = NvisAssistStore.config
+        if (!cfg.gyroAim || !NvisTouchEngine.isAvailable()) {
+            stop()
+            return
+        }
+        val nowNs = ev.timestamp
+        if (lastNs == 0L) {
+            lastNs = nowNs
+            return
+        }
+        val dt = ((nowNs - lastNs) / 1_000_000_000.0).coerceIn(0.0, 0.05)
+        lastNs = nowNs
+
+        var rx = ev.values[0] // pitch (up/down)
+        var ry = ev.values[1] // yaw (left/right)
+        val dz = cfg.gyroDeadzone.coerceIn(0f, 0.8f)
+        if (kotlin.math.abs(rx) < dz) rx = 0f
+        if (kotlin.math.abs(ry) < dz) ry = 0f
+        if (rx == 0f && ry == 0f) {
+            if (touchActive) {
+                NvisTouchEngine.send(TouchPhase.UP, aimX, aimY, slot = 7)
+                touchActive = false
+                aimX = 50.0
+                aimY = 50.0
+            }
+            return
+        }
+
+        val alpha = (1f - cfg.gyroSmoothing.coerceIn(0.1f, 0.9f)).coerceIn(0.1f, 0.9f)
+        smoothX += (ry - smoothX) * alpha
+        smoothY += (rx - smoothY) * alpha
+        val sens = cfg.gyroSens.coerceIn(0.3f, 4.0f) * 32.0
+        val dySign = if (cfg.gyroInvertY) -1.0 else 1.0
+
+        val dx = -smoothX * sens * dt
+        val dy = smoothY * sens * dt * dySign
+        if (!touchActive) {
+            aimX = 62.0
+            aimY = 50.0
+            NvisTouchEngine.send(TouchPhase.DOWN, aimX, aimY, slot = 7)
+            touchActive = true
+        }
+        aimX = (aimX + dx).coerceIn(22.0, 92.0)
+        aimY = (aimY + dy).coerceIn(14.0, 86.0)
+        NvisTouchEngine.send(TouchPhase.MOVE, aimX, aimY, slot = 7)
+        if (aimX <= 24.0 || aimX >= 90.0 || aimY <= 16.0 || aimY >= 84.0) {
+            NvisTouchEngine.send(TouchPhase.UP, aimX, aimY, slot = 7)
+            aimX = 62.0
+            aimY = 50.0
+            touchActive = false
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 }

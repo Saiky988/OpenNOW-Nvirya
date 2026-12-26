@@ -316,11 +316,11 @@ internal fun HomeScreen(
                 Modifier
                     .fillMaxSize()
                     .padding(
-                        top = storeScreenTopPadding(
+                        top = if (editorialHome) 0.dp else storeScreenTopPadding(
                             controlsInTopBar = controlsInTopBar,
                             phoneLandscapeHero = landscapeLayout && !tvProfile && !resultsOnly,
                         ),
-                        bottom = 12.dp,
+                        bottom = if (editorialHome) 4.dp else 12.dp,
                     ),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -2037,7 +2037,7 @@ private fun StoreGameGrid(
                                     shape = RoundedCornerShape(14.dp),
                                     color = colors.surface,
                                     border = BorderStroke(1.dp, colors.outlineVariant),
-                                    modifier = Modifier.size(66.dp),
+                                    modifier = Modifier.size(58.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(

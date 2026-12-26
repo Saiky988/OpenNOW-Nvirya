@@ -6362,6 +6362,16 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
+            "value": "Hệ thống"
+          }
+        }
+      }
+    },
+    "Follow device": {
+      "localizations": {
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
             "value": "Theo máy"
           }
         }

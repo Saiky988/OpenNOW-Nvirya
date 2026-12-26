@@ -2368,19 +2368,20 @@ private fun NvisHomeTopHeader(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .height(44.dp)
+            .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Image(
             painter = painterResource(R.drawable.opennow_logo_mark),
             contentDescription = null,
-            modifier = Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)),
+            modifier = Modifier.size(22.dp).clip(RoundedCornerShape(6.dp)),
         )
         Text(
             text = stringResource(R.string.app_name),
             color = colors.onBackground,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
         )

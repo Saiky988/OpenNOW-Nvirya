@@ -1172,7 +1172,7 @@ internal fun StreamScreen(
             // Keep the decoded frame untouched when the Quick Menu is open. A full-screen
             // translucent wash over SurfaceViewRenderer looked like a stuck grey compositor
             // layer on physical devices; the panel has its own opaque fill and border.
-            AnimatedStreamMenu(controlsOpen, Modifier.align(Alignment.BottomEnd)) {
+            AnimatedStreamMenu(controlsOpen, Modifier.align(Alignment.CenterEnd)) {
                 StreamControlsPanel(
                     gameTitle = game?.title ?: stringResource(R.string.settings_section_stream),
                     status = (state.queuePosition?.let { "Queue $it" } ?: streamState).takeUnless(::shouldHideStreamStatusText),
@@ -1562,8 +1562,8 @@ internal fun StreamScreen(
 internal fun AnimatedStreamMenu(controlsOpen: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = controlsOpen,
-        enter = fadeIn() + slideInVertically(initialOffsetY = { it / 4 }) + scaleIn(initialScale = 0.96f),
-        exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 4 }) + scaleOut(targetScale = 0.96f),
+        enter = fadeIn() + androidx.compose.animation.slideInHorizontally(initialOffsetX = { it / 3 }),
+        exit = fadeOut() + androidx.compose.animation.slideOutHorizontally(targetOffsetX = { it / 3 }),
         modifier = modifier,
     ) {
         content()

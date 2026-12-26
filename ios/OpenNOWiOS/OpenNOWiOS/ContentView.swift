@@ -90,7 +90,6 @@ struct ContentView: View {
                 MainTabView(initialPage: store.settings.launchPage)
             }
         }
-        .preferredColorScheme(appearanceMode.colorScheme)
         .onAppear { syncAppearanceToWindows(appearanceMode) }
         .onChangeCompat(of: appearanceModeRaw) { _ in
             syncAppearanceToWindows(appearanceMode)
@@ -143,11 +142,22 @@ struct ContentView: View {
 
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
+            if #available(iOS 17.0, *) {
+                windowScene.traitOverrides.userInterfaceStyle = style
+            }
             for window in windowScene.windows {
                 window.overrideUserInterfaceStyle = style
+                if #available(iOS 17.0, *) {
+                    window.traitOverrides.userInterfaceStyle = style
+                }
                 if let tab = findTabBarController(window.rootViewController) {
                     tab.tabBar.standardAppearance = tabBar
                     tab.tabBar.scrollEdgeAppearance = tabBar
+                }
+                if let nav = findNavigationController(window.rootViewController) {
+                    nav.navigationBar.standardAppearance = navBar
+                    nav.navigationBar.scrollEdgeAppearance = navBar
+                    nav.navigationBar.compactAppearance = navBar
                 }
             }
         }
@@ -155,6 +165,15 @@ struct ContentView: View {
     }
 
     #if canImport(UIKit)
+    private func findNavigationController(_ root: UIViewController?) -> UINavigationController? {
+        guard let root else { return nil }
+        if let nav = root as? UINavigationController { return nav }
+        for child in root.children {
+            if let found = findNavigationController(child) { return found }
+        }
+        return findNavigationController(root.presentedViewController)
+    }
+
     private func findTabBarController(_ root: UIViewController?) -> UITabBarController? {
         guard let root else { return nil }
         if let tab = root as? UITabBarController { return tab }

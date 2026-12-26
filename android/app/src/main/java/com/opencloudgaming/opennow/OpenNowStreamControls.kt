@@ -917,16 +917,16 @@ internal fun StreamControlsPanel(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(36.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .height(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
                         .background(OpenNowPalette.PanelRowRest)
-                        .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        .padding(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     val streamActive = !assistTabSelected
                     Surface(
                         onClick = { onButtonTone(); assistTabSelected = false },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(7.dp),
                         color = if (streamActive) OpenNowPalette.PanelRowFocused else Color.Transparent,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     ) {
@@ -934,7 +934,7 @@ internal fun StreamControlsPanel(
                             Text(
                                 stringResource(R.string.stream_tab_stream),
                                 color = if (streamActive) OpenNowPalette.TextPrimary else OpenNowPalette.TextMuted,
-                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 11.5.sp,
                                 fontWeight = if (streamActive) FontWeight.SemiBold else FontWeight.Medium,
                                 maxLines = 1,
                             )
@@ -942,7 +942,7 @@ internal fun StreamControlsPanel(
                     }
                     Surface(
                         onClick = { onButtonTone(); assistTabSelected = true },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = RoundedCornerShape(7.dp),
                         color = if (assistTabSelected) OpenNowPalette.PanelRowFocused else Color.Transparent,
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     ) {
@@ -950,7 +950,7 @@ internal fun StreamControlsPanel(
                             Text(
                                 stringResource(R.string.settings_category_game_assist),
                                 color = if (assistTabSelected) OpenNowPalette.TextPrimary else OpenNowPalette.TextMuted,
-                                style = MaterialTheme.typography.labelMedium,
+                                fontSize = 11.5.sp,
                                 fontWeight = if (assistTabSelected) FontWeight.SemiBold else FontWeight.Medium,
                                 maxLines = 1,
                             )
@@ -1381,18 +1381,18 @@ private fun StreamPanelActionTile(
         shape = RoundedCornerShape(12.dp),
         color = bg,
         border = BorderStroke(0.75.dp, border),
-        modifier = modifier.height(62.dp),
+        modifier = modifier.height(54.dp),
     ) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp),
+            Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+            verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
         ) {
-            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(19.dp))
+            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(18.dp))
             Text(
                 label,
                 color = fg,
-                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1450,7 +1450,9 @@ internal fun StreamPanelFrame(
 ) {
     val doneFocusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    val compactHeight = LocalConfiguration.current.screenHeightDp < 480
+    val config = LocalConfiguration.current
+    val compactHeight = config.screenHeightDp < 480
+    val isLandscape = config.screenWidthDp > config.screenHeightDp
     var expandedPanel by rememberSaveable { mutableStateOf(false) }
     val activity = LocalContext.current as? MainActivity
     DisposableEffect(activity, expandedPanel) {
@@ -1465,9 +1467,21 @@ internal fun StreamPanelFrame(
     }
     Surface(
         modifier = Modifier
-            .then(if (expandedPanel) Modifier.fillMaxSize() else Modifier.padding(if (compactHeight) 6.dp else 14.dp).fillMaxWidth(0.96f).fillMaxHeight(if (compactHeight) 0.96f else 0.88f))
+            .then(
+                when {
+                    expandedPanel -> Modifier.fillMaxSize()
+                    isLandscape -> Modifier
+                        .padding(top = 8.dp, bottom = 8.dp, end = 8.dp)
+                        .width(minOf(350.dp, (config.screenWidthDp * 0.50f).dp))
+                        .fillMaxHeight()
+                    else -> Modifier
+                        .padding(10.dp)
+                        .fillMaxWidth(0.92f)
+                        .fillMaxHeight(0.76f)
+                },
+            )
             .streamTouchPassthrough(PASSTHROUGH_ID_PANEL),
-        shape = RoundedCornerShape(if (expandedPanel) 0.dp else OpenNowRadius.lg + 2.dp),
+        shape = RoundedCornerShape(if (expandedPanel) 0.dp else 16.dp),
         color = if (expandedPanel) MaterialTheme.colorScheme.background else OpenNowPalette.PanelOverVideo,
         contentColor = if (expandedPanel) MaterialTheme.colorScheme.onBackground else TextPrimary,
         border = if (expandedPanel) null else BorderStroke(1.dp, OpenNowPalette.PanelHairline),
@@ -1479,7 +1493,12 @@ internal fun StreamPanelFrame(
                 ControlRowStyle.settings().copy(focusable = true, showFocusRing = true)
             } else {
                 ControlRowStyle.stream().let { style ->
-                    if (compactHeight) style.copy(verticalPadding = 6.dp, horizontalPadding = 12.dp) else style
+                    style.copy(
+                        verticalPadding = if (compactHeight) 5.dp else 7.dp,
+                        horizontalPadding = 10.dp,
+                        labelStyle = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        supportingStyle = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    )
                 }
             },
             LocalControlSectionStyle provides if (expandedPanel) ControlSectionStyle.settings() else ControlSectionStyle.stream(),
@@ -1515,8 +1534,8 @@ internal fun StreamPanelFrame(
             modifier = Modifier
                 .fillMaxSize()
                 .onPreviewKeyEvent { handleVerticalDpadFocusMove(it, focusManager) },
-            contentPadding = PaddingValues(if (compactHeight) 8.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compactHeight) 8.dp else 12.dp),
+            contentPadding = PaddingValues(if (expandedPanel) 12.dp else 10.dp),
+            verticalArrangement = Arrangement.spacedBy(if (expandedPanel) 12.dp else 8.dp),
         ) {
             items(currentPage, compactHeight)
         }
