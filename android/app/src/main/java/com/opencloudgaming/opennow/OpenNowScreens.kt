@@ -2362,7 +2362,8 @@ private fun NvisHomeTopHeader(
     val email = account?.email?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.profile_not_available)
     val paid = tier.contains("ULTIMATE") || tier.contains("PRIORITY") || tier.contains("PERFORMANCE")
-    val canBeHomeLauncher = remember(LocalContext.current) { canActAsHomeLauncher(LocalContext.current) }
+    val context = LocalContext.current
+    val canBeHomeLauncher = remember(context) { canActAsHomeLauncher(context) }
 
     Row(
         Modifier
