@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal data class StreamScreenshotAction(val busy: Boolean, val capture: () -> Unit)
@@ -49,8 +50,16 @@ internal fun rememberStreamScreenshotAction(
             val fileName = streamCaptureFileName(gameTitle, "png")
             scope.launch {
                 var bitmap: Bitmap? = null
+                val hideForShot = NvisAssistStore.config.hideUiWhenCapturing
+                val prevClean = NvisAssistStore.captureCleanMode
+                if (hideForShot) {
+                    NvisAssistStore.captureCleanMode = true
+                    NvisAssistStore.toastText = null
+                    delay(48L)
+                }
                 try {
                     bitmap = client.captureStreamScreenshot()
+                    if (hideForShot) NvisAssistStore.captureCleanMode = prevClean
                     // A renderer/session replacement during readback must not capture the next game.
                     if (currentSessionId != requestedSessionId || !currentStreamReady) return@launch
                     val selectedFolder = folder ?: run {
@@ -69,6 +78,7 @@ internal fun rememberStreamScreenshotAction(
                     NativeInputDiagnostics.add("screenshot failed: ${error.javaClass.simpleName}")
                     Toast.makeText(context, R.string.stream_screenshot_failed, Toast.LENGTH_LONG).show()
                 } finally {
+                    if (hideForShot) NvisAssistStore.captureCleanMode = prevClean
                     bitmap?.recycle()
                     folderResult?.cancel()
                     folderResult = null

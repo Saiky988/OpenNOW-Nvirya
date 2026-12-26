@@ -135,8 +135,16 @@ struct NviryaToolkitOverlay: View {
     var hudHidden: Bool = false
     var onOpenControls: () -> Void = {}
 
-    private var effectiveHidden: Bool {
-        store.uiHiddenByGesture || hudHidden
+    private var captureHidden: Bool {
+        store.isCaptureHidingAllUI
+    }
+
+    private var menuHidden: Bool {
+        captureHidden || store.uiHiddenByGesture || hudHidden
+    }
+
+    private var macrosHidden: Bool {
+        captureHidden || (menuHidden && !store.cfg.keepMacrosWhenUiHidden)
     }
 
     var body: some View {
@@ -145,27 +153,27 @@ struct NviryaToolkitOverlay: View {
                 videoFilterOverlay
                     .allowsHitTesting(false)
 
-                if store.cfg.crosshair != .off && isStreaming {
+                if store.cfg.crosshair != .off && isStreaming && !captureHidden {
                     crosshairView
                         .allowsHitTesting(false)
                 }
 
-                if isStreaming && store.cfg.sessionTimer && !effectiveHidden {
+                if isStreaming && store.cfg.sessionTimer && !menuHidden {
                     SessionTimerBadgeView(clock: store.sessionClock)
                         .position(x: geo.size.width * 0.5, y: max(14, geo.safeAreaInsets.top + 10))
                         .allowsHitTesting(false)
                 }
 
-                if isStreaming && store.cfg.macroEnabled && (!effectiveHidden || store.editingLayout) {
+                if isStreaming && store.cfg.macroEnabled && (!macrosHidden || store.editingLayout) {
                     floatingMacroButtons(in: geo.size)
                 }
 
-                if isStreaming && store.cfg.quickBall && !effectiveHidden && !store.editingLayout {
+                if isStreaming && store.cfg.quickBall && !menuHidden && !store.editingLayout {
                     quickBallView(in: geo.size)
                 }
 
                 if isStreaming {
-                    if !effectiveHidden {
+                    if !macrosHidden {
                         LyreFloatingBarHost(store: store, lyre: store.lyre, screenSize: geo.size)
                     }
                     LyreCalibrationHost(store: store, lyre: store.lyre, screenSize: geo.size)
@@ -183,7 +191,7 @@ struct NviryaToolkitOverlay: View {
                     afkBlackoutOverlay
                 }
 
-                if let msg = store.toastMessage {
+                if !captureHidden, let msg = store.toastMessage {
                     toastView(msg)
                         .position(x: geo.size.width * 0.5, y: geo.size.height - 56)
                         .allowsHitTesting(false)
@@ -191,7 +199,20 @@ struct NviryaToolkitOverlay: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .onAppear {
+                store.isSystemCaptured = UIScreen.main.isCaptured
                 store.bind(inputBridge: inputBridge, isStreaming: isStreaming)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIScreen.capturedDidChangeNotification)) { _ in
+                let captured = UIScreen.main.isCaptured
+                if captured && !store.isSystemCaptured {
+                    store.captureTempReveal = false
+                    if store.cfg.hideUiWhenCapturing {
+                        store.toastMessage = nil
+                    }
+                } else if !captured {
+                    store.captureTempReveal = false
+                }
+                store.isSystemCaptured = captured
             }
             .onChange(of: isStreaming) { active in
                 store.bind(inputBridge: inputBridge, isStreaming: active)
@@ -1342,6 +1363,8 @@ struct StreamControlsAssistTab: View {
             // Session, Gesture & Protection
             VStack(alignment: .leading, spacing: 10) {
                 Toggle(store.tr("3-Finger Double-Tap UI"), isOn: $store.cfg.threeFingerToggleUI).font(.subheadline)
+                Toggle(store.tr("Keep Macros When UI Hidden"), isOn: $store.cfg.keepMacrosWhenUiHidden).font(.subheadline)
+                Toggle(store.tr("Hide UI When Capturing"), isOn: $store.cfg.hideUiWhenCapturing).font(.subheadline)
                 Toggle(store.tr("Session Countdown"), isOn: $store.cfg.sessionTimer).font(.subheadline)
                 if store.cfg.sessionTimer {
                     HStack {
@@ -1388,6 +1411,18 @@ struct StreamControlsAssistTab: View {
                             .foregroundStyle(.white)
                     }.buttonStyle(.plain)
                 }
+
+                Button {
+                    store.enterCleanCaptureMode()
+                    onDismissPanel()
+                } label: {
+                    Label(store.tr("Clean Capture Mode"), systemImage: "camera.viewfinder")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity).padding(.vertical, 9)
+                        .background(AssistMatte.field, in: RoundedRectangle(cornerRadius: 10))
+                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(AssistMatte.border, lineWidth: 1))
+                        .foregroundStyle(AssistMatte.accent)
+                }.buttonStyle(.plain)
 
                 Button {
                     store.unstickInput()
@@ -1501,6 +1536,8 @@ struct GameAssistSettingsView: View {
                 Text("中文").tag(NviryaLang.zh)
             }
             Toggle(store.tr("3-Finger Double-Tap UI"), isOn: $store.cfg.threeFingerToggleUI)
+            Toggle(store.tr("Keep Macros When UI Hidden"), isOn: $store.cfg.keepMacrosWhenUiHidden)
+            Toggle(store.tr("Hide UI When Capturing"), isOn: $store.cfg.hideUiWhenCapturing)
             Toggle(store.tr("Session Countdown"), isOn: $store.cfg.sessionTimer)
             Picker(store.tr("Tier Limit"), selection: $store.cfg.sessionLimitMin) {
                 Text("60 min").tag(60)

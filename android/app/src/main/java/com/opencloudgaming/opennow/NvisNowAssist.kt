@@ -67,6 +67,7 @@ import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.ViewInAr
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -192,6 +193,8 @@ internal object NvisFilters {
 internal data class NvisAssistConfig(
     val threeFingerToggleUi: Boolean = true,
     val threeFingerAction: String = NvisGestureAction.OPEN_MENU, // openMenu or toggleUi
+    val keepMacrosWhenUiHidden: Boolean = true,
+    val hideUiWhenCapturing: Boolean = true,
     val quickBall: Boolean = true,
     val quickBallX: Float = 4f,
     val quickBallY: Float = 48f,
@@ -262,7 +265,20 @@ internal object NvisAssistStore {
     var config by mutableStateOf(NvisAssistConfig())
         private set
     var uiHiddenByGesture by mutableStateOf(false)
+    var isRecordingActive by mutableStateOf(false)
+    var captureCleanMode by mutableStateOf(false)
+    var captureTempReveal by mutableStateOf(false)
     var afkBlackout by mutableStateOf(false)
+
+    val isCaptureHidingAllUI: Boolean
+        get() = captureCleanMode || (config.hideUiWhenCapturing && isRecordingActive && !captureTempReveal)
+
+    fun enterCleanCaptureMode() {
+        captureCleanMode = true
+        captureTempReveal = false
+        editingMacroLayout = false
+        toastText = null
+    }
     var touchLocked by mutableStateOf(false)
     var sessionStartedAtMs by mutableLongStateOf(SystemClock.elapsedRealtime())
     var toastText by mutableStateOf<String?>(null)
@@ -355,6 +371,8 @@ internal object NvisAssistStore {
     private var lastTopTapDownMs = 0L
 
     fun requestMenuToggle() {
+        if (captureCleanMode) captureCleanMode = false
+        if (isRecordingActive) captureTempReveal = true
         if (uiHiddenByGesture) uiHiddenByGesture = false
         menuToggleToken += 1
     }
@@ -366,7 +384,7 @@ internal object NvisAssistStore {
         val action = event.actionMasked
         val count = event.pointerCount
 
-        if (config.threeFingerToggleUi) {
+        if (config.threeFingerToggleUi || captureCleanMode || uiHiddenByGesture || (config.hideUiWhenCapturing && isRecordingActive && !captureTempReveal)) {
             if (count >= 3 && (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_DOWN) && threeFingerArmed) {
                 threeFingerArmed = false
                 val now = SystemClock.uptimeMillis()
@@ -468,13 +486,56 @@ internal object NvisAssistStore {
     }
 
     fun toggleUiByGesture() {
-        if (!config.threeFingerToggleUi) return
+        if (captureCleanMode) {
+            captureCleanMode = false
+            uiHiddenByGesture = false
+            toastText = tr("UI Shown", "Đã hiện UI", "界面已显示")
+            return
+        }
+        if (config.hideUiWhenCapturing && isRecordingActive && !captureTempReveal) {
+            captureTempReveal = true
+            uiHiddenByGesture = false
+            toastText = tr("UI Shown", "Đã hiện UI", "界面已显示")
+            return
+        }
+        if (!config.threeFingerToggleUi) {
+            if (uiHiddenByGesture) {
+                uiHiddenByGesture = false
+                toastText = tr("UI Shown", "Đã hiện UI", "界面已显示")
+            }
+            return
+        }
         uiHiddenByGesture = !uiHiddenByGesture
-        toastText = if (uiHiddenByGesture) "UI Hidden · 3-finger double-tap to show" else "UI Shown"
+        toastText = if (uiHiddenByGesture) {
+            if (config.keepMacrosWhenUiHidden) {
+                tr("Menu Hidden (Macros kept · 3-finger double-tap)", "Đã ẩn Menu (giữ Macro · chạm đúp 3 ngón)", "菜单已隐藏（保留宏 · 三指双击显示）")
+            } else {
+                tr("UI Hidden · 3-finger double-tap to show", "Đã ẩn UI (chạm đúp 3 ngón để hiện)", "界面已隐藏（三指双击显示）")
+            }
+        } else {
+            tr("UI Shown", "Đã hiện UI", "界面已显示")
+        }
     }
 
     fun handleThreeFingerDoubleTap(onOpenControls: (() -> Unit)?) {
-        if (!config.threeFingerToggleUi) return
+        if (captureCleanMode || (config.hideUiWhenCapturing && isRecordingActive && !captureTempReveal)) {
+            captureCleanMode = false
+            if (isRecordingActive) captureTempReveal = true
+            uiHiddenByGesture = false
+            if (config.threeFingerAction == NvisGestureAction.OPEN_MENU && onOpenControls != null) {
+                onOpenControls()
+            } else {
+                toastText = tr("UI Shown", "Đã hiện UI", "界面已显示")
+            }
+            return
+        }
+        if (!config.threeFingerToggleUi) {
+            if (uiHiddenByGesture) {
+                uiHiddenByGesture = false
+                toastText = tr("UI Shown", "Đã hiện UI", "界面已显示")
+            }
+            return
+        }
         if (config.threeFingerAction == NvisGestureAction.OPEN_MENU && onOpenControls != null) {
             if (uiHiddenByGesture) uiHiddenByGesture = false
             onOpenControls()
@@ -551,7 +612,8 @@ internal fun NvisNowStreamAssistOverlay(
             )
         }
 
-        if (isStreaming && cfg.crosshairStyle != "off") {
+        val captureHidden = NvisAssistStore.isCaptureHidingAllUI
+        if (isStreaming && cfg.crosshairStyle != "off" && !captureHidden) {
             val chColor = Color(cfg.crosshairColor).copy(alpha = cfg.crosshairOpacity.coerceIn(0.2f, 1f))
             val chSize = cfg.crosshairSize.coerceIn(6f, 36f)
             Canvas(Modifier.fillMaxSize()) {
@@ -577,8 +639,8 @@ internal fun NvisNowStreamAssistOverlay(
             }
         }
 
-        val effectiveHidden = NvisAssistStore.uiHiddenByGesture || hudHidden
-        if (isStreaming && cfg.sessionTimer && !effectiveHidden) {
+        val menuHidden = captureHidden || NvisAssistStore.uiHiddenByGesture || hudHidden
+        if (isStreaming && cfg.sessionTimer && !menuHidden) {
             NvisSessionTimerPill(
                 limitMin = cfg.sessionLimitMin,
                 startedAtMs = NvisAssistStore.sessionStartedAtMs,
@@ -604,7 +666,13 @@ internal fun NvisNowFloatingControlsOverlay(
     val density = LocalDensity.current
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val cfg = NvisAssistStore.config
-    val effectiveHidden = NvisAssistStore.uiHiddenByGesture || hudHidden
+    val captureHidden = NvisAssistStore.isCaptureHidingAllUI
+    val menuHidden = captureHidden || NvisAssistStore.uiHiddenByGesture || hudHidden
+    val macrosHidden = captureHidden || hudHidden || (NvisAssistStore.uiHiddenByGesture && !cfg.keepMacrosWhenUiHidden)
+
+    LaunchedEffect(captureHidden) {
+        if (captureHidden) NvisAssistStore.toastText = null
+    }
 
     // Sync Android Gyroscope Aim Engine lifecycle with live stream
     DisposableEffect(context, isStreaming, cfg.gyroAim) {
@@ -628,7 +696,7 @@ internal fun NvisNowFloatingControlsOverlay(
 
         // 1. Floating Macro Trigger Buttons (LOCKED by default — tap/hold never drags by mistake!)
         // Dragging only works inside NvisMacroLayoutEditorOverlay via "Edit Layout".
-        if (isStreaming && cfg.macroEnabled && !effectiveHidden && !NvisAssistStore.editingMacroLayout) {
+        if (isStreaming && cfg.macroEnabled && !macrosHidden && !NvisAssistStore.editingMacroLayout) {
             cfg.macros.filter { it.on }.forEach { macro ->
                 val running = NvisMacroEngine.isRunning(macro.id)
                 val sizeDp = macro.btnSizeDp.coerceIn(38f, 72f).dp
@@ -690,7 +758,7 @@ internal fun NvisNowFloatingControlsOverlay(
 
         // 1c. Floating Mini Lyre Music Bar
         if (isStreaming && cfg.lyreFloatingBar && !NvisAssistStore.lyreBarDismissed &&
-            !effectiveHidden && NvisLyreEngine.currentSong != null && !NvisLyreEngine.calibratingGrid
+            !macrosHidden && NvisLyreEngine.currentSong != null && !NvisLyreEngine.calibratingGrid
         ) {
             NvisLyreFloatingBarOverlay(
                 onOpenControls = onOpenControls,
@@ -699,7 +767,7 @@ internal fun NvisNowFloatingControlsOverlay(
         }
 
         // 2. Floating Quick Ball (1-tap ALWAYS opens Stream Controls; drag moves it)
-        if (isStreaming && cfg.quickBall && !effectiveHidden) {
+        if (isStreaming && cfg.quickBall && !menuHidden) {
             val ballSizeDp = 46.dp
             val ballSizePx = with(density) { ballSizeDp.roundToPx() }
             val maxX = (fullW - ballSizePx - 8f).roundToInt().coerceAtLeast(8)
@@ -818,23 +886,25 @@ internal fun NvisNowFloatingControlsOverlay(
             }
         }
 
-        // 6. Toast Pill
-        NvisAssistStore.toastText?.let { msg ->
-            Surface(
-                shape = CircleShape,
-                color = OpenNowPalette.PanelOverVideo,
-                border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 44.dp),
-            ) {
-                Text(
-                    msg,
-                    color = OpenNowPalette.TextPrimary,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                )
+        // 6. Toast Pill (suppressed during clean capture / recording)
+        if (!captureHidden) {
+            NvisAssistStore.toastText?.let { msg ->
+                Surface(
+                    shape = CircleShape,
+                    color = OpenNowPalette.PanelOverVideo,
+                    border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 44.dp),
+                ) {
+                    Text(
+                        msg,
+                        color = OpenNowPalette.TextPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
+                    )
+                }
             }
         }
     }
@@ -1159,6 +1229,58 @@ private fun NvisGameAssistPanelContent(
                                 modifier = Modifier.weight(1f),
                                 onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.TOGGLE_UI) } },
                             )
+                        }
+                    }
+                    NvisSwitchRow(tr("Keep Macros When UI Hidden", "Giữ nút Macro khi ẩn Menu", "隐藏菜单时保留宏按钮"), cfg.keepMacrosWhenUiHidden) { on ->
+                        NvisAssistStore.update(context) { it.copy(keepMacrosWhenUiHidden = on) }
+                    }
+                    NvisSwitchRow(tr("Hide UI When Capturing", "Ẩn Menu & nút khi chụp/quay", "录屏/截图时隐藏界面与按钮"), cfg.hideUiWhenCapturing) { on ->
+                        NvisAssistStore.update(context) { it.copy(hideUiWhenCapturing = on) }
+                    }
+                    if (inStream) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                onClick = {
+                                    NvisAssistStore.captureCleanMode = false
+                                    NvisAssistStore.uiHiddenByGesture = true
+                                    NvisAssistStore.toastText = if (cfg.keepMacrosWhenUiHidden) {
+                                        tr("Menu Hidden (Macros kept · 3-finger double-tap)", "Đã ẩn Menu (giữ Macro · chạm đúp 3 ngón)", "菜单已隐藏（保留宏 · 三指双击显示）")
+                                    } else {
+                                        tr("UI Hidden · 3-finger double-tap to show", "Đã ẩn UI (chạm đúp 3 ngón để hiện)", "界面已隐藏（三指双击显示）")
+                                    }
+                                    onClosePanel?.invoke()
+                                },
+                                shape = RoundedCornerShape(9.dp),
+                                color = nvisInnerBg(),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Row(
+                                    Modifier.padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Rounded.VisibilityOff, null, tint = nvisText(), modifier = Modifier.size(14.dp))
+                                    Text(tr("Hide Menu", "Ẩn Menu", "隐藏菜单"), color = nvisText(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
+                            Surface(
+                                onClick = {
+                                    NvisAssistStore.enterCleanCaptureMode()
+                                    onClosePanel?.invoke()
+                                },
+                                shape = RoundedCornerShape(9.dp),
+                                color = nvisAccent().copy(alpha = 0.16f),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Row(
+                                    Modifier.padding(vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(Icons.Rounded.NightsStay, null, tint = nvisAccent(), modifier = Modifier.size(14.dp))
+                                    Text(tr("Clean Capture", "Chụp/Quay sạch", "纯净录屏"), color = nvisAccent(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            }
                         }
                     }
                     NvisSwitchRow(tr("Floating Quick Ball", "Nút nổi Quick Ball", "悬浮球"), cfg.quickBall) { on ->

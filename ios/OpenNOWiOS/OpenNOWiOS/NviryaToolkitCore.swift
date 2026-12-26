@@ -124,7 +124,11 @@ enum NviryaTr {
         "Copy Config": "Chép JSON",
         "Import Config": "Nhập JSON",
         "UI Hidden (3-finger double-tap to show)": "Đã ẩn UI (chạm đúp 3 ngón để hiện)",
-        "UI Shown": "Đã hiện UI"
+        "Menu Hidden (Macros kept · 3-finger double-tap)": "Đã ẩn Menu (giữ Macro · chạm đúp 3 ngón)",
+        "UI Shown": "Đã hiện UI",
+        "Keep Macros When UI Hidden": "Giữ nút Macro khi ẩn Menu",
+        "Hide UI When Capturing": "Ẩn Menu & nút khi chụp/quay",
+        "Clean Capture Mode": "Chế độ chụp/quay sạch"
     ]
 
     private static let zh: [String: String] = [
@@ -215,7 +219,11 @@ enum NviryaTr {
         "Copy Config": "复制 JSON",
         "Import Config": "导入 JSON",
         "UI Hidden (3-finger double-tap to show)": "界面已隐藏（三指双击显示）",
-        "UI Shown": "界面已显示"
+        "Menu Hidden (Macros kept · 3-finger double-tap)": "菜单已隐藏（保留宏 · 三指双击显示）",
+        "UI Shown": "界面已显示",
+        "Keep Macros When UI Hidden": "隐藏菜单时保留宏按钮",
+        "Hide UI When Capturing": "录屏/截图时隐藏界面与按钮",
+        "Clean Capture Mode": "纯净录屏/截图模式"
     ]
 }
 
@@ -457,6 +465,8 @@ struct NviryaConfig: Codable, Equatable {
     var lang: NviryaLang = .auto
     var uiTheme: NviryaUITheme = .auto
     var threeFingerToggleUI: Bool = true
+    var keepMacrosWhenUiHidden: Bool = true
+    var hideUiWhenCapturing: Bool = true
     var quickBall: Bool = false
     var quickBallX: Double = 5
     var quickBallY: Double = 52
@@ -509,6 +519,77 @@ struct NviryaConfig: Codable, Equatable {
     var lyreSharpMode: String = "nearest"
     var lyreRowOrder: String = "highTop"
     var lyreFavs: [String] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case lang, uiTheme, threeFingerToggleUI, keepMacrosWhenUiHidden, hideUiWhenCapturing
+        case quickBall, quickBallX, quickBallY, sessionTimer, sessionLimitMin, afkGuard, oledDim
+        case fxPresetId, fxContrast, fxSaturation, fxBrightness, fxHueDeg, fxGrayscale, fxTintAlpha, fxVignette
+        case crosshair, crosshairSize, crosshairHex, crosshairOpacity
+        case gyroAim, gyroSens, gyroSmoothing, gyroDeadzone, gyroInvertY
+        case macroEnabled, macroHumanCadence, macroMicroBreakEvery, btnEdgeSnap, btnAutoFade, macros
+        case lyreGrid, lyreSpeed, lyreTranspose, lyreHumanStyle, lyreTimingJitter, lyreRubato, lyreChordSpread
+        case lyreTwoThumbCap, lyreSlipMode, lyreSlipRate, lyreBreathPause, lyreHandDrift
+        case lyreQueueMode, lyreTouchMode, lyreSharpMode, lyreRowOrder, lyreFavs
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        lang = try c.decodeIfPresent(NviryaLang.self, forKey: .lang) ?? lang
+        uiTheme = try c.decodeIfPresent(NviryaUITheme.self, forKey: .uiTheme) ?? uiTheme
+        threeFingerToggleUI = try c.decodeIfPresent(Bool.self, forKey: .threeFingerToggleUI) ?? threeFingerToggleUI
+        keepMacrosWhenUiHidden = try c.decodeIfPresent(Bool.self, forKey: .keepMacrosWhenUiHidden) ?? keepMacrosWhenUiHidden
+        hideUiWhenCapturing = try c.decodeIfPresent(Bool.self, forKey: .hideUiWhenCapturing) ?? hideUiWhenCapturing
+        quickBall = try c.decodeIfPresent(Bool.self, forKey: .quickBall) ?? quickBall
+        quickBallX = try c.decodeIfPresent(Double.self, forKey: .quickBallX) ?? quickBallX
+        quickBallY = try c.decodeIfPresent(Double.self, forKey: .quickBallY) ?? quickBallY
+        sessionTimer = try c.decodeIfPresent(Bool.self, forKey: .sessionTimer) ?? sessionTimer
+        sessionLimitMin = try c.decodeIfPresent(Int.self, forKey: .sessionLimitMin) ?? sessionLimitMin
+        afkGuard = try c.decodeIfPresent(Bool.self, forKey: .afkGuard) ?? afkGuard
+        oledDim = try c.decodeIfPresent(Double.self, forKey: .oledDim) ?? oledDim
+        fxPresetId = try c.decodeIfPresent(String.self, forKey: .fxPresetId) ?? fxPresetId
+        fxContrast = try c.decodeIfPresent(Double.self, forKey: .fxContrast) ?? fxContrast
+        fxSaturation = try c.decodeIfPresent(Double.self, forKey: .fxSaturation) ?? fxSaturation
+        fxBrightness = try c.decodeIfPresent(Double.self, forKey: .fxBrightness) ?? fxBrightness
+        fxHueDeg = try c.decodeIfPresent(Double.self, forKey: .fxHueDeg) ?? fxHueDeg
+        fxGrayscale = try c.decodeIfPresent(Double.self, forKey: .fxGrayscale) ?? fxGrayscale
+        fxTintAlpha = try c.decodeIfPresent(Double.self, forKey: .fxTintAlpha) ?? fxTintAlpha
+        fxVignette = try c.decodeIfPresent(Double.self, forKey: .fxVignette) ?? fxVignette
+        crosshair = try c.decodeIfPresent(NviryaCrosshairStyle.self, forKey: .crosshair) ?? crosshair
+        crosshairSize = try c.decodeIfPresent(Double.self, forKey: .crosshairSize) ?? crosshairSize
+        crosshairHex = try c.decodeIfPresent(UInt32.self, forKey: .crosshairHex) ?? crosshairHex
+        crosshairOpacity = try c.decodeIfPresent(Double.self, forKey: .crosshairOpacity) ?? crosshairOpacity
+        gyroAim = try c.decodeIfPresent(Bool.self, forKey: .gyroAim) ?? gyroAim
+        gyroSens = try c.decodeIfPresent(Double.self, forKey: .gyroSens) ?? gyroSens
+        gyroSmoothing = try c.decodeIfPresent(Double.self, forKey: .gyroSmoothing) ?? gyroSmoothing
+        gyroDeadzone = try c.decodeIfPresent(Double.self, forKey: .gyroDeadzone) ?? gyroDeadzone
+        gyroInvertY = try c.decodeIfPresent(Bool.self, forKey: .gyroInvertY) ?? gyroInvertY
+        macroEnabled = try c.decodeIfPresent(Bool.self, forKey: .macroEnabled) ?? macroEnabled
+        macroHumanCadence = try c.decodeIfPresent(Bool.self, forKey: .macroHumanCadence) ?? macroHumanCadence
+        macroMicroBreakEvery = try c.decodeIfPresent(Int.self, forKey: .macroMicroBreakEvery) ?? macroMicroBreakEvery
+        btnEdgeSnap = try c.decodeIfPresent(Bool.self, forKey: .btnEdgeSnap) ?? btnEdgeSnap
+        btnAutoFade = try c.decodeIfPresent(Bool.self, forKey: .btnAutoFade) ?? btnAutoFade
+        macros = try c.decodeIfPresent([NviryaMacro].self, forKey: .macros) ?? macros
+        lyreGrid = try c.decodeIfPresent(NviryaLyreGridRect.self, forKey: .lyreGrid) ?? lyreGrid
+        lyreSpeed = try c.decodeIfPresent(Double.self, forKey: .lyreSpeed) ?? lyreSpeed
+        lyreTranspose = try c.decodeIfPresent(Int.self, forKey: .lyreTranspose) ?? lyreTranspose
+        lyreHumanStyle = try c.decodeIfPresent(String.self, forKey: .lyreHumanStyle) ?? lyreHumanStyle
+        lyreTimingJitter = try c.decodeIfPresent(Double.self, forKey: .lyreTimingJitter) ?? lyreTimingJitter
+        lyreRubato = try c.decodeIfPresent(Double.self, forKey: .lyreRubato) ?? lyreRubato
+        lyreChordSpread = try c.decodeIfPresent(Double.self, forKey: .lyreChordSpread) ?? lyreChordSpread
+        lyreTwoThumbCap = try c.decodeIfPresent(Bool.self, forKey: .lyreTwoThumbCap) ?? lyreTwoThumbCap
+        lyreSlipMode = try c.decodeIfPresent(String.self, forKey: .lyreSlipMode) ?? lyreSlipMode
+        lyreSlipRate = try c.decodeIfPresent(Double.self, forKey: .lyreSlipRate) ?? lyreSlipRate
+        lyreBreathPause = try c.decodeIfPresent(Bool.self, forKey: .lyreBreathPause) ?? lyreBreathPause
+        lyreHandDrift = try c.decodeIfPresent(Double.self, forKey: .lyreHandDrift) ?? lyreHandDrift
+        lyreQueueMode = try c.decodeIfPresent(String.self, forKey: .lyreQueueMode) ?? lyreQueueMode
+        lyreTouchMode = try c.decodeIfPresent(String.self, forKey: .lyreTouchMode) ?? lyreTouchMode
+        lyreSharpMode = try c.decodeIfPresent(String.self, forKey: .lyreSharpMode) ?? lyreSharpMode
+        lyreRowOrder = try c.decodeIfPresent(String.self, forKey: .lyreRowOrder) ?? lyreRowOrder
+        lyreFavs = try c.decodeIfPresent([String].self, forKey: .lyreFavs) ?? lyreFavs
+    }
 
     var hasVideoAdjustments: Bool {
         abs(fxContrast - 1.0) > 0.005 ||
@@ -689,7 +770,14 @@ final class NviryaToolkitStore: ObservableObject {
     @Published var touchLocked = false
     @Published var afkBlackout = false
     @Published var uiHiddenByGesture = false
+    @Published var isSystemCaptured = false
+    @Published var captureHidden = false
+    @Published var captureTempReveal = false
     @Published var runningMacroIDs: Set<String> = []
+
+    var isCaptureHidingAllUI: Bool {
+        captureHidden || (cfg.hideUiWhenCapturing && isSystemCaptured && !captureTempReveal)
+    }
     @Published var toastMessage: String?
     @Published var idleFaded = false
 
@@ -741,6 +829,8 @@ final class NviryaToolkitStore: ObservableObject {
                 afkBlackout = false
                 editingLayout = false
                 uiHiddenByGesture = false
+                captureHidden = false
+                captureTempReveal = false
             }
         }
         gyroEngine.update(enabled: cfg.gyroAim, config: cfg, touchEngine: touchEngine, isStreaming: isStreaming && !panelOpen && !editingLayout)
@@ -751,6 +841,11 @@ final class NviryaToolkitStore: ObservableObject {
     }
 
     func showToast(_ msg: String, seconds: Double = 2.0) {
+        if isCaptureHidingAllUI {
+            toastMessage = nil
+            toastWorkItem?.cancel()
+            return
+        }
         toastMessage = msg
         toastWorkItem?.cancel()
         let item = DispatchWorkItem { [weak self] in
@@ -760,11 +855,44 @@ final class NviryaToolkitStore: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
     }
 
+    func enterCleanCaptureMode() {
+        captureHidden = true
+        captureTempReveal = false
+        editingLayout = false
+        toastMessage = nil
+        toastWorkItem?.cancel()
+        Haptics.light()
+    }
+
     func toggleUIByGesture() {
-        guard cfg.threeFingerToggleUI else { return }
+        if captureHidden {
+            captureHidden = false
+            uiHiddenByGesture = false
+            Haptics.light()
+            showToast(tr("UI Shown"), seconds: 1.8)
+            return
+        }
+        if cfg.hideUiWhenCapturing && isSystemCaptured && !captureTempReveal {
+            captureTempReveal = true
+            uiHiddenByGesture = false
+            Haptics.light()
+            showToast(tr("UI Shown"), seconds: 1.8)
+            return
+        }
+        guard cfg.threeFingerToggleUI else {
+            if uiHiddenByGesture {
+                uiHiddenByGesture = false
+                Haptics.light()
+                showToast(tr("UI Shown"), seconds: 1.8)
+            }
+            return
+        }
         uiHiddenByGesture.toggle()
         Haptics.light()
-        showToast(uiHiddenByGesture ? tr("UI Hidden (3-finger double-tap to show)") : tr("UI Shown"), seconds: 1.8)
+        let hiddenMsg = cfg.keepMacrosWhenUiHidden
+            ? tr("Menu Hidden (Macros kept · 3-finger double-tap)")
+            : tr("UI Hidden (3-finger double-tap to show)")
+        showToast(uiHiddenByGesture ? hiddenMsg : tr("UI Shown"), seconds: 1.8)
     }
 
     func bumpIdleFade() {

@@ -315,6 +315,10 @@ internal fun StreamScreen(
         if (streamGuideOpen && streamGuideStep == StreamGuideStep.OpenControls) {
             streamGuideStep = StreamGuideStep.PressDone
         }
+        NvisAssistStore.captureCleanMode = false
+        if (NvisAssistStore.isRecordingActive) {
+            NvisAssistStore.captureTempReveal = true
+        }
         controlsOpen = true
     }
     LaunchedEffect(state.remoteStreamMenuRequestToken) {
@@ -419,6 +423,18 @@ internal fun StreamScreen(
         },
     )
     val recordingPhase by client.recordingPhase.collectAsStateWithLifecycle()
+    LaunchedEffect(recordingPhase) {
+        val active = recordingPhase == StreamRecorderPhase.Recording
+        if (active && !NvisAssistStore.isRecordingActive) {
+            NvisAssistStore.captureTempReveal = false
+            if (NvisAssistStore.config.hideUiWhenCapturing) {
+                NvisAssistStore.toastText = null
+            }
+        } else if (!active) {
+            NvisAssistStore.captureTempReveal = false
+        }
+        NvisAssistStore.isRecordingActive = active
+    }
     val recordingLifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(client, recordingLifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -975,6 +991,9 @@ internal fun StreamScreen(
                 onDispose {
                     NvisAssistStore.isStreamActive = false
                     NvisAssistStore.hideStreamButtonsActive = false
+                    NvisAssistStore.isRecordingActive = false
+                    NvisAssistStore.captureCleanMode = false
+                    NvisAssistStore.captureTempReveal = false
                 }
             }
             LaunchedEffect(NvisAssistStore.menuToggleToken) {
@@ -984,7 +1003,7 @@ internal fun StreamScreen(
             }
             val topNoticePadding = if (statsVisible && state.settings.overlayX() in 0.25f..0.75f &&
                 (state.settings.streamStatsCustomY ?: 0f) < 0.12f) 48 else 8
-            if (statsVisible && !NvisAssistStore.uiHiddenByGesture) {
+            if (statsVisible && !NvisAssistStore.uiHiddenByGesture && !NvisAssistStore.isCaptureHidingAllUI) {
                 PositionedStatusBar(
                     settings = state.settings,
                     editing = statusBarDragging,
@@ -1013,7 +1032,7 @@ internal fun StreamScreen(
                     )
                 }
             }
-            if (recordingPhase == StreamRecorderPhase.Recording) {
+            if (recordingPhase == StreamRecorderPhase.Recording && !NvisAssistStore.isCaptureHidingAllUI) {
                 val recordingLabel = stringResource(R.string.stream_record_active)
                 Box(
                     Modifier.align(Alignment.TopEnd)
@@ -1030,13 +1049,15 @@ internal fun StreamScreen(
                 settings = touchSettings,
                 active = streamReady && touchControlsVisible && !streamOverlayOpen && !keyboardModeEnabled,
             )
-            networkNotice?.let { notice ->
-                StreamNetworkQualityNotice(
-                    notice,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .padding(top = topNoticePadding.dp),
-                )
+            if (!NvisAssistStore.isCaptureHidingAllUI) {
+                networkNotice?.let { notice ->
+                    StreamNetworkQualityNotice(
+                        notice,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = topNoticePadding.dp),
+                    )
+                }
             }
             if (touchControlsVisible) {
                 StreamTouchLayoutOverlay(

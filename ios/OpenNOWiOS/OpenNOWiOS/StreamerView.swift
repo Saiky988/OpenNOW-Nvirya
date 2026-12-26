@@ -600,7 +600,7 @@ struct StreamerView: View {
     @ObservedObject private var nviryaStore = NviryaToolkitStore.shared
 
     private var streamChromeHidden: Bool {
-        nviryaStore.uiHiddenByGesture || (coordinator.liveSettings.hideStreamButtons && !streamControlsRevealed)
+        nviryaStore.isCaptureHidingAllUI || nviryaStore.uiHiddenByGesture || (coordinator.liveSettings.hideStreamButtons && !streamControlsRevealed)
     }
 
     init(
@@ -684,7 +684,7 @@ struct StreamerView: View {
                     .ignoresSafeArea()
                     .allowsHitTesting(coordinator.fingerMouseCaptureEnabled || coordinator.nativeTouchCaptureEnabled)
 
-                if streamChromeHidden && !nviryaStore.uiHiddenByGesture {
+                if streamChromeHidden && !nviryaStore.uiHiddenByGesture && !nviryaStore.isCaptureHidingAllUI {
                     VStack(spacing: 0) {
                         Button {
                             streamControlsRevealed = true
@@ -722,9 +722,19 @@ struct StreamerView: View {
                 )
 
                 ThreeFingerDoubleTapBridge(
-                    enabled: nviryaStore.cfg.threeFingerToggleUI && coordinator.videoActive && !coordinator.controlsPanelVisible
+                    enabled: (nviryaStore.cfg.threeFingerToggleUI || nviryaStore.isCaptureHidingAllUI || nviryaStore.uiHiddenByGesture) && coordinator.videoActive && !coordinator.controlsPanelVisible
                 ) {
-                    if coordinator.liveSettings.hideStreamButtons {
+                    if nviryaStore.captureHidden {
+                        nviryaStore.captureHidden = false
+                        nviryaStore.uiHiddenByGesture = false
+                        streamControlsRevealed = true
+                        nviryaStore.showToast(nviryaStore.tr("UI Shown"), seconds: 1.8)
+                    } else if nviryaStore.cfg.hideUiWhenCapturing && nviryaStore.isSystemCaptured && !nviryaStore.captureTempReveal {
+                        nviryaStore.captureTempReveal = true
+                        nviryaStore.uiHiddenByGesture = false
+                        streamControlsRevealed = true
+                        nviryaStore.showToast(nviryaStore.tr("UI Shown"), seconds: 1.8)
+                    } else if coordinator.liveSettings.hideStreamButtons {
                         streamControlsRevealed.toggle()
                         nviryaStore.uiHiddenByGesture = !streamControlsRevealed
                     } else {
@@ -828,7 +838,7 @@ struct StreamerView: View {
             .animation(.easeInOut(duration: 0.15), value: coordinator.showStatsOverlay)
             .animation(.easeInOut(duration: 0.15), value: streamChromeHidden)
 
-            if coordinator.streamControlsTipVisible {
+            if coordinator.streamControlsTipVisible && !nviryaStore.isCaptureHidingAllUI {
                 NativeStreamNoticePill(
                     message: streamChromeHidden
                         ? String(localized: "Double-tap the top edge to show stream controls.")
@@ -842,7 +852,7 @@ struct StreamerView: View {
                 .transition(.opacity)
             }
 
-            if let notice = coordinator.modeChangeNotice {
+            if !nviryaStore.isCaptureHidingAllUI, let notice = coordinator.modeChangeNotice {
                 NativeStreamNoticePill(message: notice.message, systemImage: "rectangle.on.rectangle.angled") {
                     coordinator.dismissModeChangeNotice()
                 }
@@ -852,7 +862,7 @@ struct StreamerView: View {
                 .transition(panelTransition(edge: .top))
             }
 
-            if coordinator.pictureInPictureStartUnavailable {
+            if coordinator.pictureInPictureStartUnavailable && !nviryaStore.isCaptureHidingAllUI {
                 NativeStreamNoticePill(
                     message: String(localized: "Picture in Picture unavailable"),
                     systemImage: "pip.enter",
@@ -866,7 +876,7 @@ struct StreamerView: View {
 
             Spacer()
 
-            if coordinator.antiAfkActive {
+            if coordinator.antiAfkActive && !nviryaStore.isCaptureHidingAllUI {
                 NativeStreamAntiAfkIndicator()
                     .padding(.leading, max(12, safeArea.leading + 12))
                     .padding(.bottom, max(10, safeArea.bottom + 8))
