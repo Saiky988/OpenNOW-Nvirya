@@ -58,11 +58,22 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.FiberManualRecord
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.NightsStay
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.RadioButtonChecked
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.OutlinedButton
@@ -948,41 +959,111 @@ internal fun StreamControlsPanel(
                 }
             } else {
             item {
-                Column(verticalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
-                        val recordingBusy = recordingPhase == StreamRecorderPhase.Starting || recordingPhase == StreamRecorderPhase.Finalizing
-                        val recordingLabel = when (recordingPhase) {
-                            StreamRecorderPhase.Starting -> R.string.stream_record_starting
-                            StreamRecorderPhase.Finalizing -> R.string.stream_record_saving
-                            StreamRecorderPhase.Recording -> R.string.stream_record_stop
-                            else -> R.string.stream_record_start
-                        }
-                        OutlinedButton(
-                            onClick = { onButtonTone(); onRecordingToggle() },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val assistCfg = NvisAssistStore.config
+                val recordingBusy = recordingPhase == StreamRecorderPhase.Starting || recordingPhase == StreamRecorderPhase.Finalizing
+                val isRecording = recordingPhase == StreamRecorderPhase.Recording
+                val recordingLabel = when (recordingPhase) {
+                    StreamRecorderPhase.Starting -> R.string.stream_record_starting
+                    StreamRecorderPhase.Finalizing -> R.string.stream_record_saving
+                    StreamRecorderPhase.Recording -> R.string.stream_record_stop
+                    else -> R.string.stream_record_start
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Row 1: Audio · Mic · Keyboard
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StreamPanelActionTile(
+                            icon = if (audioMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                            label = if (audioMuted) "Muted" else "Audio",
+                            active = !audioMuted,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onButtonTone(); onAudioToggle() },
+                        )
+                        StreamPanelActionTile(
+                            icon = if (microphoneEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
+                            label = "Mic",
+                            active = microphoneEnabled,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onButtonTone(); onMicrophoneToggle() },
+                        )
+                        StreamPanelActionTile(
+                            icon = Icons.Rounded.Keyboard,
+                            label = stringResource(R.string.stream_panel_keyboard),
+                            active = keyboardOverlayActive,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onButtonTone(); onKeyboardOpen() },
+                        )
+                    }
+                    // Row 2: Screenshot · Record · Exit
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StreamPanelActionTile(
+                            icon = Icons.Rounded.CameraAlt,
+                            label = stringResource(if (screenshotBusy) R.string.stream_screenshot_saving else R.string.stream_screenshot),
+                            active = false,
+                            enabled = screenshotEnabled,
+                            modifier = Modifier.weight(1f),
+                            onClick = { onButtonTone(); onScreenshot() },
+                        )
+                        StreamPanelActionTile(
+                            icon = if (isRecording) Icons.Rounded.RadioButtonChecked else Icons.Rounded.FiberManualRecord,
+                            label = stringResource(recordingLabel),
+                            active = isRecording,
+                            destructive = isRecording,
                             enabled = !recordingBusy,
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(recordingLabel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        OutlinedButton(
-                            onClick = { onButtonTone(); onScreenshot() },
-                            enabled = screenshotEnabled,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                            onClick = { onButtonTone(); onRecordingToggle() },
+                        )
+                        StreamPanelActionTile(
+                            icon = Icons.Rounded.PowerSettingsNew,
+                            label = stringResource(R.string.stream_panel_exit),
+                            active = false,
+                            destructive = true,
                             modifier = Modifier.weight(1f),
-                        ) {
-                            Text(
-                                stringResource(if (screenshotBusy) R.string.stream_screenshot_saving else R.string.stream_screenshot),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                            onClick = { onButtonTone(); onExit() },
+                        )
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(OpenNowSpacing.sm)) {
-                        OutlinedButton(
-                            onClick = { onButtonTone(); onKeyboardOpen() },
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextPrimary),
+                    // Quick Assist utility pills right inside Stream tab
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        StreamQuickPill(
+                            label = "Quick Ball",
+                            active = assistCfg.quickBall,
                             modifier = Modifier.weight(1f),
-                        ) { Text(stringResource(R.string.stream_panel_keyboard), maxLines = 1) }
-                        StreamExitButton(Modifier.weight(1f)) { onButtonTone(); onExit() }
+                            onClick = {
+                                onButtonTone()
+                                NvisAssistStore.update(context) { it.copy(quickBall = !it.quickBall) }
+                            },
+                        )
+                        StreamQuickPill(
+                            label = "3-Finger",
+                            active = assistCfg.threeFingerToggleUi,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                onButtonTone()
+                                NvisAssistStore.update(context) { it.copy(threeFingerToggleUi = !it.threeFingerToggleUi) }
+                            },
+                        )
+                        StreamQuickPill(
+                            icon = Icons.Rounded.NightsStay,
+                            label = "AFK",
+                            active = NvisAssistStore.afkBlackout,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                onButtonTone()
+                                NvisAssistStore.afkBlackout = true
+                                onClose()
+                            },
+                        )
+                        StreamQuickPill(
+                            icon = Icons.Rounded.Lock,
+                            label = "Lock",
+                            active = NvisAssistStore.touchLocked,
+                            modifier = Modifier.weight(1f),
+                            onClick = {
+                                onButtonTone()
+                                NvisAssistStore.touchLocked = true
+                                onClose()
+                            },
+                        )
                     }
                 }
             }
@@ -1261,6 +1342,93 @@ internal fun StreamExitButton(modifier: Modifier, onExit: () -> Unit) {
             contentColor = OpenNowPalette.AccentSwitchRed,
         ),
     ) { Text(stringResource(R.string.stream_panel_exit), maxLines = 1) }
+}
+
+@Composable
+private fun StreamPanelActionTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    destructive: Boolean = false,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    val bg = when {
+        destructive -> OpenNowPalette.ErrorContainer.copy(alpha = 0.85f)
+        active -> OpenNowPalette.AccentDefault.copy(alpha = 0.16f)
+        else -> OpenNowPalette.PanelRowRest
+    }
+    val fg = when {
+        !enabled -> OpenNowPalette.TextMuted.copy(alpha = 0.45f)
+        destructive -> OpenNowPalette.OnErrorContainer
+        active -> OpenNowPalette.AccentDefault
+        else -> OpenNowPalette.TextPrimary
+    }
+    val border = when {
+        destructive -> OpenNowPalette.StatusPoor.copy(alpha = 0.28f)
+        active -> OpenNowPalette.AccentDefault.copy(alpha = 0.45f)
+        else -> OpenNowPalette.PanelHairline
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        color = bg,
+        border = BorderStroke(1.dp, border),
+        modifier = modifier,
+    ) {
+        Column(
+            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(20.dp))
+            Text(
+                label,
+                color = fg,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StreamQuickPill(
+    label: String,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (active) OpenNowPalette.AccentDefault.copy(alpha = 0.16f) else OpenNowPalette.PanelRowRest,
+        border = BorderStroke(1.dp, if (active) OpenNowPalette.AccentDefault.copy(alpha = 0.45f) else OpenNowPalette.PanelHairline),
+        modifier = modifier,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(icon, null, tint = if (active) OpenNowPalette.AccentDefault else OpenNowPalette.TextMuted, modifier = Modifier.size(13.dp))
+            }
+            Text(
+                label,
+                color = if (active) OpenNowPalette.AccentDefault else OpenNowPalette.TextMuted,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
 }
 
 @Composable

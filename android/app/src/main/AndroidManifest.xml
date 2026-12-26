@@ -140,6 +140,8 @@
         <activity-alias
             android:name=".GameHomeShortcutEntry"
             android:exported="false"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
             android:targetActivity=".MainActivity" />
         <receiver
             android:name=".GameShortcutPinnedReceiver"

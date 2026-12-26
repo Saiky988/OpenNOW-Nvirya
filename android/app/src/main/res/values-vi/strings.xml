@@ -295,7 +295,7 @@
     <string name="stream_panel_cd_keyboard">Open bàn phím sender</string>
     <string name="stream_panel_section_display">Display</string>
     <string name="stream_panel_section_input">Điều khiển</string>
-    <string name="stream_panel_section_support">Support</string>
+    <string name="stream_panel_section_support">Hỗ trợ</string>
     <string name="stream_panel_section_touch_controller">Tay cầm</string>
     <string name="stream_panel_section_touch_layout">Touch Bố cục</string>
     <string name="stream_panel_audio">Âm thanh</string>
@@ -357,7 +357,7 @@
     <string name="stream_panel_mouse_mode_summary">Left stick moves · right stick scrolls · A/B click</string>
     <string name="stream_mouse_mode_title">Full gamepad chuột mode</string>
     <string name="stream_mouse_mode_subtitle">Both sticks control the chuột until you turn this mode off</string>
-    <string name="stream_touch_controls_title">Touch controls</string>
+    <string name="stream_touch_controls_title">Điều khiển cảm ứng</string>
     <string name="stream_touch_controls_subtitle">Tay cầm bố cục, joysticks, and rumble</string>
     <string name="stream_report_problem_title">Report a problem</string>
     <string name="stream_report_problem_subtitle">Run checks and send redacted chẩn đoán</string>
@@ -704,7 +704,7 @@
     <string name="settings_card_size">Game card size</string>
     <string name="settings_card_size_desc">Changes card size across Store, Continue playing, and Thư viện.</string>
     <string name="settings_hide_stream_buttons">Hide luồng phát buttons</string>
-    <string name="settings_stream_keyboard_button">On-màn hình bàn phím nút</string>
+    <string name="settings_stream_keyboard_button">Nút bàn phím ảo</string>
     <string name="settings_stream_keyboard_button_desc">Shows a compact bàn phím icon in the luồng phát status bar.</string>
     <string name="settings_show_stats">Show status bar by mặc định</string>
     <string name="settings_stats_position">Stats overlay position</string>
@@ -1103,7 +1103,7 @@
     <string name="controls_show_to_move">Show on-màn hình controls first</string>
     <string name="controls_section_input">Input mode</string>
     <string name="controls_section_customize">Customization</string>
-    <string name="controls_title">On-màn hình controls</string>
+    <string name="controls_title">Điều khiển cảm ứng</string>
     <string name="controls_summary">Gamepad, bàn phím &amp; chuột buttons, layouts and appearance</string>
     <string name="controls_show">Show on-màn hình controls</string>
     <string name="controls_gamepad">Gamepad buttons</string>
@@ -1118,7 +1118,7 @@
     <string name="controls_edit_button_hint">Size, appearance or remove</string>
     <string name="controls_edit_layout">Move buttons on màn hình</string>
     <string name="controls_undo">Undo</string>
-    <string name="controls_position_in_stream">To move individual buttons, open On-màn hình controls during a luồng phát and choose Move buttons on màn hình.</string>
+    <string name="controls_position_in_stream">Để di chuyển từng nút, mở Điều khiển cảm ứng trong lúc chơi và chọn Di chuyển nút trên màn hình.</string>
     <string name="controls_appearance">Hiển thị</string>
     <string name="controls_sizing">Size &amp; position</string>
     <string name="controls_aim_zone_behaviour">Aim Zone behaviour</string>
@@ -1131,7 +1131,7 @@
     <string name="controls_right_horizontal">Right controls horizontal position</string>
     <string name="controls_open">Mở</string>
     <string name="controls_add">Thêm</string>
-    <string name="stream_touch_quick_controls">On-màn hình controls</string>
+    <string name="stream_touch_quick_controls">Điều khiển cảm ứng</string>
     <string name="stream_touch_customize_controls">Customize điều khiển cảm ứng</string>
     <string name="stream_touch_fixed_joysticks">Fixed joysticks</string>
     <string name="stream_touch_fixed_joysticks_summary">Fixed: sticks stay in their saved positions.</string>
@@ -1499,8 +1499,8 @@ Thanks for your understanding.</string>
     <string name="controls_contrast">High contrast</string>
     <string name="overlay_layout">Bố cục</string>
     <string name="overlay_opacity">Monitor độ mờ</string>
-    <string name="settings_group_gameplay">Gameplay</string>
-    <string name="settings_group_app">App</string>
+    <string name="settings_group_gameplay">Trải nghiệm chơi</string>
+    <string name="settings_group_app">Ứng dụng</string>
     <string name="settings_category_updates">App updates</string>
     <string name="settings_category_updates_summary">Check for updates and view the installed version</string>
     <string name="settings_category_bug_reports">Bug reports</string>

@@ -964,7 +964,15 @@ internal fun StreamScreen(
                 vibrationEnabled = state.settings.vibrationEnabled,
                 hapticsOutput = state.settings.hapticsOutput,
             )
-            NvisNowStreamAssistOverlay(isStreaming = streamReady)
+            NvisNowStreamAssistOverlay(
+                isStreaming = streamReady,
+                hudHidden = controlsOpen,
+                hideStreamButtons = state.settings.hideStreamButtons,
+                onOpenControls = {
+                    if (controlsOpen) controlsOpen = false else openControls("assist-gesture")
+                },
+                touchSender = { touches -> client.sendNativeTouch(touches) },
+            )
             val topNoticePadding = if (statsVisible && state.settings.overlayX() in 0.25f..0.75f &&
                 (state.settings.streamStatsCustomY ?: 0f) < 0.12f) 48 else 8
             if (statsVisible && !NvisAssistStore.uiHiddenByGesture) {
