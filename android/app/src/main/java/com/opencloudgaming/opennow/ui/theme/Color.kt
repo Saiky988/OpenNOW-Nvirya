@@ -91,10 +91,13 @@ object OpenNowPalette {
      */
     val StatusGood = AccentDefault
     val StatusFair = Color(0xffffc95a)
+    val LightStatusFair = Color(0xff8a5a08)
     val StatusPoor = AccentCoral
+    val LightStatusPoor = Color(0xffa93a26)
 
     /** Advisory notices that are neither an error nor a quality reading — privacy disclosures. */
     val StatusNotice = Color(0xffffc266)
+    val LightStatusNotice = Color(0xff8a5308)
 
     // Chrome that sits on top of live video
     /**
@@ -121,13 +124,41 @@ object OpenNowPalette {
     // Imagery
     /** Backdrop for box art that is still loading, empty, or failed. */
     val ImagePlaceholder = Color(0xff0e1317)
+    val LightImagePlaceholder = Color(0xffe5eaf0)
 
     /** Base tone the shimmer band sweeps across. */
     val ShimmerBase = Color(0xff0d1216)
+    val LightShimmerBase = Color(0xffeaf0f6)
 
     /** Backdrop behind the catalog wallpaper. */
     val WallpaperBackdrop = Color(0xff07100b)
 }
+
+@androidx.compose.runtime.Composable
+fun isOpenNowDarkSurface(): Boolean {
+    val bg = androidx.compose.material3.MaterialTheme.colorScheme.background
+    return (bg.red * 0.299f + bg.green * 0.587f + bg.blue * 0.114f) < 0.5f
+}
+
+@androidx.compose.runtime.Composable
+fun statusFairColor(): Color =
+    if (isOpenNowDarkSurface()) OpenNowPalette.StatusFair else OpenNowPalette.LightStatusFair
+
+@androidx.compose.runtime.Composable
+fun statusPoorColor(): Color =
+    if (isOpenNowDarkSurface()) OpenNowPalette.StatusPoor else OpenNowPalette.LightStatusPoor
+
+@androidx.compose.runtime.Composable
+fun statusNoticeColor(): Color =
+    if (isOpenNowDarkSurface()) OpenNowPalette.StatusNotice else OpenNowPalette.LightStatusNotice
+
+@androidx.compose.runtime.Composable
+fun imagePlaceholderColor(): Color =
+    if (isOpenNowDarkSurface()) OpenNowPalette.ImagePlaceholder else OpenNowPalette.LightImagePlaceholder
+
+@androidx.compose.runtime.Composable
+fun shimmerBaseColor(): Color =
+    if (isOpenNowDarkSurface()) OpenNowPalette.ShimmerBase else OpenNowPalette.LightShimmerBase
 
 /**
  * Colour for a quality reading, or `null` when the metric is fine and should simply render in the

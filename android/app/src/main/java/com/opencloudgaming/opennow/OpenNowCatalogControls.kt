@@ -1179,7 +1179,7 @@ internal fun UrlImage(
             }
         }
     }
-    Box(modifier.background(if (fullscreen) Color.Black else OpenNowPalette.ImagePlaceholder), contentAlignment = Alignment.Center) {
+    Box(modifier.background(if (fullscreen) Color.Black else com.opencloudgaming.opennow.ui.theme.imagePlaceholderColor()), contentAlignment = Alignment.Center) {
         // Always mount the request. Coil serves memory hits immediately and bounds cache misses in
         // the application ImageLoader; skipping composition during a fling made recycled cards
         // appear to reload when the user reversed direction.
@@ -1219,7 +1219,7 @@ internal fun LoadingShimmer(modifier: Modifier = Modifier) {
     // individual image placeholder is actually composed.
     // Using nullable avoids treating 0f (a valid animation start value) as "not provided".
     val animateLoading = LocalImageLoadingAnimationsEnabled.current && !LocalReduceMotion.current
-    val baseColor = OpenNowPalette.ShimmerBase
+    val baseColor = com.opencloudgaming.opennow.ui.theme.shimmerBaseColor()
     if (!animateLoading) {
         Spacer(modifier = modifier.background(baseColor))
         return

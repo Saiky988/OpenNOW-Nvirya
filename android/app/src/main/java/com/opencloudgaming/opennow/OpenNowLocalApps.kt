@@ -638,6 +638,8 @@ internal data class DefaultLauncherControl(
 
 @Composable
 internal fun DefaultLauncherSetting() {
+    val context = LocalContext.current
+    if (!remember(context) { canActAsHomeLauncher(context) }) return
     val control = rememberDefaultLauncherControl()
     ControlRow(onClick = control.request) {
         ControlRowLabels(
@@ -661,6 +663,14 @@ internal fun DefaultLauncherSetting() {
             style = MaterialTheme.typography.labelLarge,
         )
     }
+}
+
+internal fun canActAsHomeLauncher(context: Context): Boolean {
+    val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+    return runCatching {
+        context.packageManager.queryIntentActivities(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+            .any { it.activityInfo?.packageName == context.packageName }
+    }.getOrDefault(false)
 }
 
 internal fun isOpenNowDefaultLauncher(context: Context): Boolean {

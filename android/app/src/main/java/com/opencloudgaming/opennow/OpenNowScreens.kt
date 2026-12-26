@@ -405,12 +405,12 @@ internal val NavigationSelectionColor = Color.White
 internal fun AppSettings.activeSelectionEffectStyle(): ActiveSelectionEffectStyle {
     val cinemaEverywhere = absoluteCinemaEffects && absoluteCinemaEverywhere
     val cinemaActive = absoluteCinemaEffects
-    val baseColor = if (uiAccent == UiAccent.OpenNow) Color.White else uiAccent.color
-    val baseSecondaryColor = if (uiAccent == UiAccent.OpenNow) Color.White else uiAccent.secondaryColor
+    val baseColor = if (uiAccent == UiAccent.OpenNow) OpenNowPalette.AccentDefault else uiAccent.color
+    val baseSecondaryColor = if (uiAccent == UiAccent.OpenNow) OpenNowPalette.AccentDefaultSecondary else uiAccent.secondaryColor
     return ActiveSelectionEffectStyle(
         color = baseColor,
         secondaryColor = baseSecondaryColor,
-        tintColor = if (uiAccent.usesDefaultSelectionTint()) Color.White else uiAccent.color,
+        tintColor = if (uiAccent.usesDefaultSelectionTint()) OpenNowPalette.AccentDefault else uiAccent.color,
         gameCardBordersEnabled = liveSelectedOutlines,
         // Selection borders are an Absolute Cinema effect. Other accents still own fills, icon
         // tints, and text emphasis, but no longer draw outlines around ordinary controls.
@@ -609,9 +609,9 @@ fun OpenNowTheme(
         LocalReduceMotion provides reduceMotion,
         LocalReduceForegroundMotion provides (userOrSystemReduceMotion || prioritizeStream),
         LocalOpenNowHaptics provides openNowHaptics,
-        LocalActiveSelectionColor provides selectionEffectStyle.color,
+        LocalActiveSelectionColor provides (if (settings.uiAccent.usesDefaultSelectionTint() && !useDarkTheme) accent else selectionEffectStyle.color),
         LocalActiveSelectionSecondaryColor provides selectionEffectStyle.secondaryColor,
-        LocalSelectionTintColor provides selectionEffectStyle.tintColor,
+        LocalSelectionTintColor provides (if (settings.uiAccent.usesDefaultSelectionTint()) accent else selectionEffectStyle.tintColor),
         LocalGameCardBordersEnabled provides selectionEffectStyle.gameCardBordersEnabled,
         LocalActiveSelectionEnabled provides selectionEffectStyle.enabled,
         LocalAbsoluteCinemaEffects provides selectionEffectStyle.absoluteCinemaActive,
@@ -1175,6 +1175,7 @@ internal fun MainShell(
     val sheetOwnsBottomEdge = detailsGame != null && !spaceUi && !tvProfile
     val spaceUiStateHolder = rememberSaveableStateHolder()
     var visibleSearchTarget by remember { mutableStateOf<SearchTarget?>(null) }
+    var browseTabActive by rememberSaveable { mutableStateOf(false) }
     val topAdPage = when (state.page) {
         AppPage.Home -> AppPage.Home.takeIf {
             !spaceUi && visibleSearchTarget != SearchTarget.Store &&
@@ -1249,6 +1250,11 @@ internal fun MainShell(
         if (page == AppPage.Settings) {
             viewModel.recordSettingsIconTap()
         }
+        if (page != AppPage.Home) {
+            browseTabActive = false
+        } else {
+            browseTabActive = false
+        }
         visibleSearchTarget = null
         viewModel.setPage(page)
     }
@@ -1309,7 +1315,8 @@ internal fun MainShell(
             mobileLandscapeChrome = mobileLandscapeChrome,
             landscapeScrollChromeHidden = landscapeScrollChromeHidden,
             tvProfile = tvProfile,
-        )
+        ) && (tvProfile || mobileLandscapeChrome || state.page != AppPage.Settings)
+        val useIosHomeHeader = portraitChrome && !tvProfile && state.page == AppPage.Home && !browseTabActive && !spaceUi
         // Keep the wallpaper layer alive through the sheet transition.
         val tabBackdrop = rememberTabBackdrop(wallpaperVisible && (showTopBar || showBottomBar))
         if (wallpaperVisible) {
@@ -1369,14 +1376,19 @@ internal fun MainShell(
                         } else AppBottomTabs(
                             backdrop = tabBackdrop,
                             page = state.page,
+                            browseActive = browseTabActive,
                             hasMessage = state.appMessage != null,
-                            onSearch = { revealSearch() },
+                            onBrowse = {
+                                visibleSearchTarget = null
+                                browseTabActive = true
+                                viewModel.setPage(AppPage.Home)
+                            },
+                            onSearch = {
+                                if (state.page == AppPage.Home) browseTabActive = true
+                                revealSearch()
+                            },
                             onNavigate = { page ->
-                                if (page == AppPage.Settings) navigateFromAppChrome(page)
-                                else {
-                                    visibleSearchTarget = null
-                                    viewModel.setPage(page)
-                                }
+                                navigateFromAppChrome(page)
                             },
                         )
                     }
@@ -1522,7 +1534,23 @@ internal fun MainShell(
                         AnimatedVisibility(
                             visible = showTopBar,
                         ) {
-                            if (!inStream) {
+                            if (!inStream && useIosHomeHeader) {
+                                NvisHomeTopHeader(
+                                    state = state,
+                                    onSearch = {
+                                        browseTabActive = true
+                                        revealSearch(SearchTarget.Store)
+                                    },
+                                    onOpenSettings = { navigateFromAppChrome(AppPage.Settings) },
+                                    onOpenLocalApps = {
+                                        visibleSearchTarget = null
+                                        viewModel.openInterfaceSettings()
+                                    },
+                                    onSpaceUiChange = viewModel::setSpaceUiEnabled,
+                                    onSwitchAccount = viewModel::switchCloudAccount,
+                                    onResumeActiveSession = viewModel::resumeActiveSession,
+                                )
+                            } else if (!inStream) {
                                 TopStatusBar(
                                     backdrop = tabBackdrop,
                                     state = state,
@@ -1618,12 +1646,21 @@ internal fun MainShell(
                                             viewModel = viewModel,
                                             tvProfile = tvProfile,
                                             hideChromeWhenScrolled = mobileLandscapeChrome,
-                                            controlsInTopBar = storeControlsInTopBar,
+                                            controlsInTopBar = storeControlsInTopBar && !useIosHomeHeader,
                                             topBarFocusRequester = catalogFilterFocusRequester.takeIf {
-                                                storeControlsInTopBar
+                                                storeControlsInTopBar && !useIosHomeHeader
                                             },
                                             bottomSearch = bottomSearch,
                                             searchRequested = visibleSearchTarget == SearchTarget.Store,
+                                            browseMode = browseTabActive,
+                                            onOpenBrowse = {
+                                                visibleSearchTarget = null
+                                                browseTabActive = true
+                                            },
+                                            onOpenSearch = {
+                                                browseTabActive = true
+                                                revealSearch(SearchTarget.Store)
+                                            },
                                             catalogAdAccess = catalogAdAccess,
                                             onSearchDismissed = {
                                                 if (visibleSearchTarget == SearchTarget.Store) {
@@ -2103,7 +2140,7 @@ private fun AppNavigationRailItem(
     var focused by remember { mutableStateOf(false) }
     val haptics = LocalOpenNowHaptics.current
     // Flat rail chrome is fixed; only the animated frame around it follows the accent.
-    val navTint = NavigationSelectionColor
+    val navTint = MaterialTheme.colorScheme.primary
     val showActiveFrame = selected || focused
     val reduceMotion = LocalReduceMotion.current
     val motionDuration = if (reduceMotion) 0 else OpenNowMotion.DurationStandard
@@ -2231,7 +2268,7 @@ internal fun RowScope.BottomNavItem(
     showNotificationDot: Boolean = false,
 ) {
     val haptics = LocalOpenNowHaptics.current
-    val navTint = NavigationSelectionColor
+    val navTint = MaterialTheme.colorScheme.primary
     val reduceMotion = LocalReduceMotion.current
     val iconScale by animateFloatAsState(
         targetValue = if (selected) 1.14f else 1f,
@@ -2300,6 +2337,143 @@ internal fun NavigationNotificationDot(modifier: Modifier = Modifier) {
 }
 
 @Composable
+private fun NvisHomeTopHeader(
+    state: OpenNowUiState,
+    onSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenLocalApps: () -> Unit,
+    onSpaceUiChange: (Boolean) -> Unit,
+    onSwitchAccount: (SavedAccount) -> Unit,
+    onResumeActiveSession: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val activity = LocalContext.current as? Activity
+    val haptics = LocalOpenNowHaptics.current
+    var menuExpanded by remember { mutableStateOf(false) }
+    val canPick = state.accountActionsEnabled && state.cloudAccounts.isNotEmpty()
+    var picking by remember(canPick) { mutableStateOf(false) }
+    if (picking) CloudAccountPicker(state, onDismiss = { picking = false }, onSwitch = onSwitchAccount)
+    val account = state.activeCloudAccount ?: state.savedAccounts.firstOrNull()
+    val displayName = account?.displayName?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.profile_not_available)
+    val tier = (state.subscriptionInfo?.membershipTier?.takeIf { it.isNotBlank() }
+        ?: account?.membershipTier?.takeIf { it.isNotBlank() }
+        ?: "FREE").uppercase(Locale.US)
+    val email = account?.email?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.profile_not_available)
+    val paid = tier.contains("ULTIMATE") || tier.contains("PRIORITY") || tier.contains("PERFORMANCE")
+    val canBeHomeLauncher = remember(LocalContext.current) { canActAsHomeLauncher(LocalContext.current) }
+
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Image(
+            painter = painterResource(R.drawable.opennow_logo_mark),
+            contentDescription = null,
+            modifier = Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)),
+        )
+        Text(
+            text = stringResource(R.string.app_name),
+            color = colors.onBackground,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f),
+        )
+        if (state.activeSession != null) {
+            Surface(
+                onClick = {
+                    haptics?.play(HapticCue.Activate)
+                    onResumeActiveSession()
+                },
+                shape = CircleShape,
+                color = colors.primary,
+            ) {
+                Text(
+                    stringResource(R.string.action_resume),
+                    color = colors.onPrimary,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                )
+            }
+        }
+        Box {
+            Surface(
+                onClick = {
+                    haptics?.play(HapticCue.Activate)
+                    menuExpanded = true
+                },
+                shape = CircleShape,
+                color = if (paid) colors.primary.copy(alpha = 0.14f) else colors.surfaceVariant,
+                border = BorderStroke(1.dp, if (paid) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant),
+            ) {
+                Text(
+                    text = tier,
+                    color = if (paid) colors.primary else colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                containerColor = colors.surface,
+            ) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(displayName, color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(email, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (canPick) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.account_switch_title)) },
+                        onClick = { menuExpanded = false; picking = true },
+                    )
+                }
+                if (BuildConfig.LOCAL_APP_LAUNCHER_SUPPORTED && canBeHomeLauncher) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.settings_default_launcher)) },
+                        onClick = { menuExpanded = false; onOpenLocalApps() },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.space_ui_name)) },
+                    trailingIcon = { Switch(checked = state.settings.experimentalSpaceUi, onCheckedChange = null) },
+                    onClick = { menuExpanded = false; onSpaceUiChange(!state.settings.experimentalSpaceUi) },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.nav_settings), color = colors.primary, fontWeight = FontWeight.SemiBold) },
+                    onClick = { menuExpanded = false; onOpenSettings() },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.action_close_opennow)) },
+                    onClick = { menuExpanded = false; activity?.finishAndRemoveTask() },
+                )
+            }
+        }
+        IconButton(
+            onClick = {
+                haptics?.play(HapticCue.Activate)
+                onSearch()
+            },
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = stringResource(R.string.nav_search),
+                tint = colors.onBackground,
+                modifier = Modifier.size(21.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun TopStatusBar(
     backdrop: TabBackdrop?,
     state: OpenNowUiState,
@@ -2332,7 +2506,7 @@ private fun TopStatusBar(
         shape = if (glass) CircleShape else panelShape(),
         color = barScrim,
         border = if (!glass && LocalGameCardBordersEnabled.current) {
-            BorderStroke(0.5.dp, Color.White)
+            BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
         } else {
             null
         },
@@ -2459,6 +2633,8 @@ internal fun TopBarProfileMenu(
         ?: stringResource(R.string.profile_not_available)
     val profileDescription = stringResource(R.string.profile_menu_description)
     val haptics = LocalOpenNowHaptics.current
+    val context = LocalContext.current
+    val canBeHomeLauncher = remember(context) { canActAsHomeLauncher(context) }
     val launcherControl = rememberDefaultLauncherControl()
 
     Box {
@@ -2537,7 +2713,7 @@ internal fun TopBarProfileMenu(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (BuildConfig.LOCAL_APP_LAUNCHER_SUPPORTED) {
+            if (BuildConfig.LOCAL_APP_LAUNCHER_SUPPORTED && canBeHomeLauncher) {
                 ProfileDropdownMenuItem(
                     text = {
                         Text(
@@ -2554,24 +2730,24 @@ internal fun TopBarProfileMenu(
                         launcherControl.request()
                     },
                 )
-                if (shouldShowLocalAppsProfileAction(BuildConfig.LOCAL_APP_LAUNCHER_SUPPORTED, state.settings.localAppsEnabled)) {
-                    ProfileDropdownMenuItem(
-                        text = {
-                            Text(
-                                stringResource(R.string.settings_local_apps),
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            haptics?.play(HapticCue.Activate)
-                            onOpenLocalApps()
-                        },
-                    )
-                }
+            }
+            if (shouldShowLocalAppsProfileAction(BuildConfig.LOCAL_APP_LAUNCHER_SUPPORTED, state.settings.localAppsEnabled)) {
+                ProfileDropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.settings_local_apps),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        haptics?.play(HapticCue.Activate)
+                        onOpenLocalApps()
+                    },
+                )
             }
             if (shouldShowProfileMenuDivider(LocalGameCardBordersEnabled.current)) {
-                HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
             ProfileDropdownMenuItem(
                 text = { Text(stringResource(R.string.space_ui_name), fontWeight = FontWeight.SemiBold) },

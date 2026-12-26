@@ -56,8 +56,9 @@ internal fun ExpressiveBadge(size: Dp, profile: Boolean = false, content: @Compo
             InterfaceStyle.Default -> if (profile) CircleShape else RoundedCornerShape(12.dp)
             InterfaceStyle.LiquidGlass -> CircleShape
         },
-        color = colors.primary,
-        contentColor = colors.onPrimary,
+        color = if (profile) colors.surfaceVariant else colors.primary,
+        contentColor = if (profile) colors.onSurface else colors.onPrimary,
+        border = if (profile) androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant) else null,
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }

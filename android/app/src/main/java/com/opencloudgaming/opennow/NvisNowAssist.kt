@@ -90,6 +90,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -792,11 +793,11 @@ private fun nvisOnAccent(): Color =
 
 // MARK: - Game Assist Panel (4 Clean Sub-Tabs: Display / Controls / Macro / Lyre)
 
-private enum class AssistSubTab(val label: String) {
-    Display("Display"),
-    Controls("Controls"),
-    Macro("Macro"),
-    Lyre("Lyre"),
+private enum class AssistSubTab(@androidx.annotation.StringRes val labelRes: Int) {
+    Display(R.string.assist_tab_display),
+    Controls(R.string.assist_tab_controls),
+    Macro(R.string.assist_tab_macro),
+    Lyre(R.string.assist_tab_lyre),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -824,13 +825,13 @@ private fun NvisGameAssistPanelContent(
     var lyreQuery by rememberSaveable { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-        // Sub-tab switcher
+        // Sleek iOS-style 36dp segmented switcher
         Row(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(nvisCardBg())
-                .border(1.dp, nvisBorder(), RoundedCornerShape(12.dp))
+                .height(36.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(nvisInnerBg())
                 .padding(3.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
         ) {
@@ -838,38 +839,40 @@ private fun NvisGameAssistPanelContent(
                 val active = selectedTab == idx
                 Surface(
                     onClick = { selectedTab = idx },
-                    shape = RoundedCornerShape(9.dp),
-                    color = if (active) nvisAccent().copy(alpha = 0.18f) else Color.Transparent,
-                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(8.dp),
+                    color = if (active) nvisCardBg() else Color.Transparent,
+                    shadowElevation = if (active && !inStream) 1.dp else 0.dp,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) {
-                    Text(
-                        tab.label,
-                        color = if (active) nvisAccent() else nvisTextMuted(),
-                        fontSize = 12.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            stringResource(tab.labelRes),
+                            color = if (active) nvisText() else nvisTextMuted(),
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
 
         when (AssistSubTab.entries[selectedTab]) {
             AssistSubTab.Display -> {
-                NvisCard(title = "Quick Modes", icon = Icons.Rounded.AutoAwesome) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        NvisModeButton("Balanced") { NvisAssistStore.applyQuickMode(context, "balanced") }
-                        NvisModeButton("Cinema") { NvisAssistStore.applyQuickMode(context, "cinema") }
-                        NvisModeButton("AFK Eco") { NvisAssistStore.applyQuickMode(context, "afk") }
-                        if (inStream) {
-                            NvisModeButton("AFK Blackout") {
+                NvisCard(title = stringResource(R.string.assist_quick_modes), icon = Icons.Rounded.AutoAwesome) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        NvisModeButton(stringResource(R.string.assist_mode_balanced), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "balanced") }
+                        NvisModeButton(stringResource(R.string.assist_mode_cinema), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "cinema") }
+                        NvisModeButton(stringResource(R.string.assist_mode_afk_eco), Modifier.weight(1f)) { NvisAssistStore.applyQuickMode(context, "afk") }
+                    }
+                    if (inStream) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NvisModeButton(stringResource(R.string.assist_afk_blackout), Modifier.weight(1f)) {
                                 NvisAssistStore.afkBlackout = true
                                 onClosePanel?.invoke()
                             }
-                            NvisModeButton("Touch Lock") {
+                            NvisModeButton(stringResource(R.string.assist_touch_lock), Modifier.weight(1f)) {
                                 NvisAssistStore.touchLocked = true
                                 onClosePanel?.invoke()
                             }
@@ -877,109 +880,132 @@ private fun NvisGameAssistPanelContent(
                     }
                 }
 
-                NvisCard(title = "Studio Filters (24)", icon = Icons.Rounded.Tune) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        NvisFilters.all.forEach { preset ->
-                            val selected = cfg.fxPresetId == preset.id
-                            FilterChip(
-                                selected = selected,
-                                onClick = { NvisAssistStore.applyPreset(context, preset.id) },
-                                label = { Text(preset.name, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = nvisAccent().copy(alpha = 0.20f),
-                                    selectedLabelColor = nvisAccent(),
-                                    containerColor = nvisInnerBg(),
-                                    labelColor = nvisText(),
-                                ),
-                            )
+                NvisCard(title = stringResource(R.string.assist_studio_filters, NvisFilters.all.size), icon = Icons.Rounded.Tune) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NvisFilters.all.chunked(2).forEach { pair ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                pair.forEach { preset ->
+                                    val selected = cfg.fxPresetId == preset.id
+                                    Surface(
+                                        onClick = { NvisAssistStore.applyPreset(context, preset.id) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (selected) nvisAccent().copy(alpha = 0.14f) else nvisInnerBg(),
+                                        border = if (selected) BorderStroke(1.dp, nvisAccent().copy(alpha = 0.55f)) else null,
+                                        modifier = Modifier.weight(1f).heightIn(min = 42.dp),
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        ) {
+                                            Box(
+                                                Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(if (selected) nvisAccent() else nvisTextMuted().copy(alpha = 0.35f)),
+                                            )
+                                            Text(
+                                                preset.name,
+                                                color = if (selected) nvisAccent() else nvisText(),
+                                                fontSize = 11.sp,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
-                    NvisSliderRow("Contrast", cfg.fxContrast, 0.7f..1.6f, String.format(Locale.US, "%.2f×", cfg.fxContrast)) { v ->
+                    NvisSliderRow(stringResource(R.string.assist_contrast), cfg.fxContrast, 0.7f..1.6f, String.format(Locale.US, "%.2f×", cfg.fxContrast)) { v ->
                         NvisAssistStore.update(context) { it.copy(fxContrast = v) }
                     }
-                    NvisSliderRow("Saturation", cfg.fxSaturation, 0f..2f, String.format(Locale.US, "%.2f×", cfg.fxSaturation)) { v ->
+                    NvisSliderRow(stringResource(R.string.assist_saturation), cfg.fxSaturation, 0f..2f, String.format(Locale.US, "%.2f×", cfg.fxSaturation)) { v ->
                         NvisAssistStore.update(context) { it.copy(fxSaturation = v) }
                     }
-                    NvisSliderRow("Brightness", cfg.fxBrightness, -0.25f..0.25f, String.format(Locale.US, "%+.2f", cfg.fxBrightness)) { v ->
+                    NvisSliderRow(stringResource(R.string.assist_brightness), cfg.fxBrightness, -0.25f..0.25f, String.format(Locale.US, "%+.2f", cfg.fxBrightness)) { v ->
                         NvisAssistStore.update(context) { it.copy(fxBrightness = v) }
                     }
-                    NvisSliderRow("Tint", cfg.fxTintAlpha, 0f..0.35f, "${(cfg.fxTintAlpha * 100).toInt()}%") { v ->
+                    NvisSliderRow(stringResource(R.string.assist_tint), cfg.fxTintAlpha, 0f..0.35f, "${(cfg.fxTintAlpha * 100).toInt()}%") { v ->
                         NvisAssistStore.update(context) { it.copy(fxTintAlpha = v) }
                     }
-                    NvisSliderRow("Vignette", cfg.fxVignette, 0f..0.50f, "${(cfg.fxVignette * 100).toInt()}%") { v ->
+                    NvisSliderRow(stringResource(R.string.assist_vignette), cfg.fxVignette, 0f..0.50f, "${(cfg.fxVignette * 100).toInt()}%") { v ->
                         NvisAssistStore.update(context) { it.copy(fxVignette = v) }
                     }
-                    NvisSliderRow("OLED Dimmer", cfg.oledDim, 0f..0.75f, "${(cfg.oledDim * 100).toInt()}%") { v ->
+                    NvisSliderRow(stringResource(R.string.assist_oled_dimmer), cfg.oledDim, 0f..0.75f, "${(cfg.oledDim * 100).toInt()}%") { v ->
                         NvisAssistStore.update(context) { it.copy(oledDim = v) }
                     }
                     OutlinedButton(
                         onClick = { NvisAssistStore.resetPicture(context) },
+                        border = BorderStroke(1.dp, nvisBorder()),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Reset Picture")
+                        Text(stringResource(R.string.assist_reset_picture))
                     }
                 }
             }
 
             AssistSubTab.Controls -> {
-                NvisCard(title = "Gestures & Quick Ball", icon = Icons.Rounded.TouchApp) {
-                    NvisSwitchRow("3-Finger Double-Tap", cfg.threeFingerToggleUi) { on ->
+                NvisCard(title = stringResource(R.string.assist_gestures_title), icon = Icons.Rounded.TouchApp) {
+                    NvisSwitchRow(stringResource(R.string.assist_three_finger), cfg.threeFingerToggleUi) { on ->
                         NvisAssistStore.update(context) { it.copy(threeFingerToggleUi = on) }
                     }
                     if (cfg.threeFingerToggleUi) {
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            FilterChip(
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            NvisChoicePill(
+                                label = stringResource(R.string.assist_action_open_menu),
                                 selected = cfg.threeFingerAction == NvisGestureAction.OPEN_MENU,
+                                modifier = Modifier.weight(1f),
                                 onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.OPEN_MENU) } },
-                                label = { Text("Open Menu", fontSize = 11.sp) },
                             )
-                            FilterChip(
+                            NvisChoicePill(
+                                label = stringResource(R.string.assist_action_toggle_ui),
                                 selected = cfg.threeFingerAction == NvisGestureAction.TOGGLE_UI,
+                                modifier = Modifier.weight(1f),
                                 onClick = { NvisAssistStore.update(context) { it.copy(threeFingerAction = NvisGestureAction.TOGGLE_UI) } },
-                                label = { Text("Toggle UI", fontSize = 11.sp) },
                             )
                         }
                         Text(
-                            "Double-tap with 3 fingers or tap/drag the Quick Ball to open the in-stream menu anytime.",
+                            stringResource(R.string.assist_gesture_hint),
                             color = nvisTextMuted(),
                             fontSize = 11.sp,
                         )
                     }
-                    NvisSwitchRow("Floating Quick Ball", cfg.quickBall) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_quick_ball), cfg.quickBall) { on ->
                         NvisAssistStore.update(context) { it.copy(quickBall = on) }
                     }
-                    NvisSwitchRow("Snap Buttons to Edge", cfg.btnEdgeSnap) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_edge_snap), cfg.btnEdgeSnap) { on ->
                         NvisAssistStore.update(context) { it.copy(btnEdgeSnap = on) }
                     }
-                    NvisSwitchRow("Auto-Fade Floating Buttons", cfg.btnAutoFade) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_auto_fade), cfg.btnAutoFade) { on ->
                         NvisAssistStore.update(context) { it.copy(btnAutoFade = on) }
                     }
                 }
 
-                NvisCard(title = "Crosshair & Session", icon = Icons.Rounded.Bolt) {
+                NvisCard(title = stringResource(R.string.assist_crosshair_session), icon = Icons.Rounded.Bolt) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("off", "dot", "cross", "circle", "tcross").forEach { style ->
-                            FilterChip(
+                            NvisChoicePill(
+                                label = style.uppercase(Locale.US),
                                 selected = cfg.crosshairStyle == style,
                                 onClick = { NvisAssistStore.update(context) { it.copy(crosshairStyle = style) } },
-                                label = { Text(style.uppercase(Locale.US), fontSize = 11.sp) },
                             )
                         }
                     }
                     if (cfg.crosshairStyle != "off") {
-                        NvisSliderRow("Size", cfg.crosshairSize, 6f..36f, "${cfg.crosshairSize.toInt()}dp") { v ->
+                        NvisSliderRow(stringResource(R.string.assist_size), cfg.crosshairSize, 6f..36f, "${cfg.crosshairSize.toInt()}dp") { v ->
                             NvisAssistStore.update(context) { it.copy(crosshairSize = v) }
                         }
-                        NvisSliderRow("Opacity", cfg.crosshairOpacity, 0.25f..1f, "${(cfg.crosshairOpacity * 100).toInt()}%") { v ->
+                        NvisSliderRow(stringResource(R.string.assist_opacity), cfg.crosshairOpacity, 0.25f..1f, "${(cfg.crosshairOpacity * 100).toInt()}%") { v ->
                             NvisAssistStore.update(context) { it.copy(crosshairOpacity = v) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Color", color = nvisTextMuted(), fontSize = 12.sp)
+                            Text(stringResource(R.string.assist_color), color = nvisTextMuted(), fontSize = 12.sp)
                             Spacer(Modifier.weight(1f))
                             NvisFilters.crosshairColors.forEach { (_, hex) ->
                                 val active = cfg.crosshairColor == hex
@@ -988,43 +1014,43 @@ private fun NvisGameAssistPanelContent(
                                         .size(24.dp)
                                         .clip(CircleShape)
                                         .background(Color(hex))
-                                        .border(if (active) 2.5.dp else 1.dp, Color.White, CircleShape)
+                                        .border(if (active) 2.5.dp else 1.dp, nvisText().copy(alpha = if (active) 1f else 0.45f), CircleShape)
                                         .clickable { NvisAssistStore.update(context) { it.copy(crosshairColor = hex) } },
                                 )
                             }
                         }
                     }
 
-                    NvisSwitchRow("Session Countdown", cfg.sessionTimer) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_session_timer), cfg.sessionTimer) { on ->
                         NvisAssistStore.update(context) { it.copy(sessionTimer = on) }
                     }
                     if (cfg.sessionTimer) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(60 to "60m", 180 to "3h", 360 to "6h", 480 to "8h").forEach { (mins, lbl) ->
-                                FilterChip(
+                                NvisChoicePill(
+                                    label = lbl,
                                     selected = cfg.sessionLimitMin == mins,
                                     onClick = { NvisAssistStore.update(context) { it.copy(sessionLimitMin = mins) } },
-                                    label = { Text(lbl, fontSize = 11.sp) },
                                 )
                             }
                             OutlinedButton(onClick = { NvisAssistStore.resetSessionTimer() }) {
-                                Text("Reset", fontSize = 11.sp)
+                                Text(stringResource(R.string.assist_reset), fontSize = 11.sp)
                             }
                         }
                     }
-                    NvisSwitchRow("Anti-AFK Guard", cfg.afkGuard) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_anti_afk), cfg.afkGuard) { on ->
                         NvisAssistStore.update(context) { it.copy(afkGuard = on) }
                     }
                 }
             }
 
             AssistSubTab.Macro -> {
-                NvisCard(title = "Macro Engine", icon = Icons.Rounded.TouchApp) {
-                    NvisSwitchRow("Enable Floating Macros", cfg.macroEnabled) { on ->
+                NvisCard(title = stringResource(R.string.assist_macro_engine), icon = Icons.Rounded.TouchApp) {
+                    NvisSwitchRow(stringResource(R.string.assist_enable_macros), cfg.macroEnabled) { on ->
                         if (!on) NvisMacroEngine.stopAll()
                         NvisAssistStore.update(context) { it.copy(macroEnabled = on) }
                     }
-                    NvisSwitchRow("Human Timing Cadence", cfg.macroHumanCadence) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_human_cadence), cfg.macroHumanCadence) { on ->
                         NvisAssistStore.update(context) { it.copy(macroHumanCadence = on) }
                     }
                     cfg.macros.forEach { macro ->
@@ -1077,7 +1103,7 @@ private fun NvisGameAssistPanelContent(
             }
 
             AssistSubTab.Lyre -> {
-                NvisCard(title = "Cloud Lyre Studio", icon = Icons.Rounded.MusicNote) {
+                NvisCard(title = stringResource(R.string.assist_lyre_studio), icon = Icons.Rounded.MusicNote) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         Button(
                             onClick = { scope.launch { NvisAssistStore.syncCloudLyre() } },
@@ -1086,7 +1112,12 @@ private fun NvisGameAssistPanelContent(
                         ) {
                             Icon(Icons.Rounded.CloudDownload, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(if (NvisLyreEngine.syncing) "Syncing..." else "Sync (${NvisLyreEngine.songs.size})", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                if (NvisLyreEngine.syncing) stringResource(R.string.assist_syncing)
+                                else stringResource(R.string.assist_sync_count, NvisLyreEngine.songs.size),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                         if (inStream) {
                             OutlinedButton(onClick = {
@@ -1095,7 +1126,7 @@ private fun NvisGameAssistPanelContent(
                             }) {
                                 Icon(Icons.Rounded.GridOn, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Grid", fontSize = 12.sp)
+                                Text(stringResource(R.string.assist_grid), fontSize = 12.sp)
                             }
                         }
                     }
@@ -1138,7 +1169,7 @@ private fun NvisGameAssistPanelContent(
                         OutlinedTextField(
                             value = lyreQuery,
                             onValueChange = { lyreQuery = it },
-                            placeholder = { Text("Search songs", fontSize = 12.sp) },
+                            placeholder = { Text(stringResource(R.string.assist_search_songs), fontSize = 12.sp) },
                             leadingIcon = { Icon(Icons.Rounded.Search, null, modifier = Modifier.size(18.dp)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
@@ -1188,16 +1219,16 @@ private fun NvisGameAssistPanelContent(
                         }
                     }
 
-                    NvisSliderRow("Speed", cfg.lyreSpeed, 0.5f..1.5f, String.format(Locale.US, "%.2f×", cfg.lyreSpeed)) { v ->
+                    NvisSliderRow(stringResource(R.string.assist_speed), cfg.lyreSpeed, 0.5f..1.5f, String.format(Locale.US, "%.2f×", cfg.lyreSpeed)) { v ->
                         NvisAssistStore.update(context) { it.copy(lyreSpeed = v) }
                     }
-                    NvisSliderRow("Transpose", cfg.lyreTranspose.toFloat(), -12f..12f, String.format(Locale.US, "%+d st", cfg.lyreTranspose)) { v ->
+                    NvisSliderRow(stringResource(R.string.assist_transpose), cfg.lyreTranspose.toFloat(), -12f..12f, String.format(Locale.US, "%+d st", cfg.lyreTranspose)) { v ->
                         NvisAssistStore.update(context) { it.copy(lyreTranspose = v.roundToInt()) }
                     }
-                    NvisSwitchRow("Two-Thumb Cap", cfg.lyreTwoThumbCap) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_two_thumb), cfg.lyreTwoThumbCap) { on ->
                         NvisAssistStore.update(context) { it.copy(lyreTwoThumbCap = on) }
                     }
-                    NvisSwitchRow("Breath Pause", cfg.lyreBreathPause) { on ->
+                    NvisSwitchRow(stringResource(R.string.assist_breath_pause), cfg.lyreBreathPause) { on ->
                         NvisAssistStore.update(context) { it.copy(lyreBreathPause = on) }
                     }
                 }
@@ -1215,16 +1246,16 @@ private fun NvisCard(
     Surface(
         shape = RoundedCornerShape(14.dp),
         color = nvisCardBg(),
-        border = BorderStroke(1.dp, nvisBorder()),
+        border = if (LocalNvisInStream.current) BorderStroke(0.75.dp, nvisBorder()) else null,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(
-            Modifier.padding(12.dp),
+            Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, tint = nvisAccent(), modifier = Modifier.size(17.dp))
-                Text(title, color = nvisText(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Icon(icon, null, tint = nvisAccent(), modifier = Modifier.size(16.dp))
+                Text(title, color = nvisText(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
             content()
         }
@@ -1232,16 +1263,54 @@ private fun NvisCard(
 }
 
 @Composable
-private fun NvisModeButton(label: String, onClick: () -> Unit) {
-    OutlinedButton(
+private fun NvisModeButton(
+    label: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
         onClick = onClick,
-        border = BorderStroke(1.dp, nvisBorder()),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = nvisInnerBg(),
-            contentColor = nvisText(),
-        ),
+        shape = RoundedCornerShape(10.dp),
+        color = nvisInnerBg(),
+        modifier = modifier.height(38.dp),
     ) {
-        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
+            Text(
+                label,
+                color = nvisText(),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NvisChoicePill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(10.dp),
+        color = if (selected) nvisAccent().copy(alpha = 0.16f) else nvisInnerBg(),
+        border = if (selected) BorderStroke(1.dp, nvisAccent().copy(alpha = 0.50f)) else null,
+        modifier = modifier,
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                label,
+                color = if (selected) nvisAccent() else nvisText(),
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

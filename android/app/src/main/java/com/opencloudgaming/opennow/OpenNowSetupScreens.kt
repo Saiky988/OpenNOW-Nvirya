@@ -944,7 +944,7 @@ private fun SetupPreviewTabBar() {
     ) {
         labels.forEach { (label, selected) ->
             val tint = if (selected) {
-                NavigationSelectionColor
+                MaterialTheme.colorScheme.primary
             } else {
                 MaterialTheme.colorScheme.onSurfaceVariant
             }

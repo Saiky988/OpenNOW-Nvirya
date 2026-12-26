@@ -16,16 +16,7 @@
     </queries>
 
     <application>
-        <!-- Matches the value the main manifest already merges in; stated here so the
-             fragment is self-describing and Android 12's exported requirement is explicit. -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.HOME" />
-            </intent-filter>
-        </activity>
+        <!-- HOME role intentionally omitted so pressing Android Home returns to the system launcher
+             instead of prompting for NvisNOW. -->
     </application>
 </manifest>

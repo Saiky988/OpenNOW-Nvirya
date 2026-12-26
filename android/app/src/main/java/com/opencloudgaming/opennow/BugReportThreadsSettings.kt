@@ -727,7 +727,7 @@ private data class BugReportStatusPresentation(val label: String, val color: Col
 @Composable
 private fun bugReportStatusPresentation(status: String): BugReportStatusPresentation = when (status) {
     "in_review" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_in_review), OpenNowPalette.AccentPixel)
-    "needs_info" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_needs_info), OpenNowPalette.StatusFair)
+    "needs_info" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_needs_info), com.opencloudgaming.opennow.ui.theme.statusFairColor())
     "planned_next_update" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_planned_next_update), OpenNowPalette.AccentDefault)
     "completed" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_completed), OpenNowPalette.StatusGood)
     "not_reproducible" -> BugReportStatusPresentation(stringResource(R.string.bug_report_status_not_reproducible), MaterialTheme.colorScheme.onSurfaceVariant)

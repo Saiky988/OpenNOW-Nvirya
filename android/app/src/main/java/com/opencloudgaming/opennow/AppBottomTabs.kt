@@ -26,6 +26,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -57,42 +62,110 @@ import androidx.compose.ui.unit.dp
 import com.opencloudgaming.opennow.ui.theme.LocalReduceMotion
 import kotlin.math.roundToInt
 
-private enum class MainTab(val page: AppPage, val icon: Int, val label: Int) {
-    Store(AppPage.Home, R.drawable.ic_tab_store, R.string.nav_store),
-    Library(AppPage.Library, R.drawable.ic_tab_library, R.string.nav_library),
-    Settings(AppPage.Settings, R.drawable.ic_tab_settings, R.string.nav_settings),
+private enum class MainTab(val label: Int) {
+    Home(R.string.nav_home_ios),
+    Browse(R.string.nav_browse),
+    Library(R.string.nav_library),
+    Settings(R.string.nav_settings),
 }
 
 @Composable
 internal fun AppBottomTabs(
     page: AppPage,
+    browseActive: Boolean,
     hasMessage: Boolean,
+    onBrowse: () -> Unit,
     onSearch: () -> Unit,
     onNavigate: (AppPage) -> Unit,
     backdrop: TabBackdrop? = null,
 ) {
     if (LocalInterfaceStyle.current != InterfaceStyle.Default) {
-        FloatingBottomTabs(page, hasMessage, onSearch, onNavigate, backdrop)
+        FloatingBottomTabs(page, browseActive, hasMessage, onBrowse, onSearch, onNavigate, backdrop)
         return
     }
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth()) {
-        HorizontalDivider(thickness = 0.5.dp, color = colors.onSurface.copy(alpha = 0.08f))
-        NavigationBar(
-            containerColor = colors.surface,
-            tonalElevation = 0.dp,
+    val haptics = LocalOpenNowHaptics.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.surface.copy(alpha = 0.98f)),
+    ) {
+        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .height(58.dp)
+                .selectableGroup(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             MainTab.entries.forEach { tab ->
-                BottomNavItem(
-                    selected = page == tab.page,
-                    onClick = { onNavigate(tab.page) },
-                    iconRes = tab.icon,
-                    label = stringResource(tab.label),
-                    showNotificationDot = tab == MainTab.Settings && hasMessage,
-                )
-                // Search is an action on the current page and never takes over the selection.
-                if (tab == MainTab.Store) {
-                    BottomNavItem(false, onSearch, R.drawable.ic_search, stringResource(R.string.nav_search))
+                val selected = when (tab) {
+                    MainTab.Home -> page == AppPage.Home && !browseActive
+                    MainTab.Browse -> page == AppPage.Home && browseActive
+                    MainTab.Library -> page == AppPage.Library
+                    MainTab.Settings -> page == AppPage.Settings
+                }
+                val tint = if (selected) colors.primary else colors.onSurfaceVariant
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .selectable(selected = selected, role = Role.Tab) {
+                            haptics?.play(HapticCue.Activate)
+                            when (tab) {
+                                MainTab.Home -> onNavigate(AppPage.Home)
+                                MainTab.Browse -> onBrowse()
+                                MainTab.Library -> onNavigate(AppPage.Library)
+                                MainTab.Settings -> onNavigate(AppPage.Settings)
+                            }
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        when (tab) {
+                            MainTab.Home -> Icon(
+                                if (selected) Icons.Rounded.Home else Icons.Outlined.Home,
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(23.dp),
+                            )
+                            MainTab.Browse -> Icon(
+                                if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView,
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(21.dp),
+                            )
+                            MainTab.Library -> Icon(
+                                painterResource(R.drawable.ic_tab_library),
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(21.dp),
+                            )
+                            MainTab.Settings -> Icon(
+                                painterResource(R.drawable.ic_tab_settings),
+                                contentDescription = null,
+                                tint = tint,
+                                modifier = Modifier.size(21.dp),
+                            )
+                        }
+                        if (tab == MainTab.Settings && hasMessage) {
+                            NavigationNotificationDot(
+                                Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 5.dp, y = (-2).dp),
+                            )
+                        }
+                    }
+                    Text(
+                        stringResource(tab.label),
+                        color = tint,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -102,7 +175,9 @@ internal fun AppBottomTabs(
 @Composable
 private fun FloatingBottomTabs(
     page: AppPage,
+    browseActive: Boolean,
     hasMessage: Boolean,
+    onBrowse: () -> Unit,
     onSearch: () -> Unit,
     onNavigate: (AppPage) -> Unit,
     backdrop: TabBackdrop?,
@@ -115,12 +190,17 @@ private fun FloatingBottomTabs(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).navigationCapsule(backdrop).padding(if (glass) 5.dp else 8.dp)) {
-                val select: (AppPage) -> Unit = {
+                val select: (MainTab) -> Unit = { tab ->
                     haptics?.play(HapticCue.Activate)
-                    onNavigate(it)
+                    when (tab) {
+                        MainTab.Home -> onNavigate(AppPage.Home)
+                        MainTab.Browse -> onBrowse()
+                        MainTab.Library -> onNavigate(AppPage.Library)
+                        MainTab.Settings -> onNavigate(AppPage.Settings)
+                    }
                 }
-                if (glass) GlassTabs(page, hasMessage, select)
-                else MaterialTabs(page, hasMessage, select)
+                if (glass) GlassTabs(page, browseActive, hasMessage, select)
+                else MaterialTabs(page, browseActive, hasMessage, select)
             }
             Box(Modifier.size(64.dp).navigationCapsule(backdrop).tabFocus().clickable(role = Role.Button) {
                 haptics?.play(HapticCue.Activate)
@@ -134,28 +214,37 @@ private fun FloatingBottomTabs(
 }
 
 @Composable
-private fun MaterialTabs(page: AppPage, hasMessage: Boolean, onNavigate: (AppPage) -> Unit) {
+private fun MaterialTabs(page: AppPage, browseActive: Boolean, hasMessage: Boolean, onSelect: (MainTab) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val accent = colors.primary
-    val selectedFill = accent.copy(alpha = 0.16f)
+    val selectedFill = accent.copy(alpha = 0.14f)
     val selectedInk = accent
     Row(Modifier.fillMaxWidth().selectableGroup().height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically) {
         MainTab.entries.forEach { tab ->
-            val selected = page == tab.page
+            val selected = when (tab) {
+                MainTab.Home -> page == AppPage.Home && !browseActive
+                MainTab.Browse -> page == AppPage.Home && browseActive
+                MainTab.Library -> page == AppPage.Library
+                MainTab.Settings -> page == AppPage.Settings
+            }
             val ink = if (selected) selectedInk else colors.onSurfaceVariant
-            // Give the leading icon its own share of the space on narrow phones.
-            Box(Modifier.weight(if (selected) 1.36f else 1f).fillMaxHeight().heightIn(min = 48.dp)
+            Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
                 .tabFocus()
                 .background(if (selected) selectedFill else Color.Transparent)
-                .selectable(selected, role = Role.Tab) { onNavigate(tab.page) },
+                .selectable(selected, role = Role.Tab) { onSelect(tab) },
                 contentAlignment = Alignment.Center) {
-                Row(Modifier.padding(horizontal = 5.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    if (selected) Icon(painterResource(tab.icon), null, Modifier.size(21.dp), tint = ink)
-                    Text(stringResource(tab.label), color = ink, style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Column(Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    when (tab) {
+                        MainTab.Home -> Icon(if (selected) Icons.Rounded.Home else Icons.Outlined.Home, null, Modifier.size(20.dp), tint = ink)
+                        MainTab.Browse -> Icon(if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView, null, Modifier.size(19.dp), tint = ink)
+                        MainTab.Library -> Icon(painterResource(R.drawable.ic_tab_library), null, Modifier.size(19.dp), tint = ink)
+                        MainTab.Settings -> Icon(painterResource(R.drawable.ic_tab_settings), null, Modifier.size(19.dp), tint = ink)
+                    }
+                    Text(stringResource(tab.label), color = ink, style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (tab == MainTab.Settings && hasMessage) {
                     NavigationNotificationDot(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 11.dp))
@@ -166,12 +255,19 @@ private fun MaterialTabs(page: AppPage, hasMessage: Boolean, onNavigate: (AppPag
 }
 
 @Composable
-private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (AppPage) -> Unit) {
-    val active = MainTab.entries.indexOfFirst { it.page == page }
+private fun BoxScope.GlassTabs(page: AppPage, browseActive: Boolean, hasMessage: Boolean, onSelect: (MainTab) -> Unit) {
+    val activeTab = when {
+        page == AppPage.Home && !browseActive -> MainTab.Home
+        page == AppPage.Home && browseActive -> MainTab.Browse
+        page == AppPage.Library -> MainTab.Library
+        page == AppPage.Settings -> MainTab.Settings
+        else -> null
+    }
+    val active = activeTab?.ordinal ?: -1
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val navigate by rememberUpdatedState(onNavigate)
+    val select by rememberUpdatedState(onSelect)
     val haptics = LocalOpenNowHaptics.current
-    val drag = remember(page) { mutableFloatStateOf(-1f) }
+    val drag = remember(active) { mutableFloatStateOf(-1f) }
     val preview by remember(drag) { derivedStateOf { drag.floatValue.roundToInt() } }
     val dragging = preview >= 0
     val reduce = LocalReduceMotion.current
@@ -187,7 +283,6 @@ private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (
     )
     val tint = MaterialTheme.colorScheme.primary
     if (active >= 0) {
-        // Offset in layout so the icon and text trees don't recompose on every frame.
         BoxWithConstraints(Modifier.matchParentSize()) {
             val tabWidth = constraints.maxWidth.toFloat() / MainTab.entries.size
             Box(Modifier.fillMaxHeight().fillMaxWidth(1f / MainTab.entries.size)
@@ -205,7 +300,7 @@ private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (
         }
     }
     Row(Modifier.fillMaxWidth().selectableGroup().height(IntrinsicSize.Min)
-        .pointerInput(page, rtl) {
+        .pointerInput(active, rtl) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
                 val hold = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
@@ -219,7 +314,6 @@ private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (
                 track(hold.position.x)
                 try {
                     while (true) {
-                        // Claim the release before a child can also interpret it as a tap.
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.singleOrNull() ?: break
                         if (change.id != hold.id || change.isConsumed) break
@@ -227,8 +321,8 @@ private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (
                         if (change.position.y !in -size.height.toFloat()..size.height * 2f) break
                         track(change.position.x)
                         if (!change.pressed) {
-                            val target = MainTab.entries[drag.floatValue.roundToInt()].page
-                            if (target != page) navigate(target)
+                            val target = MainTab.entries[drag.floatValue.roundToInt()]
+                            if (target != activeTab) select(target)
                             break
                         }
                     }
@@ -238,20 +332,25 @@ private fun BoxScope.GlassTabs(page: AppPage, hasMessage: Boolean, onNavigate: (
             }
         }) {
         MainTab.entries.forEach { tab ->
-            val selected = tab.page == page
+            val selected = tab == activeTab
             val highlighted = if (dragging) preview == tab.ordinal else selected
             val ink = if (highlighted) tint else MaterialTheme.colorScheme.onSurfaceVariant
             Column(
                 Modifier.weight(1f).fillMaxHeight().heightIn(min = 54.dp)
                     .tabFocus()
                     .selectable(selected, role = Role.Tab) {
-                        onNavigate(tab.page)
+                        onSelect(tab)
                     }.padding(vertical = 5.dp, horizontal = 3.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
             ) {
                 Box {
-                    Icon(painterResource(tab.icon), null, Modifier.size(25.dp), tint = ink)
+                    when (tab) {
+                        MainTab.Home -> Icon(if (highlighted) Icons.Rounded.Home else Icons.Outlined.Home, null, Modifier.size(23.dp), tint = ink)
+                        MainTab.Browse -> Icon(if (highlighted) Icons.Rounded.GridView else Icons.Outlined.GridView, null, Modifier.size(22.dp), tint = ink)
+                        MainTab.Library -> Icon(painterResource(R.drawable.ic_tab_library), null, Modifier.size(22.dp), tint = ink)
+                        MainTab.Settings -> Icon(painterResource(R.drawable.ic_tab_settings), null, Modifier.size(22.dp), tint = ink)
+                    }
                     if (tab == MainTab.Settings && hasMessage) {
                         NavigationNotificationDot(Modifier.align(Alignment.TopEnd).offset(x = 4.dp))
                     }
@@ -318,7 +417,7 @@ internal fun GlassSearchBar(
                     embedded = true,
                 )
                 IconButton(onClick = dismiss, modifier = Modifier.size(56.dp).navigationCapsule(null)) {
-                    Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.action_close), tint = Color.White)
+                    Icon(painterResource(R.drawable.ic_clear), stringResource(R.string.action_close), tint = if (glassEnabled) Color.White else MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -328,8 +427,9 @@ internal fun GlassSearchBar(
 @Composable
 private fun Modifier.tabFocus(): Modifier {
     var focused by remember { mutableStateOf(false) }
+    val ring = if (glassEnabled) Color.White else MaterialTheme.colorScheme.primary
     return onFocusChanged { focused = it.isFocused }
-        .then(if (focused) Modifier.border(2.dp, Color.White, CircleShape) else Modifier)
+        .then(if (focused) Modifier.border(2.dp, ring, CircleShape) else Modifier)
         .clip(CircleShape)
 }
 

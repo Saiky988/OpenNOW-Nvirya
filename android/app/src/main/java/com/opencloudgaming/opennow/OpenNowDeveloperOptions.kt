@@ -328,7 +328,7 @@ private fun DeveloperOptionsNotice() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(OpenNowRadius.lg),
-        color = OpenNowPalette.StatusNotice.copy(alpha = 0.10f),
+        color = com.opencloudgaming.opennow.ui.theme.statusNoticeColor().copy(alpha = 0.10f),
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
         Column(
@@ -337,7 +337,7 @@ private fun DeveloperOptionsNotice() {
         ) {
             Text(
                 stringResource(R.string.dev_notice_title),
-                color = OpenNowPalette.StatusNotice,
+                color = com.opencloudgaming.opennow.ui.theme.statusNoticeColor(),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
             )

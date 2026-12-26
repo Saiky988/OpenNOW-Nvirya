@@ -917,39 +917,44 @@ internal fun StreamControlsPanel(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .height(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .background(OpenNowPalette.PanelRowRest)
                         .padding(3.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     val streamActive = !assistTabSelected
                     Surface(
                         onClick = { onButtonTone(); assistTabSelected = false },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (streamActive) OpenNowPalette.AccentDefault.copy(alpha = 0.22f) else Color.Transparent,
-                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (streamActive) OpenNowPalette.PanelRowFocused else Color.Transparent,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     ) {
-                        Text(
-                            "Stream",
-                            color = if (streamActive) OpenNowPalette.AccentDefault else OpenNowPalette.TextMuted,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                stringResource(R.string.stream_tab_stream),
+                                color = if (streamActive) OpenNowPalette.TextPrimary else OpenNowPalette.TextMuted,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (streamActive) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                     Surface(
                         onClick = { onButtonTone(); assistTabSelected = true },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (assistTabSelected) OpenNowPalette.AccentDefault.copy(alpha = 0.22f) else Color.Transparent,
-                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (assistTabSelected) OpenNowPalette.PanelRowFocused else Color.Transparent,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
                     ) {
-                        Text(
-                            "Game Assist",
-                            color = if (assistTabSelected) OpenNowPalette.AccentDefault else OpenNowPalette.TextMuted,
-                            fontWeight = FontWeight.SemiBold,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(vertical = 8.dp),
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                stringResource(R.string.settings_category_game_assist),
+                                color = if (assistTabSelected) OpenNowPalette.TextPrimary else OpenNowPalette.TextMuted,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (assistTabSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }
@@ -974,14 +979,14 @@ internal fun StreamControlsPanel(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StreamPanelActionTile(
                             icon = if (audioMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
-                            label = if (audioMuted) "Muted" else "Audio",
+                            label = stringResource(if (audioMuted) R.string.stream_tile_muted else R.string.stream_tile_audio),
                             active = !audioMuted,
                             modifier = Modifier.weight(1f),
                             onClick = { onButtonTone(); onAudioToggle() },
                         )
                         StreamPanelActionTile(
                             icon = if (microphoneEnabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                            label = "Mic",
+                            label = stringResource(R.string.stream_tile_mic),
                             active = microphoneEnabled,
                             modifier = Modifier.weight(1f),
                             onClick = { onButtonTone(); onMicrophoneToggle() },
@@ -998,7 +1003,7 @@ internal fun StreamControlsPanel(
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         StreamPanelActionTile(
                             icon = Icons.Rounded.CameraAlt,
-                            label = stringResource(if (screenshotBusy) R.string.stream_screenshot_saving else R.string.stream_screenshot),
+                            label = stringResource(if (screenshotBusy) R.string.stream_screenshot_saving else R.string.stream_tile_screenshot),
                             active = false,
                             enabled = screenshotEnabled,
                             modifier = Modifier.weight(1f),
@@ -1025,7 +1030,7 @@ internal fun StreamControlsPanel(
                     // Quick Assist utility pills right inside Stream tab
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         StreamQuickPill(
-                            label = "Quick Ball",
+                            label = stringResource(R.string.stream_pill_quick_ball),
                             active = assistCfg.quickBall,
                             modifier = Modifier.weight(1f),
                             onClick = {
@@ -1034,7 +1039,7 @@ internal fun StreamControlsPanel(
                             },
                         )
                         StreamQuickPill(
-                            label = "3-Finger",
+                            label = stringResource(R.string.stream_pill_three_finger),
                             active = assistCfg.threeFingerToggleUi,
                             modifier = Modifier.weight(1f),
                             onClick = {
@@ -1044,7 +1049,7 @@ internal fun StreamControlsPanel(
                         )
                         StreamQuickPill(
                             icon = Icons.Rounded.NightsStay,
-                            label = "AFK",
+                            label = stringResource(R.string.stream_pill_afk),
                             active = NvisAssistStore.afkBlackout,
                             modifier = Modifier.weight(1f),
                             onClick = {
@@ -1055,7 +1060,7 @@ internal fun StreamControlsPanel(
                         )
                         StreamQuickPill(
                             icon = Icons.Rounded.Lock,
-                            label = "Lock",
+                            label = stringResource(R.string.stream_pill_lock),
                             active = NvisAssistStore.touchLocked,
                             modifier = Modifier.weight(1f),
                             onClick = {
@@ -1375,15 +1380,15 @@ private fun StreamPanelActionTile(
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         color = bg,
-        border = BorderStroke(1.dp, border),
-        modifier = modifier,
+        border = BorderStroke(0.75.dp, border),
+        modifier = modifier.height(62.dp),
     ) {
         Column(
-            Modifier.padding(horizontal = 6.dp, vertical = 10.dp),
+            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
-            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = label, tint = fg, modifier = Modifier.size(19.dp))
             Text(
                 label,
                 color = fg,

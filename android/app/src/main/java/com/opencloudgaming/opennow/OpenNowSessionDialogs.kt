@@ -91,9 +91,9 @@ internal fun SessionReportDialog(
     // Four tones for a 0-100 score was more colour than information, and AccentLime vs
     // AccentDefault is indistinguishable at the 0.12 alpha this fills with.
     val scoreColor = when (report.rating) {
-        SessionReportRating.Excellent, SessionReportRating.Good -> OpenNowPalette.StatusGood
-        SessionReportRating.Fair -> OpenNowPalette.StatusFair
-        SessionReportRating.Poor -> OpenNowPalette.StatusPoor
+        SessionReportRating.Excellent, SessionReportRating.Good -> MaterialTheme.colorScheme.primary
+        SessionReportRating.Fair -> com.opencloudgaming.opennow.ui.theme.statusFairColor()
+        SessionReportRating.Poor -> com.opencloudgaming.opennow.ui.theme.statusPoorColor()
     }
     val configuration = LocalConfiguration.current
     val landscapeLayout = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -675,7 +675,7 @@ private fun SessionReportMetric(metric: SessionReportMetricData, modifier: Modif
 
 @Composable
 private fun SessionReportFindingRow(finding: SessionReportFinding) {
-    val titleColor = if (finding.kind == SessionReportFindingKind.Warning) OpenNowPalette.StatusFair else Green
+    val titleColor = if (finding.kind == SessionReportFindingKind.Warning) com.opencloudgaming.opennow.ui.theme.statusFairColor() else MaterialTheme.colorScheme.primary
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(finding.title, color = titleColor, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         Text(finding.detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)

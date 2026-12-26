@@ -185,15 +185,14 @@ private fun SettingsAccountCard(
 
 private val navigationGroups = listOf(
     R.string.settings_group_gameplay to listOf(
-        SettingsCategory.Stream, SettingsCategory.GameAssist, SettingsCategory.Input,
+        SettingsCategory.Stream, SettingsCategory.Input, SettingsCategory.GameAssist,
         SettingsCategory.OnScreenControls, SettingsCategory.Overlay, SettingsCategory.Recording,
     ),
     R.string.settings_group_app to listOf(
-        SettingsCategory.General, SettingsCategory.Interface,
-        SettingsCategory.Advanced, SettingsCategory.Developer,
+        SettingsCategory.Interface, SettingsCategory.General,
     ),
-    R.string.stream_panel_section_support to listOf(
-        SettingsCategory.TestNetwork, SettingsCategory.About,
+    R.string.settings_group_system to listOf(
+        SettingsCategory.Advanced, SettingsCategory.TestNetwork, SettingsCategory.About, SettingsCategory.Developer,
     ),
 )
 
@@ -273,30 +272,40 @@ internal fun SettingsNavigation(
     val colors = MaterialTheme.colorScheme
     Column(
         modifier = if (rail) Modifier.fillMaxSize().focusGroup()
-            .padding(start = 8.dp, end = 10.dp, top = 6.dp) else Modifier.fillMaxWidth(),
+            .padding(start = 8.dp, end = 10.dp, top = 6.dp) else Modifier.fillMaxWidth().padding(top = 6.dp),
         verticalArrangement = Arrangement.spacedBy(if (rail) 6.dp else 14.dp),
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = if (rail) 10.dp else 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Text(
+            stringResource(R.string.nav_settings),
+            modifier = Modifier.padding(start = if (rail) 10.dp else 4.dp).semantics { heading() },
+            color = colors.onBackground,
+            style = if (rail) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Surface(
+            onClick = onOpenSearch,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.surfaceVariant,
         ) {
-            Text(
-                stringResource(R.string.nav_settings),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                color = colors.onBackground,
-                style = if (rail) MaterialTheme.typography.titleLarge else MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
-            )
-            FilledIconButton(
-                onClick = onOpenSearch,
-                modifier = Modifier.size(if (rail) 48.dp else 52.dp),
-                shapes = IconButtonDefaults.shapes(),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = accentSurface(), contentColor = colors.primary,
-                ),
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(painterResource(R.drawable.ic_search), stringResource(R.string.search_settings),
-                    modifier = Modifier.size(24.dp))
+                Icon(
+                    painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    stringResource(R.string.search_settings),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Column(
@@ -307,19 +316,28 @@ internal fun SettingsNavigation(
             SettingsAccountCard(state, rail, active == SettingsCategory.Account) {
                 onSelectCategory(SettingsCategory.Account)
             }
-            if (!rail) SettingsThemeModeRow()
-            navigationGroups.forEach { (label, members) ->
+            val streamCfg = state.activeStreamSettings ?: state.settings.stream
+            val streamLiveValue = remember(streamCfg.resolution, streamCfg.fps) {
+                val height = streamCfg.resolution.substringAfter('x', streamCfg.resolution)
+                "${height}p · ${streamCfg.fps}"
+            }
+            val inputLiveValue = stringResource(
+                if (state.settings.controllerMode) R.string.settings_live_input_controller
+                else R.string.settings_live_input_touch,
+            )
+            navigationGroups.forEachIndexed { groupIdx, (label, members) ->
                 val visible = remember(categories, members) { members.filter { it in categories } }
-                if (visible.isEmpty()) return@forEach
+                if (visible.isEmpty()) return@forEachIndexed
                 if (rail) {
                     HorizontalDivider(color = colors.outlineVariant)
                 } else {
                     Text(
-                        stringResource(label),
+                        stringResource(label).uppercase(),
                         Modifier.padding(start = 6.dp, top = 6.dp).semantics { heading() },
                         color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.SemiBold,
+                        letterSpacing = androidx.compose.ui.unit.TextUnit(0.8f, androidx.compose.ui.unit.TextUnitType.Sp),
                     )
                 }
                 val groupShape = RoundedCornerShape(16.dp)
@@ -331,9 +349,15 @@ internal fun SettingsNavigation(
                 ) {
                     visible.forEachIndexed { index, category ->
                         if (!rail && index > 0) HorizontalDivider(
-                            Modifier.padding(start = 62.dp, end = 16.dp),
-                            color = colors.onSurface.copy(alpha = .08f),
+                            Modifier.padding(start = 58.dp, end = 16.dp),
+                            color = colors.outlineVariant,
                         )
+                        val trailingValue = when {
+                            rail -> null
+                            category == SettingsCategory.Stream -> streamLiveValue
+                            category == SettingsCategory.Input -> inputLiveValue
+                            else -> null
+                        }
                         SettingsCategoryRow(
                             category = category,
                             rail = rail,
@@ -341,12 +365,20 @@ internal fun SettingsNavigation(
                             shape = if (rail) CircleShape else RectangleShape,
                             summary = when {
                                 rail -> null
-                                tvProfile || category == SettingsCategory.Stream || category == SettingsCategory.GameAssist -> stringResource(category.summaryRes)
+                                tvProfile || category in setOf(
+                                    SettingsCategory.Stream,
+                                    SettingsCategory.Input,
+                                    SettingsCategory.GameAssist,
+                                ) -> stringResource(category.summaryRes)
                                 else -> null
                             },
+                            trailingValue = trailingValue,
                             onClick = { onSelectCategory(category) },
                         )
                     }
+                }
+                if (!rail && groupIdx == 0) {
+                    SettingsThemeModeRow()
                 }
             }
             SettingsVersion(Modifier.align(Alignment.CenterHorizontally))
@@ -371,6 +403,7 @@ private fun SettingsCategoryRow(
     active: Boolean,
     shape: androidx.compose.ui.graphics.Shape,
     summary: String?,
+    trailingValue: String? = null,
     onClick: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -382,27 +415,41 @@ private fun SettingsCategoryRow(
         } else {
             Box(
                 Modifier
-                    .size(34.dp)
-                    .background(if (highlight) colors.primary else colors.surfaceVariant, RoundedCornerShape(10.dp)),
+                    .size(30.dp)
+                    .background(if (highlight) colors.primary else colors.surfaceVariant, RoundedCornerShape(8.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     category.icon,
                     null,
                     tint = if (highlight) colors.onPrimary else colors.onSurfaceVariant,
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(17.dp),
                 )
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 stringResource(category.titleRes),
                 color = if (highlight) colors.primary else colors.onSurface,
-                style = if (rail) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                style = if (rail) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
                 fontWeight = if (rail && !highlight) FontWeight.Medium else FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             if (summary != null) Text(
-                summary, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                summary,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (trailingValue != null) {
+            Text(
+                trailingValue,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
             )
         }
     }

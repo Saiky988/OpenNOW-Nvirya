@@ -1952,7 +1952,7 @@ private fun DeviceStreamRecommendationWarning(
     reasons: List<String>,
     recommended: StreamSettings?,
 ) {
-    val warningColor = Color(0xffffc266)
+    val warningColor = com.opencloudgaming.opennow.ui.theme.statusNoticeColor()
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
@@ -2096,7 +2096,7 @@ private fun CategorySettingsSection(
                     }
                 }
             }
-            SettingsCategory.About, SettingsCategory.Account, SettingsCategory.BugReports -> {
+            SettingsCategory.About, SettingsCategory.Account, SettingsCategory.BugReports, SettingsCategory.GameAssist -> {
                 val style = controlSectionStyle()
                 CompositionLocalProvider(
                     LocalControlSectionStyle provides if (LocalSpaceUiPresentation.current) style else
