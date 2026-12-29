@@ -16,9 +16,19 @@ internal fun firstInstallSettings(
     playStoreRelease: Boolean,
     androidTvProfile: Boolean = false,
     gamingHandheld: Boolean = false,
-): AppSettings =
-    (if (playStoreRelease) playStoreFirstInstallSettings() else apkFirstInstallSettings())
-        .copy(experimentalSpaceUi = androidTvProfile || gamingHandheld)
+): AppSettings {
+    val base = if (playStoreRelease) playStoreFirstInstallSettings() else apkFirstInstallSettings()
+    return base.copy(
+        stream = if (androidTvProfile) {
+            base.stream.copy(
+                maxBitrateMbps = minOf(base.stream.maxBitrateMbps, 30),
+                colorQuality = ColorQuality.EightBit420,
+            )
+        } else base.stream,
+        showStatsOnLaunch = if (androidTvProfile) false else base.showStatsOnLaunch,
+        experimentalSpaceUi = androidTvProfile || gamingHandheld,
+    )
+}
 
 // Also resolves "Default" for older saved settings which have no video-output choice yet.
 internal fun defaultStreamVideoOutput(playStoreRelease: Boolean): StreamVideoOutput =

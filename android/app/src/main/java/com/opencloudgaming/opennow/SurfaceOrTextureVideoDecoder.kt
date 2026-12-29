@@ -57,8 +57,10 @@ internal class SurfaceOrTextureVideoDecoder(
         requestTexture(reason)
         val released = active?.release()
         if (released != null && released != VideoCodecStatus.OK) {
-            active = null
-            return released
+            NativeInputDiagnostics.addRetained(
+                "surface-fallback-release",
+                "surface decoder release returned $released during texture fallback ($reason)",
+            )
         }
         active = textureDecoder
         // The ordinary hardware texture decoder requests a keyframe after init. Its recovery

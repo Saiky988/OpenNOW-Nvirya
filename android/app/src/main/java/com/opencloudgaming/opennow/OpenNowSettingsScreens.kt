@@ -435,6 +435,7 @@ internal fun SettingsScreen(
                 viewModel = viewModel,
                 selectedCategory = selectedCategory ?: SettingsCategory.General,
                 categories = categories,
+                controllerFamily = controllerFamily,
                 detailFocusRequester = detailFocusRequester,
                 onSelectCategory = selectCategory,
                 showSessionProxyWarning = { showSessionProxyWarning = true },
@@ -560,6 +561,7 @@ private fun SpaceSettingsLayout(
     viewModel: OpenNowViewModel,
     selectedCategory: SettingsCategory,
     categories: List<SettingsCategory>,
+    controllerFamily: AndroidControllerFamily?,
     detailFocusRequester: FocusRequester,
     onSelectCategory: (SettingsCategory) -> Unit,
     showSessionProxyWarning: () -> Unit,
@@ -567,8 +569,40 @@ private fun SpaceSettingsLayout(
     val sections = categories.map { category ->
         SpaceSettingsSection(category.name, stringResource(category.titleRes), stringResource(category.summaryRes), category.icon)
     }
-    SpaceSettingsFrame(sections, (settingsCategoryParent(selectedCategory) ?: selectedCategory).name,
-        onSelect = { id -> onSelectCategory(SettingsCategory.valueOf(id)) }) {
+    val stream = state.settings.stream
+    val resShort = stream.resolution.substringAfter('x').takeIf { it.isNotBlank() }?.let { "${it}p" } ?: stream.resolution
+    val codecLabel = when (stream.codec) {
+        VideoCodec.H264 -> "H.264"
+        VideoCodec.H265 -> "H.265"
+        VideoCodec.AV1 -> "AV1"
+    }
+    val streamSummary = "$resShort · ${stream.fps} FPS · $codecLabel · ${stream.maxBitrateMbps}M"
+    val controllerLabel = when (controllerFamily) {
+        AndroidControllerFamily.PlayStation -> "PlayStation"
+        AndroidControllerFamily.Nintendo -> "Nintendo"
+        AndroidControllerFamily.Xbox -> "Xbox"
+        AndroidControllerFamily.Google -> "Stadia / Google"
+        AndroidControllerFamily.Generic -> "Gamepad"
+        null -> "D-pad / Remote"
+    }
+    val user = state.authSession?.user
+    val tier = user?.membershipTier?.takeIf { it.isNotBlank() }
+    val accountLabel = listOfNotNull(
+        user?.displayName?.takeIf { it.isNotBlank() } ?: user?.email?.substringBefore('@'),
+        tier,
+    ).joinToString(" · ").takeIf { it.isNotBlank() }
+    val headerInfo = SpaceSettingsHeaderInfo(
+        accountLabel = accountLabel,
+        streamSummary = streamSummary,
+        controllerFamily = controllerFamily,
+        controllerLabel = controllerLabel,
+    )
+    SpaceSettingsFrame(
+        sections = sections,
+        selectedId = (settingsCategoryParent(selectedCategory) ?: selectedCategory).name,
+        onSelect = { id -> onSelectCategory(SettingsCategory.valueOf(id)) },
+        headerInfo = headerInfo,
+    ) {
         Column(Modifier.fillMaxWidth().focusRequester(detailFocusRequester).focusGroup(),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SettingsContent(state, viewModel, searchQuery = "", selectedCategory = selectedCategory,

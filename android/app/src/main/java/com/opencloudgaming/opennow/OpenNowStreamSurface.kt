@@ -980,10 +980,11 @@ internal fun StreamScreen(
                 vibrationEnabled = state.settings.vibrationEnabled,
                 hapticsOutput = state.settings.hapticsOutput,
             )
+            val stableTouchSender = remember(client) { { touches: List<TouchRecord> -> client.sendNativeTouch(touches) } }
             NvisNowStreamAssistOverlay(
                 isStreaming = streamReady,
                 hudHidden = controlsOpen,
-                touchSender = { touches -> client.sendNativeTouch(touches) },
+                touchSender = stableTouchSender,
             )
             DisposableEffect(streamReady, state.settings.hideStreamButtons, gameLayoutKey) {
                 NvisAssistStore.isStreamActive = streamReady
@@ -1808,6 +1809,8 @@ private fun StreamVideoSurface(
             pointerRootView.showAndroidPointerTree()
         }
     }
+    val currentHideExternalMousePointer by rememberUpdatedState(hideExternalMousePointer)
+    val currentClient by rememberUpdatedState(client)
     Box(
         modifier
             .fillMaxSize()
@@ -1847,34 +1850,25 @@ private fun StreamVideoSurface(
                         inputLayout.renderer = this
                         isFocusable = false
                         isFocusableInTouchMode = false
-                        if (hideExternalMousePointer) hideAndroidPointerTree()
+                        if (currentHideExternalMousePointer) hideAndroidPointerTree()
                         updateStretchToFit(stretchToFit)
+                        setOnKeyListener(null)
+                        setOnGenericMotionListener { _, event ->
+                            currentClient.dispatchMotion(event)
+                        }
+                        setOnTouchListener { view, event ->
+                            val coordinates = inputLayout.coordinates?.takeIf { it.isAttached }
+                                ?: return@setOnTouchListener false
+                            NativeStreamInputRouter.dispatchTouch(
+                                event, view.width, view.height, coordinates.localToRoot(Offset.Zero),
+                            )
+                        }
                     }
                 },
                 update = { renderer ->
-                    client.applyLiveSettings(settings, vibrationEnabled, hapticsOutput)
                     renderer.updateStretchToFit(stretchToFit)
                     renderer.isFocusable = false
                     renderer.isFocusableInTouchMode = false
-                    if (hideExternalMousePointer) {
-                        pointerRootView.hideAndroidPointerTree()
-                        renderer.hideAndroidPointerTree()
-                    } else {
-                        pointerRootView.showAndroidPointerTree()
-                        renderer.showAndroidPointerTree()
-                    }
-                    renderer.setOnKeyListener(null)
-                    renderer.setOnGenericMotionListener { _, event ->
-                        if (hideExternalMousePointer) pointerRootView.hideAndroidPointerTree()
-                        client.dispatchMotion(event)
-                    }
-                    renderer.setOnTouchListener { view, event ->
-                        val coordinates = inputLayout.coordinates?.takeIf { it.isAttached }
-                            ?: return@setOnTouchListener false
-                        NativeStreamInputRouter.dispatchTouch(
-                            event, view.width, view.height, coordinates.localToRoot(Offset.Zero),
-                        )
-                    }
                 },
                 onRelease = { renderer ->
                     if (inputLayout.renderer === renderer) {

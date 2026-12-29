@@ -11,6 +11,7 @@ import kotlinx.coroutines.cancel
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -288,6 +289,19 @@ object NativeStreamInputRouter {
     private var controllerMenuHoldDownEvent: KeyEvent? = null
     private var controllerMenuHoldDeviceId: Int? = null
     private var consumedControllerMenuHoldDeviceId: Int? = null
+    private val l3HeldDevices = ConcurrentHashMap.newKeySet<Int>()
+    private val r3HeldDevices = ConcurrentHashMap.newKeySet<Int>()
+    private val consumedL3R3UpKeys = ConcurrentHashMap<Int, MutableSet<Int>>()
+
+    private fun clearL3R3HeldState() {
+        l3HeldDevices.clear()
+        r3HeldDevices.clear()
+    }
+
+    private fun resetL3R3MenuState() {
+        clearL3R3HeldState()
+        consumedL3R3UpKeys.clear()
+    }
 
     private fun cancelControllerMenuHold(releaseForwardedStart: Boolean = false) {
         controllerMenuHold?.let(controllerMenuHoldHandler::removeCallbacks)
@@ -406,6 +420,7 @@ object NativeStreamInputRouter {
         if (handler == null) {
             cancelControllerMenuHold(releaseForwardedStart = true)
             consumedControllerMenuHoldDeviceId = null
+            resetL3R3MenuState()
         }
         systemMenuHandler = handler
     }
@@ -431,6 +446,7 @@ object NativeStreamInputRouter {
         if (active && !streamUiActive) {
             cancelControllerMenuHold(releaseForwardedStart = true)
             controllerMouseShortcut.reset()
+            clearL3R3HeldState()
             // A system/menu action can open app UI while a native game touch is still held. The
             // host will not receive that finger's eventual UP once UI routing takes over, so cancel
             // it at the transition instead of leaving a stuck press in the game.
@@ -746,6 +762,51 @@ object NativeStreamInputRouter {
             }
             ControllerKeyboardShortcut.Route.Consume -> return true
             ControllerKeyboardShortcut.Route.Pass -> Unit
+        }
+        if (androidTvProfile && controllerInputDevice &&
+            (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL || event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR)
+        ) {
+            val deviceId = event.deviceId
+            val isL3 = event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL
+            val selfSet = if (isL3) l3HeldDevices else r3HeldDevices
+            val otherSet = if (isL3) r3HeldDevices else l3HeldDevices
+            val otherKeyCode = if (isL3) KeyEvent.KEYCODE_BUTTON_THUMBR else KeyEvent.KEYCODE_BUTTON_THUMBL
+            when (event.action) {
+                KeyEvent.ACTION_DOWN -> if (event.repeatCount == 0 && !streamUiActive && systemMenuHandler != null) {
+                    val macroOwnsL3R3 = NvisAssistStore.config.macroEnabled && NvisAssistStore.config.macros.any {
+                        it.on && it.hotkey.equals("L3+R3", ignoreCase = true) &&
+                            macroMatchesScope(it, NvisAssistStore.activeGameKey)
+                    }
+                    if (!macroOwnsL3R3) {
+                        selfSet.add(deviceId)
+                        if (deviceId in otherSet) {
+                            consumedL3R3UpKeys.getOrPut(deviceId) { ConcurrentHashMap.newKeySet() }.apply {
+                                add(KeyEvent.KEYCODE_BUTTON_THUMBL)
+                                add(KeyEvent.KEYCODE_BUTTON_THUMBR)
+                            }
+                            l3HeldDevices.remove(deviceId)
+                            r3HeldDevices.remove(deviceId)
+                            recordStreamMenuKey(event, "tv-controller-l3-r3")
+                            // Release the first stick click that already reached the game before opening UI.
+                            client?.dispatchKey(
+                                KeyEvent(event.eventTime, event.eventTime, KeyEvent.ACTION_UP, otherKeyCode, 0, event.metaState, deviceId, 0, event.flags, event.source),
+                            )
+                            setStreamUiActive(true)
+                            systemMenuHandler?.invoke()
+                            return true
+                        }
+                    }
+                }
+                KeyEvent.ACTION_UP -> {
+                    selfSet.remove(deviceId)
+                    if (event.isCanceled) otherSet.remove(deviceId)
+                    val pendingUps = consumedL3R3UpKeys[deviceId]
+                    if (pendingUps != null && pendingUps.remove(event.keyCode)) {
+                        if (pendingUps.isEmpty()) consumedL3R3UpKeys.remove(deviceId)
+                        return true
+                    }
+                }
+            }
         }
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_START && controllerInputDevice) {
             when (event.action) {

@@ -76,7 +76,7 @@ internal object NvisControllerHotkeyRouter {
         if (!isGamepad) return false
 
         val deviceId = event.deviceId
-        val held = heldByDevice.getOrPut(deviceId) { mutableSetOf() }
+        val held = heldByDevice.getOrPut(deviceId) { ConcurrentHashMap.newKeySet() }
 
         if (event.action == KeyEvent.ACTION_UP) {
             held.remove(event.keyCode)

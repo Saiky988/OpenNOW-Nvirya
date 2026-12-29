@@ -100,6 +100,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -646,8 +647,12 @@ internal fun NvisNowStreamAssistOverlay(
     val context = LocalContext.current
     LaunchedEffect(Unit) { NvisAssistStore.ensureLoaded(context) }
 
-    DisposableEffect(touchSender, isStreaming) {
-        NvisTouchEngine.attach(if (isStreaming) touchSender else null)
+    val currentTouchSender by rememberUpdatedState(touchSender)
+    val stableTouchSender = remember {
+        { touches: List<TouchRecord> -> currentTouchSender?.invoke(touches) ?: false }
+    }
+    DisposableEffect(isStreaming) {
+        NvisTouchEngine.attach(if (isStreaming) stableTouchSender else null)
         onDispose {
             NvisMacroEngine.stopAll()
             NvisLyreEngine.stop()

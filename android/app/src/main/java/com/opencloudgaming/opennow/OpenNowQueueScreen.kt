@@ -256,7 +256,7 @@ private fun QueueLoadingContent(state: OpenNowUiState, viewModel: OpenNowViewMod
         contentAlignment = Alignment.Center,
     ) {
         if (state.settings.experimentalSpaceUi) Box(Modifier.fillMaxSize().background(SpaceInk))
-        else if (reduceMotion || isSettingUp || hasPlayableAd || !androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) {
+        else if (state.androidTvProfile || reduceMotion || isSettingUp || hasPlayableAd || !androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 listOf(Color(0xff0d1b14), OpenNowPalette.Background),
             )))

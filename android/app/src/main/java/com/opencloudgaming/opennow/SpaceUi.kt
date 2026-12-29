@@ -63,10 +63,14 @@ import com.opencloudgaming.opennow.ui.theme.LocalReduceForegroundMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-internal val SpaceInk = Color(0xFF080E18)
+internal val SpaceInk = Color(0xFF070B12)
+internal val SpaceSurface = Color(0xFF101824)
+internal val SpaceSurfaceElevated = Color(0xFF162132)
+internal val SpaceCardBorder = Color(0x1CFFFFFF)
 internal val SpaceWhite = Color(0xFFF4F7FC)
-internal val SpaceMuted = Color(0xFFB0BCCC)
+internal val SpaceMuted = Color(0xFFA9B7CA)
 internal val SpaceIce = Color(0xFFB8E6EF)
+internal val SpaceAccent = Color(0xFF1ED760)
 
 /** The experimental preference selects the shell; live video keeps its streaming surface. */
 internal fun shouldUseSpaceUi(enabled: Boolean, page: AppPage): Boolean =
@@ -293,7 +297,15 @@ internal fun SpaceUiScreen(
             }
             CatalogAdPrivacyOptions(catalogAdAccess)
             if (state.page == AppPage.Settings) {
-                Box(Modifier.weight(1f).spaceArrival(state.page).padding(top = 12.dp).clip(RoundedCornerShape(24.dp)).background(SpaceInk.copy(alpha = .85f))) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .spaceArrival(state.page)
+                        .padding(top = 12.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(SpaceSurface.copy(alpha = .78f))
+                        .border(1.dp, SpaceCardBorder, RoundedCornerShape(20.dp)),
+                ) {
                     CompositionLocalProvider(LocalSpaceSettingsEntry provides settingsEntryRequester) { settingsContent() }
                 }
             } else if (portraitLibrary) {

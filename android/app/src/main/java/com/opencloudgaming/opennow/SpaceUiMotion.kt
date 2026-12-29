@@ -130,7 +130,7 @@ internal fun Modifier.spaceArrival(key: Any?, delayMillis: Int = 0): Modifier {
     }
 }
 
-/** Spring-in frame with a slow moving light while a tile owns focus or hover. */
+/** Spring-in luminous console frame with zero idle GPU redraws on TV/mobile. */
 @Composable
 internal fun Modifier.spaceFocusFrame(active: Boolean, radius: Dp, hovered: Boolean = false): Modifier {
     // A mouse owns its hover frame even when no physical controller is connected.
@@ -140,32 +140,24 @@ internal fun Modifier.spaceFocusFrame(active: Boolean, radius: Dp, hovered: Bool
     val reduced = LocalReduceForegroundMotion.current
     val fast = LocalSpaceFastNavigation.current
     val reveal = animateFloatAsState(if (engaged) 1f else 0f,
-        if (reduced) tween(0) else if (fast) tween(55) else androidx.compose.animation.core.spring(dampingRatio = .68f, stiffness = 420f),
+        if (reduced) tween(0) else if (fast) tween(55) else androidx.compose.animation.core.spring(dampingRatio = .72f, stiffness = 460f),
         label = "space-frame-arrival")
-    val light = if (engaged && !reduced && !fast) {
-        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "space-focus-light")
-        transition.animateFloat(0f, 6.2831855f,
-            androidx.compose.animation.core.infiniteRepeatable(tween(2800, easing = androidx.compose.animation.core.LinearEasing)),
-            label = "space-focus-light-angle")
-    } else rememberUpdatedState(0f)
     return drawWithContent {
         drawContent()
         val progress = reveal.value
-        val angle = light.value
         val opacity = progress.coerceIn(0f, 1f)
         if (opacity > 0f) {
-            val gap = (8f - 4f * progress).dp.toPx()
+            val gap = (7f - 3f * progress).dp.toPx()
             val corner = androidx.compose.ui.geometry.CornerRadius(radius.toPx() + gap)
             val origin = androidx.compose.ui.geometry.Offset(-gap, -gap)
             val frameSize = androidx.compose.ui.geometry.Size(size.width + gap * 2, size.height + gap * 2)
-            drawRoundRect(SpaceWhite.copy(alpha = .15f * opacity), origin, frameSize, corner,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(7.dp.toPx()))
-            val vector = androidx.compose.ui.geometry.Offset(kotlin.math.cos(angle) * size.width, kotlin.math.sin(angle) * size.height)
-            val center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
+            drawRoundRect(SpaceAccent.copy(alpha = .16f * opacity), origin, frameSize, corner,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx()))
             drawRoundRect(androidx.compose.ui.graphics.Brush.linearGradient(
-                listOf(SpaceWhite.copy(alpha = .45f * opacity), SpaceWhite.copy(alpha = opacity), SpaceIce.copy(alpha = .65f * opacity)),
-                center - vector, center + vector), origin, frameSize, corner,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
+                listOf(SpaceWhite.copy(alpha = .95f * opacity), SpaceIce.copy(alpha = .85f * opacity), SpaceAccent.copy(alpha = .75f * opacity)),
+                androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, size.height)),
+                origin, frameSize, corner,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(2.2.dp.toPx()))
         }
     }
 }

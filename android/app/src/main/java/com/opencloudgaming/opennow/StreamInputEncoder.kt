@@ -677,9 +677,9 @@ internal const val MEDIA_STALL_RESTART_AFTER_MS = 10_000L
 // seconds before they produce their first frame. Keep the pre-TV-optimization
 // startup window so a slow H.265/AV1 decoder is not mistaken for a dead one and
 // immediately replaced by the safe-codec profile.
-internal const val TV_MEDIA_STALL_KEYFRAME_AFTER_MS = 5_000L
-internal const val TV_MEDIA_STALL_KEYFRAME_INTERVAL_MS = 2_500L
-internal const val TV_MEDIA_STALL_RESTART_AFTER_MS = 14_000L
+internal const val TV_MEDIA_STALL_KEYFRAME_AFTER_MS = 7_000L
+internal const val TV_MEDIA_STALL_KEYFRAME_INTERVAL_MS = 3_500L
+internal const val TV_MEDIA_STALL_RESTART_AFTER_MS = 20_000L
 internal const val FIRST_VIDEO_FRAME_TIMEOUT_MS = 8_000L
 internal const val STABLE_TRANSPORT_PROGRESS_SAMPLES = 3
 internal const val GAMEPAD_GUIDE_AUTO_RELEASE_MS = 160L
