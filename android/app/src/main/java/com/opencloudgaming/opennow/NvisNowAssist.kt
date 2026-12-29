@@ -828,9 +828,9 @@ internal fun NvisNowFloatingControlsOverlay(
             }
         }
 
-        // 1b. Interactive Macro Layout Editor Overlay (Drag buttons & step targets directly on game!)
+        // 1b. Interactive Macro Layout Studio Overlay (Active macro filter, swipe arrows, resize, recorder, inspector)
         if (isStreaming && NvisAssistStore.editingMacroLayout) {
-            NvisMacroLayoutEditorOverlay(
+            NvisMacroLayoutStudioOverlay(
                 context = context,
                 fullW = fullW,
                 fullH = fullH,
@@ -2176,124 +2176,6 @@ private fun NvisMacroEditorCard(
                             Icon(Icons.Rounded.Delete, null, tint = OpenNowPalette.OnErrorContainer, modifier = Modifier.size(12.dp))
                             Text(tr("Del", "Xóa", "删除"), color = OpenNowPalette.OnErrorContainer, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                         }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NvisMacroLayoutEditorOverlay(
-    context: Context,
-    fullW: Float,
-    fullH: Float,
-    onDone: () -> Unit,
-) {
-    val cfg = NvisAssistStore.config
-    val density = LocalDensity.current
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.30f))) {
-        // Draggable Macro Trigger Buttons
-        cfg.macros.filter { it.on }.forEach { macro ->
-            val sizeDp = macro.btnSizeDp.coerceIn(38f, 72f).dp
-            val halfPx = with(density) { (sizeDp / 2f).roundToPx() }
-            val ox = (macro.btnX / 100f * fullW).roundToInt()
-            val oy = (macro.btnY / 100f * fullH).roundToInt()
-            Surface(
-                shape = CircleShape,
-                color = OpenNowPalette.PanelOverVideo,
-                border = BorderStroke(2.dp, OpenNowPalette.AccentDefault),
-                modifier = Modifier
-                    .offset { IntOffset((ox - halfPx).coerceIn(8, (fullW - halfPx * 2f).roundToInt().coerceAtLeast(8)), (oy - halfPx).coerceIn(12, (fullH - halfPx * 2f).roundToInt().coerceAtLeast(12))) }
-                    .size(sizeDp)
-                    .streamTouchPassthrough("nvis-edit-btn-${macro.id}")
-                    .pointerInput(macro.id, fullW, fullH) {
-                        detectDragGestures(
-                            onDragEnd = {
-                                if (cfg.btnEdgeSnap) {
-                                    NvisAssistStore.update(context) { cur ->
-                                        cur.copy(macros = cur.macros.map { m -> if (m.id == macro.id) m.copy(btnX = if (m.btnX < 50f) 5f else 92f) else m })
-                                    }
-                                }
-                            },
-                        ) { change, dragAmount ->
-                            change.consume()
-                            NvisAssistStore.update(context) { cur ->
-                                cur.copy(macros = cur.macros.map { m ->
-                                    if (m.id == macro.id) m.copy(
-                                        btnX = (m.btnX + dragAmount.x / fullW * 100f).coerceIn(3f, 95f),
-                                        btnY = (m.btnY + dragAmount.y / fullH * 100f).coerceIn(6f, 92f),
-                                    ) else m
-                                })
-                            }
-                        }
-                    },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(macro.name.take(5), color = OpenNowPalette.AccentDefault, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            // Draggable Step Target Handles
-            val handleHalf = with(density) { 14.dp.roundToPx() }
-            macro.steps.forEachIndexed { sIdx, step ->
-                if (step.t != NvisStepType.Wait && step.t != NvisStepType.Repeat) {
-                    val sx = (step.x.toFloat() / 100f * fullW).roundToInt()
-                    val sy = (step.y.toFloat() / 100f * fullH).roundToInt()
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xFF1E90FF).copy(alpha = 0.88f),
-                        border = BorderStroke(1.5.dp, Color.White),
-                        modifier = Modifier
-                            .offset { IntOffset((sx - handleHalf).coerceIn(4, (fullW - handleHalf * 2f).roundToInt().coerceAtLeast(4)), (sy - handleHalf).coerceIn(4, (fullH - handleHalf * 2f).roundToInt().coerceAtLeast(4))) }
-                            .size(28.dp)
-                            .streamTouchPassthrough("nvis-edit-step-${macro.id}-$sIdx")
-                            .pointerInput(macro.id, sIdx, fullW, fullH) {
-                                detectDragGestures { change, dragAmount ->
-                                    change.consume()
-                                    NvisAssistStore.update(context) { cur ->
-                                        cur.copy(macros = cur.macros.map { m ->
-                                            if (m.id != macro.id) m
-                                            else m.copy(steps = m.steps.mapIndexed { idx, st ->
-                                                if (idx != sIdx) st
-                                                else st.copy(
-                                                    x = (st.x + dragAmount.x / fullW * 100.0).coerceIn(2.0, 98.0),
-                                                    y = (st.y + dragAmount.y / fullH * 100.0).coerceIn(4.0, 96.0),
-                                                )
-                                            })
-                                        })
-                                    }
-                                }
-                            },
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text("${sIdx + 1}", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Top Floating Done Bar
-        Surface(
-            shape = CircleShape,
-            color = OpenNowPalette.PanelOverVideo,
-            border = BorderStroke(1.dp, OpenNowPalette.PanelHairline),
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 16.dp).streamTouchPassthrough("nvis-edit-done"),
-        ) {
-            Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    NvisAssistStore.tr("Drag buttons & step targets", "Kéo nút & chấm vị trí bước", "拖动按钮与步骤坐标"),
-                    color = OpenNowPalette.TextPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
-                )
-                Surface(
-                    onClick = onDone,
-                    shape = CircleShape,
-                    color = OpenNowPalette.AccentDefault,
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Rounded.Check, null, tint = OpenNowPalette.OnAccent, modifier = Modifier.size(14.dp))
-                        Text(NvisAssistStore.tr("Done", "Xong", "完成"), color = OpenNowPalette.OnAccent, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }

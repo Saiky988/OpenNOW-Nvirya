@@ -150,7 +150,24 @@ enum NviryaTr {
         "Point": "Điểm",
         "Box": "Vùng",
         "Safe Record": "Ghi an toàn",
-        "Pass-through Record": "Vừa chơi vừa ghi"
+        "Pass-through Record": "Vừa chơi vừa ghi",
+        "Import": "Nhập",
+        "Stop": "Dừng",
+        "Grid": "Lưới",
+        "Step": "Bước",
+        "New Macro": "Thêm Macro",
+        "Duplicate Macro": "Nhân bản Macro",
+        "Delete Macro": "Xóa Macro",
+        "Recording": "Đang ghi",
+        "Size": "Cỡ",
+        "Alpha": "Mờ",
+        "Hold": "Nhấn",
+        "Dur": "Giữ",
+        "Wait": "Chờ",
+        "Opts": "Ô",
+        "Cnt": "Lần",
+        "Rep": "Lặp",
+        "Tap, Hold or Swipe anywhere": "Chạm, Giữ hoặc Vuốt trên màn hình"
     ]
 
     private static let zh: [String: String] = [
@@ -267,7 +284,24 @@ enum NviryaTr {
         "Point": "点",
         "Box": "区域",
         "Safe Record": "安全录制",
-        "Pass-through Record": "穿透录制"
+        "Pass-through Record": "穿透录制",
+        "Import": "导入",
+        "Stop": "停止",
+        "Grid": "网格",
+        "Step": "步骤",
+        "New Macro": "新建宏",
+        "Duplicate Macro": "复制宏",
+        "Delete Macro": "删除宏",
+        "Recording": "录制中",
+        "Size": "大小",
+        "Alpha": "透明",
+        "Hold": "按住",
+        "Dur": "时长",
+        "Wait": "等待",
+        "Opts": "选项",
+        "Cnt": "次数",
+        "Rep": "重复",
+        "Tap, Hold or Swipe anywhere": "点击、长按或滑动录制步骤"
     ]
 }
 

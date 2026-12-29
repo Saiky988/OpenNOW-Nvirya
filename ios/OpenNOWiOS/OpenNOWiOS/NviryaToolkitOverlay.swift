@@ -1872,13 +1872,19 @@ struct GameAssistSettingsView: View {
 }
 
 
-// MARK: - Split Macro Layout Editor Subviews (Fast Swift 5.0 Type-Checking)
+// MARK: - Split Macro Layout Studio + Live Touch Recorder (Fast Swift 5.0 Type-Checking)
 
 private struct MacroLayoutEditorLayer: View {
     @ObservedObject var store: NviryaToolkitStore
     let screenSize: CGSize
     @State private var activeMacroIdx: Int = 0
     @State private var selectedStepIdx: Int? = nil
+    @State private var buttonSelected: Bool = false
+    @State private var showGrid: Bool = false
+    @State private var recordingMode: Bool = false
+    @State private var recordedCount: Int = 0
+    @State private var lastRecUpTime: TimeInterval = 0
+    @State private var dragReadout: String? = nil
 
     private var safeMacroIdx: Int {
         guard !store.cfg.macros.isEmpty else { return 0 }
@@ -1887,129 +1893,524 @@ private struct MacroLayoutEditorLayer: View {
 
     var body: some View {
         ZStack {
+            Color.black.opacity(recordingMode ? 0.14 : 0.28)
+                .allowsHitTesting(false)
+
             if !store.cfg.macros.isEmpty {
+                let mIdx = safeMacroIdx
+                MacroLayoutCanvasLinks(
+                    macro: store.cfg.macros[mIdx],
+                    selectedStepIdx: selectedStepIdx,
+                    runningStepIdx: store.runningStepIndex[store.cfg.macros[mIdx].id],
+                    showGrid: showGrid || dragReadout != nil,
+                    screenSize: screenSize
+                )
+            }
+
+            if recordingMode && !store.cfg.macros.isEmpty {
+                MacroTouchRecorderLayer(
+                    store: store,
+                    macroIndex: safeMacroIdx,
+                    screenSize: screenSize,
+                    recordedCount: $recordedCount,
+                    lastRecUpTime: $lastRecUpTime,
+                    dragReadout: $dragReadout
+                )
+            } else if !store.cfg.macros.isEmpty {
                 let mIdx = safeMacroIdx
                 MacroStepsEditorGroup(
                     store: store,
                     macroIndex: mIdx,
                     selectedStepIdx: $selectedStepIdx,
+                    buttonSelected: $buttonSelected,
+                    dragReadout: $dragReadout,
                     screenSize: screenSize
                 )
             }
 
-            VStack {
-                HStack(spacing: 6) {
-                    if !store.cfg.macros.isEmpty {
-                        let mIdx = safeMacroIdx
-                        let activeMacro = store.cfg.macros[mIdx]
-                        Menu {
-                            ForEach(Array(store.cfg.macros.enumerated()), id: \.offset) { idx, m in
-                                Button {
-                                    activeMacroIdx = idx
-                                    selectedStepIdx = nil
-                                } label: {
-                                    Text(idx == mIdx ? "\(m.name) (\(m.steps.count))" : "\(m.name) (\(m.steps.count))")
-                                }
+            VStack(spacing: 6) {
+                MacroLayoutToolbar(
+                    store: store,
+                    activeMacroIdx: $activeMacroIdx,
+                    selectedStepIdx: $selectedStepIdx,
+                    buttonSelected: $buttonSelected,
+                    showGrid: $showGrid,
+                    recordingMode: $recordingMode,
+                    recordedCount: $recordedCount,
+                    lastRecUpTime: $lastRecUpTime,
+                    dragReadout: $dragReadout
+                )
+                .padding(.top, 10)
+
+                if let readout = dragReadout {
+                    Text(readout)
+                        .font(.system(size: 10.5, weight: .bold, design: .monospaced))
+                        .foregroundStyle(AssistMatte.accent)
+                        .padding(.horizontal, 10).padding(.vertical, 3)
+                        .background(Color(hex: 0x0A0E14, opacity: 0.85), in: Capsule())
+                        .overlay(Capsule().strokeBorder(AssistMatte.accent.opacity(0.6), lineWidth: 0.8))
+                        .allowsHitTesting(false)
+                }
+
+                Spacer()
+
+                if recordingMode {
+                    Text("\(store.tr("Recording")) (\(recordedCount)) — \(store.tr("Tap, Hold or Swipe anywhere"))")
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 14).padding(.vertical, 7)
+                        .background(Color(hex: 0xB71C1C, opacity: 0.92), in: Capsule())
+                        .padding(.bottom, 16)
+                        .allowsHitTesting(false)
+                } else if dragReadout == nil && !store.cfg.macros.isEmpty && (selectedStepIdx != nil || buttonSelected) {
+                    MacroLayoutInspector(
+                        store: store,
+                        macroIndex: safeMacroIdx,
+                        selectedStepIdx: $selectedStepIdx,
+                        buttonSelected: $buttonSelected
+                    )
+                    .padding(.bottom, 12)
+                }
+            }
+        }
+    }
+}
+
+private struct MacroLayoutCanvasLinks: View {
+    let macro: NviryaMacro
+    let selectedStepIdx: Int?
+    let runningStepIdx: Int?
+    let showGrid: Bool
+    let screenSize: CGSize
+
+    var body: some View {
+        let accent = NviryaFilters.color(hex: macro.btnColorHex)
+        Canvas { ctx, size in
+            if showGrid {
+                let gridCol = Color.white.opacity(0.16)
+                for f in [CGFloat(0.25), CGFloat(0.5), CGFloat(0.75)] {
+                    var vPath = Path()
+                    vPath.move(to: CGPoint(x: size.width * f, y: 0))
+                    vPath.addLine(to: CGPoint(x: size.width * f, y: size.height))
+                    ctx.stroke(vPath, with: .color(gridCol), style: StrokeStyle(lineWidth: 0.8, dash: [6, 6]))
+
+                    var hPath = Path()
+                    hPath.move(to: CGPoint(x: 0, y: size.height * f))
+                    hPath.addLine(to: CGPoint(x: size.width, y: size.height * f))
+                    ctx.stroke(hPath, with: .color(gridCol), style: StrokeStyle(lineWidth: 0.8, dash: [6, 6]))
+                }
+            }
+
+            if let first = macro.steps.first(where: { $0.t != .wait }) {
+                var link = Path()
+                link.move(to: CGPoint(x: CGFloat(macro.btnX / 100.0) * size.width, y: CGFloat(macro.btnY / 100.0) * size.height))
+                link.addLine(to: CGPoint(x: CGFloat(first.x / 100.0) * size.width, y: CGFloat(first.y / 100.0) * size.height))
+                ctx.stroke(link, with: .color(accent.opacity(0.45)), style: StrokeStyle(lineWidth: 1.5, dash: [5, 5]))
+            }
+
+            for (idx, step) in macro.steps.enumerated() {
+                let isSel = selectedStepIdx == idx
+                let isLive = runningStepIdx == idx
+                if step.t == .swipe || step.t == .elastic || step.t == .multi {
+                    let p1 = CGPoint(x: CGFloat(step.x / 100.0) * size.width, y: CGFloat(step.y / 100.0) * size.height)
+                    let p2 = CGPoint(x: CGFloat(step.x2 / 100.0) * size.width, y: CGFloat(step.y2 / 100.0) * size.height)
+                    let col: Color = isLive ? AssistMatte.accent : (step.t == .multi ? .purple : (isSel ? .orange : .cyan))
+                    var p = Path()
+                    p.move(to: p1)
+                    p.addLine(to: p2)
+                    ctx.stroke(p, with: .color(col), style: StrokeStyle(lineWidth: (isSel || isLive) ? 3.2 : 2.2, dash: step.t == .multi ? [6, 5] : []))
+                    if step.t != .multi {
+                        let dx = p2.x - p1.x
+                        let dy = p2.y - p1.y
+                        let len = hypot(dx, dy)
+                        if len > 18 {
+                            let ux = dx / len, uy = dy / len, h: CGFloat = 11
+                            let b = CGPoint(x: p2.x - ux * h, y: p2.y - uy * h)
+                            let perp = CGPoint(x: -uy * h * 0.55, y: ux * h * 0.55)
+                            var arr = Path()
+                            arr.move(to: CGPoint(x: b.x + perp.x, y: b.y + perp.y))
+                            arr.addLine(to: p2)
+                            arr.addLine(to: CGPoint(x: b.x - perp.x, y: b.y - perp.y))
+                            ctx.stroke(arr, with: .color(col), lineWidth: 2.5)
+                        }
+                    }
+                } else if step.t == .circle {
+                    let cx = CGFloat(step.x / 100.0) * size.width
+                    let cy = CGFloat(step.y / 100.0) * size.height
+                    let r = max(14, CGFloat(step.rad / 100.0) * size.width)
+                    let rect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
+                    ctx.stroke(Path(ellipseIn: rect), with: .color((isLive || isSel) ? AssistMatte.accent : .cyan), style: StrokeStyle(lineWidth: isSel ? 2.6 : 1.6, dash: [6, 5]))
+                } else if step.t == .burst && step.spread > 0.2 {
+                    let cx = CGFloat(step.x / 100.0) * size.width
+                    let cy = CGFloat(step.y / 100.0) * size.height
+                    let r = max(12, CGFloat(step.spread / 100.0) * size.width)
+                    let rect = CGRect(x: cx - r, y: cy - r, width: r * 2, height: r * 2)
+                    ctx.stroke(Path(ellipseIn: rect), with: .color(Color.orange.opacity(0.5)), style: StrokeStyle(lineWidth: 1.4, dash: [4, 4]))
+                }
+            }
+        }
+        .frame(width: screenSize.width, height: screenSize.height)
+        .allowsHitTesting(false)
+    }
+}
+
+private struct MacroTouchRecorderLayer: View {
+    @ObservedObject var store: NviryaToolkitStore
+    let macroIndex: Int
+    let screenSize: CGSize
+    @Binding var recordedCount: Int
+    @Binding var lastRecUpTime: TimeInterval
+    @Binding var dragReadout: String?
+    @State private var downTime: TimeInterval? = nil
+
+    var body: some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                    .onChanged { _ in
+                        if downTime == nil {
+                            downTime = ProcessInfo.processInfo.systemUptime
+                        }
+                    }
+                    .onEnded { v in
+                        guard macroIndex < store.cfg.macros.count else { return }
+                        let upT = ProcessInfo.processInfo.systemUptime
+                        let startT = downTime ?? upT
+                        downTime = nil
+                        let durMs = nvClamp((upT - startT) * 1000.0, 18, 3500)
+                        let w = max(1, screenSize.width)
+                        let h = max(1, screenSize.height)
+                        let x1 = nvClamp(Double(v.startLocation.x / w) * 100.0, 1, 99)
+                        let y1 = nvClamp(Double(v.startLocation.y / h) * 100.0, 2, 98)
+                        let x2 = nvClamp(Double(v.location.x / w) * 100.0, 1, 99)
+                        let y2 = nvClamp(Double(v.location.y / h) * 100.0, 2, 98)
+                        let dist = hypot(x2 - x1, y2 - y1)
+                        let gapMs = lastRecUpTime > 0 ? nvClamp((startT - lastRecUpTime) * 1000.0, 0, 3000) : 0
+                        lastRecUpTime = upT
+
+                        store.pushMacroUndo()
+                        if gapMs >= 120, !store.cfg.macros[macroIndex].steps.isEmpty {
+                            let lastIdx = store.cfg.macros[macroIndex].steps.count - 1
+                            store.cfg.macros[macroIndex].steps[lastIdx].wait = gapMs
+                        }
+                        let step: NviryaMacroStep
+                        if dist >= 4.0 {
+                            step = NviryaMacroStep(t: .swipe, x: x1, y: y1, x2: x2, y2: y2, dur: max(80, durMs), wait: 40)
+                        } else if durMs >= 180 {
+                            step = NviryaMacroStep(t: .hold, x: x1, y: y1, dur: durMs, wait: 40)
+                        } else {
+                            step = NviryaMacroStep(t: .tap, x: x1, y: y1, hold: nvClamp(durMs, 18, 120), wait: 40)
+                        }
+                        store.cfg.macros[macroIndex].steps.append(step)
+                        recordedCount += 1
+                        dragReadout = "\(step.t.label) (\(Int(x1))%, \(Int(y1))%)"
+                    }
+            )
+    }
+}
+
+private struct MacroLayoutToolbar: View {
+    @ObservedObject var store: NviryaToolkitStore
+    @Binding var activeMacroIdx: Int
+    @Binding var selectedStepIdx: Int?
+    @Binding var buttonSelected: Bool
+    @Binding var showGrid: Bool
+    @Binding var recordingMode: Bool
+    @Binding var recordedCount: Int
+    @Binding var lastRecUpTime: TimeInterval
+    @Binding var dragReadout: String?
+
+    private var safeIdx: Int {
+        guard !store.cfg.macros.isEmpty else { return 0 }
+        return min(max(activeMacroIdx, 0), store.cfg.macros.count - 1)
+    }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                if !store.cfg.macros.isEmpty {
+                    let mIdx = safeIdx
+                    let active = store.cfg.macros[mIdx]
+                    let isTesting = store.runningMacroIDs.contains(active.id)
+
+                    Menu {
+                        ForEach(Array(store.cfg.macros.enumerated()), id: \.offset) { idx, m in
+                            Button("\(m.name) (\(m.steps.count))") {
+                                activeMacroIdx = idx
+                                selectedStepIdx = nil
+                                buttonSelected = false
                             }
-                            Divider()
-                            Button {
-                                store.addMacro()
+                        }
+                        Divider()
+                        Button {
+                            store.addMacro()
+                            activeMacroIdx = max(0, store.cfg.macros.count - 1)
+                            selectedStepIdx = 0
+                        } label: { Label(store.tr("New Macro"), systemImage: "plus.circle") }
+                        Button {
+                            store.duplicateMacro(id: active.id)
+                            activeMacroIdx = max(0, store.cfg.macros.count - 1)
+                            selectedStepIdx = nil
+                        } label: { Label(store.tr("Duplicate Macro"), systemImage: "doc.on.doc") }
+                        if store.cfg.macros.count > 1 {
+                            Button(role: .destructive) {
+                                store.deleteMacro(id: active.id)
+                                activeMacroIdx = max(0, min(activeMacroIdx, store.cfg.macros.count - 1))
+                                selectedStepIdx = nil
+                            } label: { Label(store.tr("Delete Macro"), systemImage: "trash") }
+                        }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Circle().fill(NviryaFilters.color(hex: active.btnColorHex)).frame(width: 7, height: 7)
+                            Text("\(active.name) (\(active.steps.count))").font(.system(size: 11, weight: .bold))
+                            Image(systemName: "chevron.down").font(.system(size: 8.5, weight: .bold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(Color.white.opacity(0.10), in: Capsule())
+                    }
+
+                    Menu {
+                        ForEach(NviryaMacro.presets(), id: \.id) { preset in
+                            Button(preset.title) {
+                                store.addMacro(fromPreset: preset.id)
                                 activeMacroIdx = max(0, store.cfg.macros.count - 1)
                                 selectedStepIdx = nil
-                            } label: {
-                                Label(store.tr("New Macro"), systemImage: "plus.circle")
                             }
-                            if store.cfg.macros.count > 1 {
-                                Button(role: .destructive) {
-                                    store.deleteMacro(id: activeMacro.id)
-                                    activeMacroIdx = max(0, min(activeMacroIdx, store.cfg.macros.count - 1))
-                                    selectedStepIdx = nil
-                                } label: {
-                                    Label(store.tr("Delete Macro"), systemImage: "trash")
+                        }
+                    } label: {
+                        Label(store.tr("Presets"), systemImage: "sparkles")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(Color.white.opacity(0.08), in: Capsule())
+                    }
+
+                    if !recordingMode {
+                        Menu {
+                            ForEach(NviryaStepType.allCases, id: \.self) { st in
+                                Button(st.label) {
+                                    store.addStep(toMacroId: active.id, type: st)
+                                    selectedStepIdx = max(0, store.cfg.macros[safeIdx].steps.count - 1)
+                                    buttonSelected = false
                                 }
                             }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Text(activeMacro.name)
-                                    .font(.system(size: 11, weight: .bold))
-                                Image(systemName: "chevron.down")
-                                    .font(.system(size: 8.5, weight: .bold))
-                            }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 9).padding(.vertical, 5)
-                            .background(Color.white.opacity(0.10), in: Capsule())
-                        }
-
-                        Button {
-                            store.addStep(toMacroId: activeMacro.id, type: .tap)
-                            selectedStepIdx = max(0, store.cfg.macros[safeMacroIdx].steps.count - 1)
                         } label: {
                             HStack(spacing: 3) {
                                 Image(systemName: "plus.circle.fill").font(.system(size: 10))
-                                Text("Điểm").font(.system(size: 10.5, weight: .semibold))
+                                Text(store.tr("Step")).font(.system(size: 10.5, weight: .semibold))
                             }
                             .foregroundStyle(AssistMatte.accent)
                             .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(AssistMatte.accent.opacity(0.16), in: Capsule())
-                        }.buttonStyle(.plain)
-
-                        Button {
-                            store.addStep(toMacroId: activeMacro.id, type: .bar)
-                            selectedStepIdx = max(0, store.cfg.macros[safeMacroIdx].steps.count - 1)
-                        } label: {
-                            HStack(spacing: 3) {
-                                Image(systemName: "rectangle.dashed").font(.system(size: 10))
-                                Text("Vùng").font(.system(size: 10.5, weight: .semibold))
-                            }
-                            .foregroundStyle(.cyan)
-                            .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Color.cyan.opacity(0.16), in: Capsule())
-                        }.buttonStyle(.plain)
-
-                        Button {
-                            let idx = safeMacroIdx
-                            guard !store.cfg.macros[idx].steps.isEmpty else { return }
-                            let target = selectedStepIdx.flatMap { $0 < store.cfg.macros[idx].steps.count ? $0 : nil }
-                                ?? (store.cfg.macros[idx].steps.count - 1)
-                            store.cfg.macros[idx].steps.remove(at: target)
-                            selectedStepIdx = nil
-                        } label: {
-                            HStack(spacing: 3) {
-                                Image(systemName: "trash").font(.system(size: 10))
-                                Text("Xoá").font(.system(size: 10.5, weight: .semibold))
-                            }
-                            .foregroundStyle(Color(hex: 0xFF6B72))
-                            .padding(.horizontal, 8).padding(.vertical, 5)
-                            .background(Color(hex: 0xFF6B72).opacity(0.16), in: Capsule())
-                        }.buttonStyle(.plain)
+                            .background(AssistMatte.accent.opacity(0.18), in: Capsule())
+                        }
                     }
 
                     Button {
-                        store.resetDefaultMacros()
-                        activeMacroIdx = 0
-                        selectedStepIdx = nil
+                        recordingMode.toggle()
+                        if recordingMode {
+                            recordedCount = 0
+                            lastRecUpTime = 0
+                            selectedStepIdx = nil
+                            buttonSelected = false
+                        } else {
+                            dragReadout = nil
+                        }
                     } label: {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: 10.5, weight: .semibold))
-                            .foregroundStyle(.white.opacity(0.75))
-                            .padding(6)
-                            .background(Color.white.opacity(0.08), in: Circle())
+                        HStack(spacing: 3) {
+                            Image(systemName: recordingMode ? "stop.fill" : "record.circle.fill").font(.system(size: 10))
+                            Text(recordingMode ? store.tr("Stop") : store.tr("Record")).font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .foregroundStyle(recordingMode ? .white : Color(hex: 0xFF6B72))
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(recordingMode ? Color(hex: 0xD32F2F) : Color(hex: 0xFF453A).opacity(0.18), in: Capsule())
                     }.buttonStyle(.plain)
 
-                    Button(store.tr("Done")) { store.editingLayout = false }
-                        .font(.system(size: 11, weight: .bold))
-                        .padding(.horizontal, 12).padding(.vertical, 5)
-                        .background(AssistMatte.accent, in: Capsule())
-                        .foregroundStyle(Color(hex: 0x07090D))
+                    if !recordingMode {
+                        Button {
+                            if isTesting { store.stopMacro(id: active.id) }
+                            else { store.testRunMacro(active) }
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: isTesting ? "stop.fill" : "play.fill").font(.system(size: 10))
+                                Text(isTesting ? store.tr("Stop") : store.tr("Test Run")).font(.system(size: 10.5, weight: .semibold))
+                            }
+                            .foregroundStyle(isTesting ? Color(hex: 0xFF6B72) : AssistMatte.accent)
+                            .padding(.horizontal, 8).padding(.vertical, 5)
+                            .background(Color.white.opacity(0.08), in: Capsule())
+                        }.buttonStyle(.plain)
+                    }
                 }
-                .padding(.horizontal, 10).padding(.vertical, 6)
-                .background(Color(hex: 0x0A0E14, opacity: 0.92), in: Capsule())
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
-                .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
-                .padding(.top, 10)
-                Spacer()
+
+                Button { showGrid.toggle() } label: {
+                    Image(systemName: "grid")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(showGrid ? AssistMatte.accent : .white.opacity(0.78))
+                        .padding(6)
+                        .background(showGrid ? AssistMatte.accent.opacity(0.22) : Color.white.opacity(0.08), in: Circle())
+                }.buttonStyle(.plain)
+
+                if store.macroUndoCount > 0 {
+                    Button { store.undoMacros() } label: {
+                        Image(systemName: "arrow.uturn.backward")
+                            .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white)
+                            .padding(6).background(Color.white.opacity(0.08), in: Circle())
+                    }.buttonStyle(.plain)
+                }
+                if store.macroRedoCount > 0 {
+                    Button { store.redoMacros() } label: {
+                        Image(systemName: "arrow.uturn.forward")
+                            .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white)
+                            .padding(6).background(Color.white.opacity(0.08), in: Circle())
+                    }.buttonStyle(.plain)
+                }
+
+                Button(store.tr("Done")) {
+                    recordingMode = false
+                    store.editingLayout = false
+                }
+                .font(.system(size: 11, weight: .bold))
+                .padding(.horizontal, 12).padding(.vertical, 5)
+                .background(AssistMatte.accent, in: Capsule())
+                .foregroundStyle(Color(hex: 0x07090D))
+                .buttonStyle(.plain)
             }
+            .padding(.horizontal, 10).padding(.vertical, 6)
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Color(hex: 0x0A0E14, opacity: 0.92), in: Capsule())
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.45), radius: 10, y: 4)
+        .padding(.horizontal, 10)
+    }
+}
+
+private struct MacroLayoutInspector: View {
+    @ObservedObject var store: NviryaToolkitStore
+    let macroIndex: Int
+    @Binding var selectedStepIdx: Int?
+    @Binding var buttonSelected: Bool
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                if let sIdx = selectedStepIdx, sIdx < store.cfg.macros[macroIndex].steps.count {
+                    let step = store.cfg.macros[macroIndex].steps[sIdx]
+                    let isDur = step.t == .hold || step.t == .swipe || step.t == .elastic || step.t == .circle
+                    Text("S\(sIdx + 1) · \(step.t.label)")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(AssistMatte.accent)
+                    if step.t != .wait {
+                        compactStep(
+                            label: isDur ? store.tr("Dur") : store.tr("Hold"),
+                            value: "\(Int(isDur ? step.dur : step.hold))ms",
+                            minus: {
+                                if isDur { store.cfg.macros[macroIndex].steps[sIdx].dur = max(20, step.dur - 40) }
+                                else { store.cfg.macros[macroIndex].steps[sIdx].hold = max(10, step.hold - 6) }
+                            },
+                            plus: {
+                                if isDur { store.cfg.macros[macroIndex].steps[sIdx].dur = min(3500, step.dur + 40) }
+                                else { store.cfg.macros[macroIndex].steps[sIdx].hold = min(600, step.hold + 6) }
+                            }
+                        )
+                    }
+                    compactStep(
+                        label: store.tr("Wait"),
+                        value: "\(Int(step.wait))ms",
+                        minus: { store.cfg.macros[macroIndex].steps[sIdx].wait = max(0, step.wait - 20) },
+                        plus: { store.cfg.macros[macroIndex].steps[sIdx].wait = min(3000, step.wait + 20) }
+                    )
+                    if step.t == .bar {
+                        compactStep(
+                            label: store.tr("Opts"),
+                            value: "\(step.opts)",
+                            minus: { store.cfg.macros[macroIndex].steps[sIdx].opts = max(2, step.opts - 1) },
+                            plus: { store.cfg.macros[macroIndex].steps[sIdx].opts = min(8, step.opts + 1) }
+                        )
+                    } else if step.t == .burst {
+                        compactStep(
+                            label: store.tr("Cnt"),
+                            value: "\(step.cnt)",
+                            minus: { store.cfg.macros[macroIndex].steps[sIdx].cnt = max(2, step.cnt - 1) },
+                            plus: { store.cfg.macros[macroIndex].steps[sIdx].cnt = min(24, step.cnt + 1) }
+                        )
+                    }
+                    compactStep(
+                        label: store.tr("Rep"),
+                        value: "×\(step.rep)",
+                        minus: { store.cfg.macros[macroIndex].steps[sIdx].rep = max(1, step.rep - 1) },
+                        plus: { store.cfg.macros[macroIndex].steps[sIdx].rep = min(10, step.rep + 1) }
+                    )
+                    if sIdx > 0 {
+                        iconBtn("chevron.up") {
+                            store.moveStep(macroId: store.cfg.macros[macroIndex].id, from: sIdx, to: sIdx - 1)
+                            selectedStepIdx = sIdx - 1
+                        }
+                    }
+                    if sIdx < store.cfg.macros[macroIndex].steps.count - 1 {
+                        iconBtn("chevron.down") {
+                            store.moveStep(macroId: store.cfg.macros[macroIndex].id, from: sIdx, to: sIdx + 1)
+                            selectedStepIdx = sIdx + 1
+                        }
+                    }
+                    iconBtn("doc.on.doc") {
+                        store.duplicateStep(macroId: store.cfg.macros[macroIndex].id, stepId: step.id)
+                        selectedStepIdx = sIdx + 1
+                    }
+                    iconBtn("trash", tint: Color(hex: 0xFF6B72)) {
+                        store.deleteStep(macroId: store.cfg.macros[macroIndex].id, stepId: step.id)
+                        selectedStepIdx = nil
+                    }
+                    iconBtn("xmark") { selectedStepIdx = nil }
+                } else if buttonSelected {
+                    let m = store.cfg.macros[macroIndex]
+                    Text(m.name).font(.system(size: 11, weight: .bold)).foregroundStyle(NviryaFilters.color(hex: m.btnColorHex))
+                    compactStep(
+                        label: store.tr("Size"),
+                        value: "\(Int(m.btnSize))pt",
+                        minus: { store.cfg.macros[macroIndex].btnSize = max(32, m.btnSize - 4) },
+                        plus: { store.cfg.macros[macroIndex].btnSize = min(72, m.btnSize + 4) }
+                    )
+                    compactStep(
+                        label: store.tr("Alpha"),
+                        value: "\(Int(m.btnOpacity * 100))%",
+                        minus: { store.cfg.macros[macroIndex].btnOpacity = max(0.35, m.btnOpacity - 0.1) },
+                        plus: { store.cfg.macros[macroIndex].btnOpacity = min(1.0, m.btnOpacity + 0.1) }
+                    )
+                    iconBtn("xmark") { buttonSelected = false }
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 6)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .background(Color(hex: 0x0A0E14, opacity: 0.92), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 0.8))
+        .padding(.horizontal, 12)
+    }
+
+    private func compactStep(label: String, value: String, minus: @escaping () -> Void, plus: @escaping () -> Void) -> some View {
+        HStack(spacing: 4) {
+            Button(action: minus) { Image(systemName: "minus").font(.system(size: 10, weight: .bold)).frame(width: 20, height: 20) }
+                .buttonStyle(.plain)
+            VStack(spacing: 0) {
+                Text(label).font(.system(size: 8.5)).foregroundStyle(.white.opacity(0.6))
+                Text(value).font(.system(size: 9.5, weight: .semibold, design: .monospaced)).foregroundStyle(.white)
+            }
+            Button(action: plus) { Image(systemName: "plus").font(.system(size: 10, weight: .bold)).frame(width: 20, height: 20) }
+                .buttonStyle(.plain)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 5).padding(.vertical, 3)
+        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private func iconBtn(_ system: String, tint: Color = .white, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: system).font(.system(size: 11, weight: .semibold)).foregroundStyle(tint)
+                .frame(width: 24, height: 24)
+                .background(Color.white.opacity(0.08), in: Circle())
+        }.buttonStyle(.plain)
     }
 }
 
@@ -2017,25 +2418,33 @@ private struct MacroStepsEditorGroup: View {
     @ObservedObject var store: NviryaToolkitStore
     let macroIndex: Int
     @Binding var selectedStepIdx: Int?
+    @Binding var buttonSelected: Bool
+    @Binding var dragReadout: String?
     let screenSize: CGSize
 
     var body: some View {
-        let steps = store.cfg.macros[macroIndex].steps
-        ForEach(Array(steps.indices), id: \.self) { sIdx in
-            MacroSingleStepHandle(
-                store: store,
-                macroIndex: macroIndex,
-                stepIndex: sIdx,
-                isSelected: selectedStepIdx == sIdx,
-                onSelect: { selectedStepIdx = sIdx },
-                onDelete: {
-                    if sIdx < store.cfg.macros[macroIndex].steps.count {
-                        store.cfg.macros[macroIndex].steps.remove(at: sIdx)
-                        selectedStepIdx = nil
-                    }
-                },
-                screenSize: screenSize
-            )
+        let m = store.cfg.macros[macroIndex]
+        let steps = m.steps
+        let liveIdx = store.runningStepIndex[m.id]
+        ZStack {
+            ForEach(Array(steps.indices), id: \.self) { sIdx in
+                MacroSingleStepHandle(
+                    store: store,
+                    macroIndex: macroIndex,
+                    stepIndex: sIdx,
+                    isSelected: selectedStepIdx == sIdx,
+                    isLive: liveIdx == sIdx,
+                    onSelect: { selectedStepIdx = sIdx; buttonSelected = false },
+                    onDelete: {
+                        if sIdx < store.cfg.macros[macroIndex].steps.count {
+                            store.deleteStep(macroId: m.id, stepId: store.cfg.macros[macroIndex].steps[sIdx].id)
+                            selectedStepIdx = nil
+                        }
+                    },
+                    dragReadout: $dragReadout,
+                    screenSize: screenSize
+                )
+            }
         }
     }
 }
@@ -2045,113 +2454,167 @@ private struct MacroSingleStepHandle: View {
     let macroIndex: Int
     let stepIndex: Int
     let isSelected: Bool
+    let isLive: Bool
     let onSelect: () -> Void
     let onDelete: () -> Void
+    @Binding var dragReadout: String?
     let screenSize: CGSize
 
     var body: some View {
         let step = store.cfg.macros[macroIndex].steps[stepIndex]
-        if step.t == .tap || step.t == .burst || step.t == .circle {
-            pointHandle(step: step)
-        } else if step.t == .bar || step.t == .zone {
+        if step.t == .bar || step.t == .zone {
             boxHandle(step: step)
+        } else if step.t != .wait {
+            pointAndExtraHandles(step: step)
         }
     }
 
-    private func pointHandle(step: NviryaMacroStep) -> some View {
-        let px = CGFloat(step.x / 100.0) * screenSize.width
-        let py = CGFloat(step.y / 100.0) * screenSize.height
-        return ZStack(alignment: .topTrailing) {
+    @ViewBuilder
+    private func pointAndExtraHandles(step: NviryaMacroStep) -> some View {
+        let w = max(1, screenSize.width)
+        let h = max(1, screenSize.height)
+        let px = CGFloat(step.x / 100.0) * w
+        let py = CGFloat(step.y / 100.0) * h
+        let bg: Color = (isSelected || isLive) ? AssistMatte.accent : (step.t == .hold ? .orange : (step.t == .multi ? .purple : Color(hex: 0x1E90FF)))
+
+        Circle()
+            .fill(bg.opacity(0.92))
+            .frame(width: 26, height: 26)
+            .overlay(Text("\(stepIndex + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle((isSelected || isLive) ? Color(hex: 0x07090D) : .white))
+            .overlay(Circle().strokeBorder(.white, lineWidth: (isSelected || isLive) ? 2.2 : 1.3))
+            .position(x: px, y: py)
+            .onTapGesture { onSelect() }
+            .gesture(
+                DragGesture(coordinateSpace: .global)
+                    .onChanged { v in
+                        onSelect()
+                        let nx = nvClamp(Double(v.location.x / w) * 100.0, 1.5, 98.5)
+                        let ny = nvClamp(Double(v.location.y / h) * 100.0, 3.0, 97.0)
+                        store.cfg.macros[macroIndex].steps[stepIndex].x = nx
+                        store.cfg.macros[macroIndex].steps[stepIndex].y = ny
+                        dragReadout = "S\(stepIndex + 1)  X:\(Int(nx))%  Y:\(Int(ny))%"
+                    }
+                    .onEnded { _ in dragReadout = nil }
+            )
+
+        if step.t == .swipe || step.t == .elastic || step.t == .multi {
+            let ex = CGFloat(step.x2 / 100.0) * w
+            let ey = CGFloat(step.y2 / 100.0) * h
             Circle()
-                .fill(isSelected ? AssistMatte.accent : Color(hex: 0x1E90FF).opacity(0.88))
-                .frame(width: 26, height: 26)
-                .overlay(Text("\(stepIndex + 1)").font(.system(size: 10, weight: .bold)).foregroundStyle(isSelected ? Color(hex: 0x07090D) : .white))
-                .overlay(Circle().strokeBorder(.white, lineWidth: isSelected ? 2 : 1.2))
-            if isSelected {
-                Button(action: onDelete) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 7, weight: .black))
-                        .foregroundStyle(.white)
-                        .frame(width: 14, height: 14)
-                        .background(Color(hex: 0xFF4D58), in: Circle())
-                }
-                .buttonStyle(.plain)
-                .offset(x: 6, y: -6)
-            }
+                .fill(Color.orange)
+                .frame(width: 24, height: 24)
+                .overlay(Text("\(stepIndex + 1)B").font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white))
+                .overlay(Circle().strokeBorder(.white, lineWidth: 1.4))
+                .position(x: ex, y: ey)
+                .onTapGesture { onSelect() }
+                .gesture(
+                    DragGesture(coordinateSpace: .global)
+                        .onChanged { v in
+                            onSelect()
+                            let nx = nvClamp(Double(v.location.x / w) * 100.0, 1.5, 98.5)
+                            let ny = nvClamp(Double(v.location.y / h) * 100.0, 3.0, 97.0)
+                            store.cfg.macros[macroIndex].steps[stepIndex].x2 = nx
+                            store.cfg.macros[macroIndex].steps[stepIndex].y2 = ny
+                            dragReadout = "S\(stepIndex + 1)B  X2:\(Int(nx))%  Y2:\(Int(ny))%"
+                        }
+                        .onEnded { _ in dragReadout = nil }
+                )
         }
-        .position(x: px, y: py)
-        .onTapGesture { onSelect() }
-        .gesture(
-            DragGesture(coordinateSpace: .global).onChanged { v in
-                onSelect()
-                let nx = Double(v.location.x / max(1, screenSize.width)) * 100.0
-                let ny = Double(v.location.y / max(1, screenSize.height)) * 100.0
-                store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 99)
-                store.cfg.macros[macroIndex].steps[stepIndex].y = nvClamp(ny, 1, 99)
-            }
-        )
+
+        if step.t == .circle {
+            let rx = CGFloat((step.x + step.rad) / 100.0) * w
+            Circle()
+                .fill(Color.cyan)
+                .frame(width: 20, height: 20)
+                .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
+                .position(x: rx, y: py)
+                .gesture(
+                    DragGesture(coordinateSpace: .global)
+                        .onChanged { v in
+                            onSelect()
+                            let nr = nvClamp(Double((v.location.x - px) / w) * 100.0, 2, 32)
+                            store.cfg.macros[macroIndex].steps[stepIndex].rad = nr
+                            dragReadout = "S\(stepIndex + 1)  R:\(Int(nr))%"
+                        }
+                        .onEnded { _ in dragReadout = nil }
+                )
+        }
     }
 
     private func boxHandle(step: NviryaMacroStep) -> some View {
-        let bx = CGFloat(step.x / 100.0) * screenSize.width
-        let by = CGFloat(step.y / 100.0) * screenSize.height
-        let bw = max(44, CGFloat(step.w / 100.0) * screenSize.width)
-        let bh = max(34, CGFloat(step.h / 100.0) * screenSize.height)
-        let tint: Color = isSelected ? AssistMatte.accent : Color(hex: 0x1E90FF)
+        let w = max(1, screenSize.width)
+        let h = max(1, screenSize.height)
+        let bx = CGFloat(step.x / 100.0) * w
+        let by = CGFloat(step.y / 100.0) * h
+        let bw = max(44, CGFloat(step.w / 100.0) * w)
+        let bh = max(34, CGFloat(step.h / 100.0) * h)
+        let tint: Color = (isSelected || isLive) ? AssistMatte.accent : Color(hex: 0x32D7FF)
         return ZStack(alignment: .bottomTrailing) {
             RoundedRectangle(cornerRadius: 7)
-                .fill(tint.opacity(0.18))
+                .fill(tint.opacity(0.16))
                 .overlay(
                     RoundedRectangle(cornerRadius: 7)
-                        .strokeBorder(tint, style: StrokeStyle(lineWidth: isSelected ? 1.8 : 1.2, dash: [4, 3]))
+                        .strokeBorder(tint, style: StrokeStyle(lineWidth: (isSelected || isLive) ? 2.0 : 1.2, dash: [4, 3]))
                 )
             if step.t == .bar {
                 VStack(spacing: 2) {
-                    ForEach(0..<nvClamp(step.opts, 2, 6), id: \.self) { i in
+                    ForEach(0..<nvClamp(step.opts, 2, 8), id: \.self) { i in
                         RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(tint.opacity(0.80), lineWidth: 0.8)
-                            .overlay(Text("\(i + 1)").font(.system(size: 9, weight: .bold)).foregroundStyle(.white))
+                            .strokeBorder(tint.opacity(0.75), lineWidth: 0.8)
+                            .overlay(Text("\(i + 1)").font(.system(size: 8.5, weight: .bold)).foregroundStyle(.white))
                     }
                 }
                 .padding(3)
-            }
-            if isSelected {
-                Button(action: onDelete) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(.white)
-                        .frame(width: 16, height: 16)
-                        .background(Color(hex: 0xFF4D58), in: Circle())
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(0..<nvClamp(step.rows, 1, 6), id: \.self) { _ in
+                        HStack(spacing: 0) {
+                            ForEach(0..<nvClamp(step.cols, 1, 6), id: \.self) { _ in
+                                Rectangle().strokeBorder(tint.opacity(0.45), lineWidth: 0.5)
+                            }
+                        }
+                    }
                 }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .offset(x: 6, y: -6)
+                .padding(2)
             }
+            Text("\(stepIndex + 1)")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(Color(hex: 0x07090D))
+                .frame(width: 17, height: 17)
+                .background(tint, in: Circle())
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(2)
             Circle()
                 .fill(tint)
-                .frame(width: 18, height: 18)
+                .frame(width: 20, height: 20)
                 .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
                 .gesture(
-                    DragGesture(coordinateSpace: .global).onChanged { v in
-                        onSelect()
-                        let nw = Double((v.location.x - bx) / max(1, screenSize.width)) * 100.0
-                        let nh = Double((v.location.y - by) / max(1, screenSize.height)) * 100.0
-                        store.cfg.macros[macroIndex].steps[stepIndex].w = nvClamp(nw, 6, 85)
-                        store.cfg.macros[macroIndex].steps[stepIndex].h = nvClamp(nh, 6, 85)
-                    }
+                    DragGesture(coordinateSpace: .global)
+                        .onChanged { v in
+                            onSelect()
+                            let nw = nvClamp(Double((v.location.x - bx) / w) * 100.0, 6, 85)
+                            let nh = nvClamp(Double((v.location.y - by) / h) * 100.0, 6, 85)
+                            store.cfg.macros[macroIndex].steps[stepIndex].w = nw
+                            store.cfg.macros[macroIndex].steps[stepIndex].h = nh
+                            dragReadout = "S\(stepIndex + 1)  W:\(Int(nw))%  H:\(Int(nh))%"
+                        }
+                        .onEnded { _ in dragReadout = nil }
                 )
         }
         .frame(width: bw, height: bh)
         .position(x: bx + bw / 2, y: by + bh / 2)
         .onTapGesture { onSelect() }
         .gesture(
-            DragGesture(coordinateSpace: .global).onChanged { v in
-                onSelect()
-                let nx = Double((v.location.x - bw / 2) / max(1, screenSize.width)) * 100.0
-                let ny = Double((v.location.y - bh / 2) / max(1, screenSize.height)) * 100.0
-                store.cfg.macros[macroIndex].steps[stepIndex].x = nvClamp(nx, 1, 95)
-                store.cfg.macros[macroIndex].steps[stepIndex].y = nvClamp(ny, 1, 95)
-            }
+            DragGesture(coordinateSpace: .global)
+                .onChanged { v in
+                    onSelect()
+                    let nx = nvClamp(Double((v.location.x - bw / 2) / w) * 100.0, 1, max(1, 98 - step.w))
+                    let ny = nvClamp(Double((v.location.y - bh / 2) / h) * 100.0, 2, max(2, 98 - step.h))
+                    store.cfg.macros[macroIndex].steps[stepIndex].x = nx
+                    store.cfg.macros[macroIndex].steps[stepIndex].y = ny
+                    dragReadout = "S\(stepIndex + 1)  X:\(Int(nx))%  Y:\(Int(ny))%"
+                }
+                .onEnded { _ in dragReadout = nil }
         )
     }
 }
