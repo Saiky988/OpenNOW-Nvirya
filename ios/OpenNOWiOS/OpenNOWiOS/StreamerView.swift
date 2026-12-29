@@ -1830,6 +1830,10 @@ struct NativeStreamControlsPanel: View {
             }
             .clipped()
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: page)
+
+            if coordinator.physicalControllerConnected {
+                NviryaControllerLegendBar(family: coordinator.inputBridge.currentControllerFamily)
+            }
         }
         .environment(\.controllerHUDNavigator, controllerNavigator)
         .onPreferenceChange(NativeStreamHUDPositions.self) { controllerNavigator.updatePositions($0) }
@@ -1838,10 +1842,34 @@ struct NativeStreamControlsPanel: View {
                 if keyboardPresented { keyboardPresented = false }
                 else if controllerMappingsPresented { controllerMappingsPresented = false }
                 else if bugReportDeck != nil { bugReportDeck = nil }
-                else if page != .main { page = .main }
+                else if page != .main { page = .main; controllerNavigator.resetPositions() }
                 else { coordinator.finishControlsPanel() }
+            } else if (command == .prevTab || command == .nextTab) && !keyboardPresented && !controllerMappingsPresented && bugReportDeck == nil && page == .main {
+                let all = RootTab.allCases
+                if let idx = all.firstIndex(of: rootTab) {
+                    let next = (idx + (command == .nextTab ? 1 : all.count - 1)) % all.count
+                    Haptics.light()
+                    rootTab = all[next]
+                    controllerNavigator.resetPositions()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                        controllerNavigator.selectFirst()
+                    }
+                }
             } else if !keyboardPresented && !controllerMappingsPresented && bugReportDeck == nil {
                 controllerNavigator.handle(command)
+            }
+        }
+        .onChange(of: page) { _ in
+            controllerNavigator.resetPositions()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                controllerNavigator.selectFirst()
+            }
+        }
+        .onAppear {
+            if coordinator.physicalControllerConnected {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                    controllerNavigator.selectFirst()
+                }
             }
         }
         .sheet(isPresented: $controllerMappingsPresented) {
@@ -1940,6 +1968,11 @@ struct NativeStreamControlsPanel: View {
                     .foregroundStyle(selected ? Color.white : Color.white.opacity(0.62))
                 }
                 .buttonStyle(.plain)
+                .controllerHUDControl(activate: {
+                    Haptics.light()
+                    rootTab = tab
+                    controllerNavigator.resetPositions()
+                })
             }
         }
         .padding(3)
@@ -3259,6 +3292,17 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
                 switch action {
                 case .controls: self.toggleControlsPanel()
                 case .stats: self.setStatsOverlayVisible(!self.showStatsOverlay)
+                case .toggleUiKeepMacros: NviryaToolkitStore.shared.toggleUIByGesture()
+                case .cleanCapture:
+                    NviryaToolkitStore.shared.enterCleanCaptureMode()
+                    self.finishControlsPanel()
+                case .mute: self.setAudioEnabled(self.streamerPreferences.audioMuted)
+                case .touchLock: NviryaToolkitStore.shared.touchLocked.toggle()
+                case .afkBlackout: NviryaToolkitStore.shared.afkBlackout.toggle()
+                case .unstickTouch: NviryaToolkitStore.shared.unstickInput()
+                case .lyrePlayPause: NviryaToolkitStore.shared.lyre.togglePlayPause()
+                case .lyreNext: NviryaToolkitStore.shared.lyre.advance(by: 1)
+                case .mouseMode: self.updateLiveSettings { $0.controllerMouseEmulation.toggle() }
                 case .none: break
                 }
             }

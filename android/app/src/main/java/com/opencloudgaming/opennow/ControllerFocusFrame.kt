@@ -8,9 +8,12 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -116,6 +119,17 @@ internal fun controllerFocusEnergyColors(
  * Draws on the exact bounds of an unclipped parent [BoxScope]. Keep this as a sibling of the
  * clipped card or artwork so the core follows its edge and the glow remains visible outside it.
  */
+internal fun Modifier.controllerFocusRing(
+    focused: Boolean,
+    cornerRadius: Dp = 8.dp,
+    color: Color = OpenNowPalette.AccentDefault,
+    strokeWidth: Dp = 2.dp,
+): Modifier = if (focused) {
+    border(strokeWidth, color, RoundedCornerShape(cornerRadius))
+} else {
+    this
+}
+
 @Composable
 internal fun BoxScope.ControllerFocusFrame(
     visible: Boolean,
@@ -124,9 +138,20 @@ internal fun BoxScope.ControllerFocusFrame(
     secondaryTint: Color? = null,
     verticalInset: Dp = 0.dp,
 ) {
-    // This component used to fall back to a solid white outline. Borders now belong exclusively
-    // to the opt-in Absolute Cinema mode.
-    if (!visible || !LocalAbsoluteCinemaEffects.current) return
+    if (!visible) return
+    if (!LocalAbsoluteCinemaEffects.current) {
+        Canvas(Modifier.matchParentSize()) {
+            val insetPx = verticalInset.toPx().coerceIn(0f, size.height / 2f)
+            drawRoundRect(
+                color = (tint ?: OpenNowPalette.AccentDefault).copy(alpha = 0.94f),
+                topLeft = Offset(0f, insetPx),
+                size = Size(size.width, (size.height - insetPx * 2f).coerceAtLeast(0f)),
+                cornerRadius = CornerRadius(cornerRadius.toPx(), cornerRadius.toPx()),
+                style = Stroke(width = 2.5.dp.toPx()),
+            )
+        }
+        return
+    }
     val customColors = LocalSelectionEffectColors.current
     val absoluteCinemaPalette = LocalAbsoluteCinemaPalette.current && customColors == null
     val (firstColor, secondColor) = controllerFocusEnergyColors(

@@ -107,10 +107,14 @@ internal fun AppBottomTabs(
                     MainTab.Settings -> page == AppPage.Settings
                 }
                 val tint = if (selected) colors.primary else colors.onSurfaceVariant
+                var tabFocused by remember { mutableStateOf(false) }
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .padding(horizontal = 4.dp, vertical = 4.dp)
+                        .controllerFocusRing(focused = tabFocused, cornerRadius = 10.dp, color = colors.primary)
+                        .onFocusChanged { tabFocused = it.isFocused }
                         .selectable(selected = selected, role = Role.Tab) {
                             haptics?.play(HapticCue.Activate)
                             when (tab) {

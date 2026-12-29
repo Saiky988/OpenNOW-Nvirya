@@ -100,8 +100,11 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -824,12 +827,24 @@ internal fun StreamControlsPanel(
     gameLayouts: (@Composable () -> Unit)? = null,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val controllerFamily = rememberPhysicalControllerFamily(enabled = true)
+    val controllerActive = tvProfile || controllerFamily != null
     var page by remember { mutableStateOf(StreamControlsPage.Main) }
     var assistTabSelected by rememberSaveable { mutableStateOf(false) }
     var advancedControlsVisible by rememberSaveable { mutableStateOf(false) }
     StreamPanelFrame(
         gameTitle, status, page, onBack = { page = StreamControlsPage.Main },
         onClose = onClose, onButtonTone = onButtonTone, highlightDone = highlightDone,
+        onShoulderTab = { dir ->
+            if (page == StreamControlsPage.Main) {
+                onButtonTone()
+                assistTabSelected = if (dir > 0) true else false
+            }
+        },
+        footerContent = if (controllerActive) {
+            { NvisControllerLegendRow(family = controllerFamily, inDrawer = true) }
+        } else null,
         touchPage = { expandedPanel, onExpandToggle ->
             OnScreenControlsSettings(
                 touch = touchSettings,
@@ -924,11 +939,15 @@ internal fun StreamControlsPanel(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     val streamActive = !assistTabSelected
+                    var streamTabFocused by remember { mutableStateOf(false) }
+                    var assistTabFocused by remember { mutableStateOf(false) }
                     Surface(
                         onClick = { onButtonTone(); assistTabSelected = false },
                         shape = RoundedCornerShape(7.dp),
                         color = if (streamActive) OpenNowPalette.PanelRowFocused else Color.Transparent,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                            .controllerFocusRing(focused = streamTabFocused, cornerRadius = 7.dp)
+                            .onFocusChanged { streamTabFocused = it.isFocused },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
@@ -944,7 +963,9 @@ internal fun StreamControlsPanel(
                         onClick = { onButtonTone(); assistTabSelected = true },
                         shape = RoundedCornerShape(7.dp),
                         color = if (assistTabSelected) OpenNowPalette.PanelRowFocused else Color.Transparent,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                            .controllerFocusRing(focused = assistTabFocused, cornerRadius = 7.dp)
+                            .onFocusChanged { assistTabFocused = it.isFocused },
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Text(
@@ -1375,13 +1396,14 @@ private fun StreamPanelActionTile(
         active -> OpenNowPalette.AccentDefault.copy(alpha = 0.45f)
         else -> OpenNowPalette.PanelHairline
     }
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(12.dp),
         color = bg,
-        border = BorderStroke(0.75.dp, border),
-        modifier = modifier.height(54.dp),
+        border = BorderStroke(if (focused) 2.dp else 0.75.dp, if (focused) OpenNowPalette.AccentDefault else border),
+        modifier = modifier.height(54.dp).onFocusChanged { focused = it.isFocused },
     ) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 4.dp, vertical = 6.dp),
@@ -1409,12 +1431,13 @@ private fun StreamQuickPill(
     icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     onClick: () -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(10.dp),
         color = if (active) OpenNowPalette.AccentDefault.copy(alpha = 0.16f) else OpenNowPalette.PanelRowRest,
-        border = BorderStroke(1.dp, if (active) OpenNowPalette.AccentDefault.copy(alpha = 0.45f) else OpenNowPalette.PanelHairline),
-        modifier = modifier,
+        border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) OpenNowPalette.AccentDefault else if (active) OpenNowPalette.AccentDefault.copy(alpha = 0.45f) else OpenNowPalette.PanelHairline),
+        modifier = modifier.onFocusChanged { focused = it.isFocused },
     ) {
         Row(
             Modifier.padding(horizontal = 6.dp, vertical = 7.dp),
@@ -1445,6 +1468,8 @@ internal fun StreamPanelFrame(
     onClose: () -> Unit,
     onButtonTone: () -> Unit,
     highlightDone: Boolean = false,
+    onShoulderTab: ((Int) -> Unit)? = null,
+    footerContent: (@Composable () -> Unit)? = null,
     touchPage: (@Composable (expanded: Boolean, toggle: () -> Unit) -> Unit)? = null,
     items: LazyListScope.(StreamControlsPage, Boolean) -> Unit,
 ) {
@@ -1480,7 +1505,16 @@ internal fun StreamPanelFrame(
                         .fillMaxHeight(0.76f)
                 },
             )
-            .streamTouchPassthrough(PASSTHROUGH_ID_PANEL),
+            .streamTouchPassthrough(PASSTHROUGH_ID_PANEL)
+            .onPreviewKeyEvent { ev ->
+                if (onShoulderTab != null && ev.type == KeyEventType.KeyDown) {
+                    when (ev.key) {
+                        Key.ButtonL1 -> { onShoulderTab(-1); true }
+                        Key.ButtonR1 -> { onShoulderTab(1); true }
+                        else -> false
+                    }
+                } else false
+            },
         shape = RoundedCornerShape(if (expandedPanel) 0.dp else 16.dp),
         color = if (expandedPanel) MaterialTheme.colorScheme.background else OpenNowPalette.PanelOverVideo,
         contentColor = if (expandedPanel) MaterialTheme.colorScheme.onBackground else TextPrimary,
@@ -1525,6 +1559,7 @@ internal fun StreamPanelFrame(
         AnimatedContent(
             targetState = page,
             transitionSpec = { streamPanelPageTransition(initialState, targetState, reduceMotion) },
+            modifier = Modifier.weight(1f),
             label = "stream-controls-page",
         ) { currentPage ->
         if (currentPage == StreamControlsPage.TouchControls && touchPage != null) {
@@ -1541,6 +1576,7 @@ internal fun StreamPanelFrame(
         }
         } // Non-touch page
         } // AnimatedContent
+        footerContent?.invoke()
         } // Column
         } // CompositionLocalProvider
     } // Surface

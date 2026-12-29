@@ -1,11 +1,69 @@
 import Foundation
 import CoreGraphics
 
+enum NviryaControllerGlyphFamily: String, Equatable {
+    case xbox, playstation, nintendo, generic
+
+    var tabLabels: (prev: String, next: String) {
+        switch self {
+        case .playstation: return ("L1", "R1")
+        case .nintendo: return ("L", "R")
+        default: return ("LB", "RB")
+        }
+    }
+
+    var confirmLabel: String {
+        switch self {
+        case .playstation: return "✕"
+        case .nintendo: return "A"
+        default: return "A"
+        }
+    }
+
+    var backLabel: String {
+        switch self {
+        case .playstation: return "○"
+        case .nintendo: return "B"
+        default: return "B"
+        }
+    }
+
+    #if canImport(GameController)
+    static func detect(from controller: GCController?) -> NviryaControllerGlyphFamily {
+        guard let controller else { return .generic }
+        let name = "\(controller.productCategory) \(controller.vendorName ?? "")".lowercased()
+        if name.contains("dualsense") || name.contains("dualshock") || name.contains("playstation") || name.contains("ps4") || name.contains("ps5") {
+            return .playstation
+        }
+        if name.contains("switch") || name.contains("joy-con") || name.contains("nintendo") || name.contains("pro controller") {
+            return .nintendo
+        }
+        if name.contains("xbox") || name.contains("backbone") || name.contains("gamesir") || name.contains("kishi") {
+            return .xbox
+        }
+        return .generic
+    }
+    #endif
+}
+
 enum NativeStreamControllerShortcutAction: String, Codable, CaseIterable, Identifiable {
-    case none, controls, stats
+    case none, controls, stats, toggleUiKeepMacros, cleanCapture, mute, touchLock, afkBlackout, unstickTouch, lyrePlayPause, lyreNext, mouseMode
     var id: String { rawValue }
     var label: String {
-        switch self { case .none: return "Unassigned"; case .controls: return "Stream HUD"; case .stats: return "Toggle stats" }
+        switch self {
+        case .none: return "Unassigned"
+        case .controls: return "Stream HUD"
+        case .stats: return "Toggle stats"
+        case .toggleUiKeepMacros: return "Toggle UI (Keep Macros)"
+        case .cleanCapture: return "Clean Capture Mode"
+        case .mute: return "Mute Audio"
+        case .touchLock: return "Touch Lock"
+        case .afkBlackout: return "AFK Blackout"
+        case .unstickTouch: return "Unstick Touch"
+        case .lyrePlayPause: return "Lyre Play / Pause"
+        case .lyreNext: return "Lyre Next Song"
+        case .mouseMode: return "Toggle Mouse Mode"
+        }
     }
 }
 
@@ -14,6 +72,26 @@ struct NativeStreamControllerShortcuts: Codable, Equatable {
     var secondButton = ""
     var firstAction: NativeStreamControllerShortcutAction = .controls
     var secondAction: NativeStreamControllerShortcutAction = .stats
+    var holdMenuOpensControls: Bool = true
+    var l3r3OpensControls: Bool = true
+
+    private enum CodingKeys: String, CodingKey {
+        case firstButton, secondButton, firstAction, secondAction, holdMenuOpensControls, l3r3OpensControls
+    }
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        firstButton = try c.decodeIfPresent(String.self, forKey: .firstButton) ?? firstButton
+        secondButton = try c.decodeIfPresent(String.self, forKey: .secondButton) ?? secondButton
+        firstAction = try c.decodeIfPresent(NativeStreamControllerShortcutAction.self, forKey: .firstAction) ?? firstAction
+        secondAction = try c.decodeIfPresent(NativeStreamControllerShortcutAction.self, forKey: .secondAction) ?? secondAction
+        holdMenuOpensControls = try c.decodeIfPresent(Bool.self, forKey: .holdMenuOpensControls) ?? holdMenuOpensControls
+        l3r3OpensControls = try c.decodeIfPresent(Bool.self, forKey: .l3r3OpensControls) ?? l3r3OpensControls
+    }
+
     func action(for button: String) -> NativeStreamControllerShortcutAction {
         guard !button.isEmpty else { return .none }
         if button == firstButton { return firstAction }
@@ -22,7 +100,7 @@ struct NativeStreamControllerShortcuts: Codable, Equatable {
     }
 }
 
-enum NativeStreamControllerHUDCommand: Equatable { case up, down, left, right, activate, back }
+enum NativeStreamControllerHUDCommand: Equatable { case up, down, left, right, activate, back, prevTab, nextTab, prevSub, nextSub, auxX, auxY }
 
 enum NativeStreamControllerHUDRouting {
     static func direction(x: Float, y: Float) -> NativeStreamControllerHUDCommand? {
@@ -109,6 +187,10 @@ struct NativeStreamControllerShortcutsView: View {
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         Form {
+            Section("Built-in Combos") {
+                Toggle("Hold Menu (0.55s) opens Stream HUD", isOn: $settings.controllerShortcuts.holdMenuOpensControls)
+                Toggle("L3 + R3 opens Stream HUD", isOn: $settings.controllerShortcuts.l3r3OpensControls)
+            }
             shortcut("Back button 1", first: true)
             shortcut("Back button 2", first: false)
             if !learner.status.isEmpty {
@@ -183,24 +265,93 @@ final class NativeStreamControllerHUDNavigator: ObservableObject {
         if selected == id { selected = nil }
     }
     func updatePositions(_ next: [UUID: CGRect]) {
-        for (id, rect) in next where positions[id] == nil { positions[id] = rect }
+        for (id, rect) in next where rect.width > 1 && rect.height > 1 {
+            positions[id] = rect
+        }
     }
-    func handle(_ command: NativeStreamControllerHUDCommand) {
-        let ordered = controls.keys.filter { controls[$0]?.enabled == true && positions[$0] != nil }.sorted {
+    func resetPositions() {
+        positions.removeAll()
+        selected = nil
+    }
+    func selectFirst() {
+        let ordered = orderedIDs()
+        selected = ordered.first
+    }
+    private func orderedIDs() -> [UUID] {
+        controls.keys.filter { controls[$0]?.enabled == true && positions[$0] != nil }.sorted {
             let a = positions[$0]!, b = positions[$1]!
-            if abs(a.midY - b.midY) < 8 { return a.midX < b.midX }
+            if abs(a.midY - b.midY) < 12 { return a.midX < b.midX }
             return a.midY < b.midY
         }
+    }
+    func handle(_ command: NativeStreamControllerHUDCommand) {
+        let ordered = orderedIDs()
         guard !ordered.isEmpty else { return }
-        guard let current = selected, let index = ordered.firstIndex(of: current) else { selected = ordered.first; return }
+        guard let current = selected, let index = ordered.firstIndex(of: current), let curRect = positions[current] else {
+            selected = ordered.first
+            return
+        }
         switch command {
-        case .activate: controls[current]?.activate()
+        case .activate:
+            controls[current]?.activate()
         case .left, .right:
-            if let adjust = controls[current]?.adjust { adjust(command == .left ? -1 : 1) }
-            else { selected = ordered[min(max(index + (command == .left ? -1 : 1), 0), ordered.count - 1)] }
-        case .up: selected = ordered[max(index - 1, 0)]
-        case .down: selected = ordered[min(index + 1, ordered.count - 1)]
-        case .back: break
+            if let adjust = controls[current]?.adjust {
+                adjust(command == .left ? -1 : 1)
+            } else {
+                let dir: CGFloat = command == .left ? -1 : 1
+                let neighbor = ordered.filter { id in
+                    guard id != current, let r = positions[id] else { return false }
+                    return dir * (r.midX - curRect.midX) > 8 && abs(r.midY - curRect.midY) < max(42, curRect.height * 1.4)
+                }.min { a, b in
+                    let ra = positions[a]!, rb = positions[b]!
+                    return abs(ra.midX - curRect.midX) + abs(ra.midY - curRect.midY) * 2 < abs(rb.midX - curRect.midX) + abs(rb.midY - curRect.midY) * 2
+                }
+                selected = neighbor ?? ordered[min(max(index + (command == .left ? -1 : 1), 0), ordered.count - 1)]
+            }
+        case .up, .down:
+            let dir: CGFloat = command == .up ? -1 : 1
+            let neighbor = ordered.filter { id in
+                guard id != current, let r = positions[id] else { return false }
+                return dir * (r.midY - curRect.midY) > 6
+            }.min { a, b in
+                let ra = positions[a]!, rb = positions[b]!
+                return abs(ra.midY - curRect.midY) + abs(ra.midX - curRect.midX) * 0.6 < abs(rb.midY - curRect.midY) + abs(rb.midX - curRect.midX) * 0.6
+            }
+            selected = neighbor ?? ordered[min(max(index + (command == .up ? -1 : 1), 0), ordered.count - 1)]
+        case .back, .prevTab, .nextTab, .prevSub, .nextSub, .auxX, .auxY:
+            break
+        }
+    }
+}
+
+struct NviryaControllerLegendBar: View {
+    let family: NviryaControllerGlyphFamily
+    var compact: Bool = true
+
+    var body: some View {
+        let tabs = family.tabLabels
+        HStack(spacing: 10) {
+            glyph("\(tabs.prev)/\(tabs.next)", "Tab")
+            glyph(family.confirmLabel, "OK")
+            glyph("←/→", "Tune")
+            glyph(family.backLabel, "Back")
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, compact ? 6 : 8)
+        .frame(maxWidth: .infinity)
+        .background(Color(red: 0.04, green: 0.05, blue: 0.07).opacity(0.88))
+    }
+
+    private func glyph(_ key: String, _ label: String) -> some View {
+        HStack(spacing: 4) {
+            Text(key)
+                .font(.system(size: 9.5, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color(red: 0.13, green: 0.83, blue: 0.49))
+                .padding(.horizontal, 5).padding(.vertical, 2)
+                .background(Color.white.opacity(0.10), in: RoundedRectangle(cornerRadius: 4))
+            Text(label)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(.white.opacity(0.72))
         }
     }
 }
@@ -238,7 +389,7 @@ private struct NativeStreamActiveHUDControl: ViewModifier {
         content
             .id(id)
             .background(GeometryReader { proxy in Color.clear.preference(key: NativeStreamHUDPositions.self, value: [id: proxy.frame(in: .global)]) })
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: navigator.selected == id ? 2 : 0).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color(red: 0.13, green: 0.83, blue: 0.49), lineWidth: navigator.selected == id ? 2 : 0).allowsHitTesting(false))
             .onAppear { navigator.register(id, enabled: enabled, activate: activate, adjust: adjust) }
             .onChange(of: enabled) { next in navigator.register(id, enabled: next, activate: activate, adjust: adjust) }
             .onDisappear { navigator.remove(id) }

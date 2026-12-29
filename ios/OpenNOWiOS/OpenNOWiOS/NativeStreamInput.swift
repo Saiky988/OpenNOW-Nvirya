@@ -718,6 +718,13 @@ final class NativeStreamInputBridge {
     private var hudDirection: NativeStreamControllerHUDCommand?
     private var hudRepeatAt: TimeInterval = 0
     private var hudRepeatTimer: Timer?
+    private var menuHoldWorkItem: DispatchWorkItem?
+    private var l3r3Triggered = false
+
+    var currentControllerFamily: NviryaControllerGlyphFamily {
+        let primary = controllersBySlot.keys.min().flatMap { controllersBySlot[$0] }
+        return NviryaControllerGlyphFamily.detect(from: primary)
+    }
 
     private let encoder = NativeStreamInputEncoder()
     private var keyboard: GCKeyboard?
@@ -864,13 +871,59 @@ final class NativeStreamInputBridge {
     }
 
     private func controllerButton(_ button: GCControllerButtonInput, name: String, pressed: Bool, slot: Int) {
-        if !pressed { blockedButtons.remove(ObjectIdentifier(button)); return }
-        guard !NativeStreamControllerShortcutCapture.learning, let controller = controllersBySlot[slot],
-              let gamepad = controller.extendedGamepad else { return }
+        guard let controller = controllersBySlot[slot],
+              let gamepad = controller.extendedGamepad else {
+            if !pressed { blockedButtons.remove(ObjectIdentifier(button)) }
+            return
+        }
+        if !pressed {
+            blockedButtons.remove(ObjectIdentifier(button))
+            if button === gamepad.buttonMenu {
+                menuHoldWorkItem?.cancel()
+                menuHoldWorkItem = nil
+            }
+            if button === gamepad.leftThumbstickButton || button === gamepad.rightThumbstickButton {
+                l3r3Triggered = false
+            }
+            return
+        }
+        guard !NativeStreamControllerShortcutCapture.learning else { return }
+
         if controllerHUDActive {
             if button === gamepad.buttonA { onControllerHUDCommand?(.activate); return }
             if button === gamepad.buttonB { onControllerHUDCommand?(.back); return }
+            if button === gamepad.leftShoulder { onControllerHUDCommand?(.prevTab); return }
+            if button === gamepad.rightShoulder { onControllerHUDCommand?(.nextTab); return }
+            if button === gamepad.leftTrigger { onControllerHUDCommand?(.prevSub); return }
+            if button === gamepad.rightTrigger { onControllerHUDCommand?(.nextSub); return }
+            if button === gamepad.buttonX { onControllerHUDCommand?(.auxX); return }
+            if button === gamepad.buttonY { onControllerHUDCommand?(.auxY); return }
         }
+
+        // Built-in default L3 + R3 combo opens/closes Stream Controls HUD
+        if controllerShortcuts.l3r3OpensControls,
+           (button === gamepad.leftThumbstickButton || button === gamepad.rightThumbstickButton),
+           (gamepad.leftThumbstickButton?.isPressed == true && gamepad.rightThumbstickButton?.isPressed == true),
+           !l3r3Triggered {
+            l3r3Triggered = true
+            setControllerHUDActive(!controllerHUDActive)
+            onControllerShortcut?(.controls)
+            return
+        }
+
+        // Built-in default Hold Menu/Options (0.55s) opens Stream Controls HUD
+        if controllerShortcuts.holdMenuOpensControls, button === gamepad.buttonMenu, !controllerHUDActive {
+            menuHoldWorkItem?.cancel()
+            let item = DispatchWorkItem { [weak self] in
+                guard let self, !self.controllerHUDActive else { return }
+                self.menuHoldWorkItem = nil
+                self.setControllerHUDActive(true)
+                self.onControllerShortcut?(.controls)
+            }
+            menuHoldWorkItem = item
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: item)
+        }
+
         let action = controllerShortcuts.action(for: name)
         guard action != .none else { return }
         if action == .controls { setControllerHUDActive(!controllerHUDActive) }
@@ -965,6 +1018,9 @@ final class NativeStreamInputBridge {
         stopAllRumble()
         hudRepeatTimer?.invalidate()
         hudRepeatTimer = nil
+        menuHoldWorkItem?.cancel()
+        menuHoldWorkItem = nil
+        l3r3Triggered = false
         controllerHUDActive = false
         hudDirection = nil
         blockedButtons.removeAll()

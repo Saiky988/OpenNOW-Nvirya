@@ -106,14 +106,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -1164,7 +1171,20 @@ private fun NvisGameAssistPanelContent(
         )
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown) {
+                    when (ev.key) {
+                        Key.ButtonL2 -> { selectedTab = (selectedTab + 3) % 4; true }
+                        Key.ButtonR2 -> { selectedTab = (selectedTab + 1) % 4; true }
+                        else -> false
+                    }
+                } else false
+            },
+    ) {
         // Compact 32dp segmented switcher matching iOS
         Row(
             Modifier
@@ -1183,12 +1203,15 @@ private fun NvisGameAssistPanelContent(
             )
             tabLabels.forEachIndexed { idx, lbl ->
                 val active = selectedTab == idx
+                var tabFocused by remember { mutableStateOf(false) }
                 Surface(
                     onClick = { selectedTab = idx },
                     shape = RoundedCornerShape(7.dp),
                     color = if (active) nvisCardBg() else Color.Transparent,
                     shadowElevation = if (active && !inStream) 1.dp else 0.dp,
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                        .controllerFocusRing(focused = tabFocused, cornerRadius = 7.dp, color = nvisAccent())
+                        .onFocusChanged { tabFocused = it.isFocused },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
@@ -2191,6 +2214,7 @@ private fun NvisDropdownRow(
     onSelect: (String) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (label.isNotBlank()) {
             Text(label, color = nvisText(), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -2200,7 +2224,8 @@ private fun NvisDropdownRow(
                 onClick = { open = true },
                 shape = RoundedCornerShape(8.dp),
                 color = nvisInnerBg(),
-                border = BorderStroke(0.75.dp, nvisBorder()),
+                border = BorderStroke(if (focused) 2.dp else 0.75.dp, if (focused) nvisAccent() else nvisBorder()),
+                modifier = Modifier.onFocusChanged { focused = it.isFocused },
             ) {
                 Row(
                     Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -2263,12 +2288,13 @@ private fun NvisModeButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(9.dp),
         color = nvisCardBg(),
-        border = BorderStroke(0.75.dp, nvisBorder()),
-        modifier = modifier.height(34.dp),
+        border = BorderStroke(if (focused) 2.dp else 0.75.dp, if (focused) nvisAccent() else nvisBorder()),
+        modifier = modifier.height(34.dp).onFocusChanged { focused = it.isFocused },
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) {
             Text(
@@ -2290,12 +2316,17 @@ private fun NvisChoicePill(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(8.dp),
         color = if (selected) nvisAccent().copy(alpha = 0.16f) else nvisInnerBg(),
-        border = if (selected) BorderStroke(1.dp, nvisAccent().copy(alpha = 0.50f)) else null,
-        modifier = modifier,
+        border = when {
+            focused -> BorderStroke(2.dp, nvisAccent())
+            selected -> BorderStroke(1.dp, nvisAccent().copy(alpha = 0.50f))
+            else -> null
+        },
+        modifier = modifier.onFocusChanged { focused = it.isFocused },
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
             Text(
@@ -2312,8 +2343,16 @@ private fun NvisChoicePill(
 
 @Composable
 private fun NvisSwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    var focused by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 34.dp),
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 34.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .controllerFocusRing(focused = focused, cornerRadius = 8.dp, color = nvisAccent())
+            .onFocusChanged { focused = it.isFocused }
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -2337,7 +2376,16 @@ private fun NvisSliderRow(
     formatted: String,
     onValueChange: (Float) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    val focusManager = LocalFocusManager.current
+    var focused by remember { mutableStateOf(false) }
+    val step = ((range.endInclusive - range.start) / 20f).coerceAtLeast(0.01f)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .controllerFocusRing(focused = focused, cornerRadius = 8.dp, color = nvisAccent(), strokeWidth = 1.5.dp)
+            .padding(horizontal = 2.dp),
+    ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(label, color = nvisTextMuted(), fontSize = 11.sp)
             Text(formatted, color = nvisText(), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
@@ -2351,7 +2399,71 @@ private fun NvisSliderRow(
                 activeTrackColor = nvisAccent(),
                 inactiveTrackColor = nvisBorder(),
             ),
-            modifier = Modifier.height(22.dp),
+            modifier = Modifier
+                .height(22.dp)
+                .onFocusChanged { focused = it.isFocused }
+                .onPreviewKeyEvent { ev ->
+                    handleSliderDpadInput(ev, value, range.start, range.endInclusive, step, focusManager, onValueChange)
+                },
         )
+    }
+}
+
+@Composable
+internal fun NvisControllerLegendRow(
+    family: AndroidControllerFamily?,
+    inDrawer: Boolean = false,
+    modifier: Modifier = Modifier,
+) {
+    val (tabLbl, okLbl, backLbl) = when (family) {
+        AndroidControllerFamily.PlayStation -> Triple("L1/R1", "✕", "○")
+        AndroidControllerFamily.Nintendo -> Triple("L/R", "A", "B")
+        else -> Triple("LB/RB", "A", "B")
+    }
+    val tr = { en: String, vi: String, zh: String -> NvisAssistStore.tr(en, vi, zh) }
+    val items = if (inDrawer) {
+        listOf(
+            tabLbl to tr("Tab", "Tab", "切页"),
+            "L2/R2" to tr("Sub", "Mục", "子页"),
+            okLbl to tr("OK", "Chọn", "确定"),
+            "←/→" to tr("Tune", "Chỉnh", "调节"),
+            backLbl to tr("Back", "Lùi", "返回"),
+        )
+    } else {
+        listOf(
+            tabLbl to tr("Tab", "Tab", "切页"),
+            okLbl to tr("Open", "Mở", "打开"),
+            "X" to tr("Fav", "Thích", "收藏"),
+            "Y" to tr("Play", "Chơi", "启动"),
+        )
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .background(if (inDrawer) Color(0xCC0A0E14) else Color.Transparent)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items.forEach { (key, desc) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(5.dp),
+                    color = OpenNowPalette.PanelRowRest,
+                    border = BorderStroke(0.6.dp, OpenNowPalette.PanelHairline),
+                ) {
+                    Text(
+                        key,
+                        color = OpenNowPalette.AccentDefault,
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+                Text(desc, color = OpenNowPalette.TextMuted, fontSize = 10.sp, maxLines = 1)
+            }
+        }
     }
 }

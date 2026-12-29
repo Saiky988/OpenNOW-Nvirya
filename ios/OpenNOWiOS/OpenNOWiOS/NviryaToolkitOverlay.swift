@@ -773,9 +773,11 @@ struct StreamControlsMacrosTab: View {
             VStack(spacing: 0) {
                 Toggle(store.tr("Enable Macros"), isOn: $store.cfg.macroEnabled)
                     .padding(.horizontal, 12).padding(.vertical, 10)
+                    .controllerHUDControl(activate: { store.cfg.macroEnabled.toggle() })
                 Divider().overlay(AssistMatte.border)
                 Toggle(store.tr("Human Cadence"), isOn: $store.cfg.macroHumanCadence)
                     .padding(.horizontal, 12).padding(.vertical, 10)
+                    .controllerHUDControl(activate: { store.cfg.macroHumanCadence.toggle() })
                 if store.cfg.macroHumanCadence {
                     Divider().overlay(AssistMatte.border)
                     Stepper(value: $store.cfg.macroMicroBreakEvery, in: 0...40, step: 2) {
@@ -791,9 +793,11 @@ struct StreamControlsMacrosTab: View {
                 Divider().overlay(AssistMatte.border)
                 Toggle(store.tr("Edge-Snap Buttons"), isOn: $store.cfg.btnEdgeSnap)
                     .padding(.horizontal, 12).padding(.vertical, 10)
+                    .controllerHUDControl(activate: { store.cfg.btnEdgeSnap.toggle() })
                 Divider().overlay(AssistMatte.border)
                 Toggle(store.tr("Auto-Fade Idle"), isOn: $store.cfg.btnAutoFade)
                     .padding(.horizontal, 12).padding(.vertical, 10)
+                    .controllerHUDControl(activate: { store.cfg.btnAutoFade.toggle() })
             }
             .background(AssistMatte.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(AssistMatte.border, lineWidth: 1))
@@ -811,6 +815,11 @@ struct StreamControlsMacrosTab: View {
                         .background(AssistMatte.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .foregroundStyle(.black)
                 }.buttonStyle(.plain)
+                .controllerHUDControl(activate: {
+                    store.cfg.macroEnabled = true
+                    store.editingLayout = true
+                    onDismissPanel()
+                })
 
                 Button {
                     store.stopAllMacros()
@@ -822,6 +831,7 @@ struct StreamControlsMacrosTab: View {
                         .background(Color.red.opacity(0.22), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .foregroundStyle(.red)
                 }.buttonStyle(.plain)
+                .controllerHUDControl(activate: { store.stopAllMacros() })
             }
 
             HStack(spacing: 6) {
@@ -1259,6 +1269,10 @@ struct StreamControlsLyreTab: View {
                         .background(AssistMatte.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .foregroundStyle(.black)
                 }.buttonStyle(.plain)
+                .controllerHUDControl(activate: {
+                    lyre.openBar(withDrawer: true)
+                    onDismissPanel()
+                })
 
                 Button {
                     lyre.calibratingGrid = true
@@ -1271,6 +1285,10 @@ struct StreamControlsLyreTab: View {
                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(AssistMatte.border, lineWidth: 1))
                         .foregroundStyle(.white)
                 }.buttonStyle(.plain)
+                .controllerHUDControl(activate: {
+                    lyre.calibratingGrid = true
+                    onDismissPanel()
+                })
             }
 
             HStack(spacing: 8) {
@@ -1534,6 +1552,7 @@ struct StreamControlsAssistTab: View {
             // Aim & Crosshair
             VStack(alignment: .leading, spacing: 10) {
                 Toggle(store.tr("Gyro Motion Aim"), isOn: $store.cfg.gyroAim).font(.subheadline.weight(.semibold))
+                    .controllerHUDControl(activate: { store.cfg.gyroAim.toggle() })
                 if store.cfg.gyroAim {
                     pctSlider(store.tr("Gyro Sensitivity"), value: $store.cfg.gyroSens, range: 0.3...4.0, step: 0.1, format: { String(format: "%.1fx", $0) })
                     pctSlider(store.tr("Gyro Smoothing"), value: $store.cfg.gyroSmoothing, range: 0.1...0.9, step: 0.05, format: { "\(Int($0 * 100))%" })
@@ -1578,9 +1597,13 @@ struct StreamControlsAssistTab: View {
             // Session, Gesture & Protection
             VStack(alignment: .leading, spacing: 10) {
                 Toggle(store.tr("3-Finger Double-Tap UI"), isOn: $store.cfg.threeFingerToggleUI).font(.subheadline)
+                    .controllerHUDControl(activate: { store.cfg.threeFingerToggleUI.toggle() })
                 Toggle(store.tr("Keep Macros When UI Hidden"), isOn: $store.cfg.keepMacrosWhenUiHidden).font(.subheadline)
+                    .controllerHUDControl(activate: { store.cfg.keepMacrosWhenUiHidden.toggle() })
                 Toggle(store.tr("Hide UI When Capturing"), isOn: $store.cfg.hideUiWhenCapturing).font(.subheadline)
+                    .controllerHUDControl(activate: { store.cfg.hideUiWhenCapturing.toggle() })
                 Toggle(store.tr("Session Countdown"), isOn: $store.cfg.sessionTimer).font(.subheadline)
+                    .controllerHUDControl(activate: { store.cfg.sessionTimer.toggle() })
                 if store.cfg.sessionTimer {
                     HStack {
                         Text(store.tr("Tier Limit")).font(.caption)
@@ -1731,6 +1754,14 @@ struct StreamControlsAssistTab: View {
             }
             Slider(value: value, in: range, step: step).tint(AssistMatte.accent)
         }
+        .padding(.vertical, 2)
+        .controllerHUDControl(
+            activate: {},
+            adjust: { dir in
+                let next = nvClamp(value.wrappedValue + dir * max(step, (range.upperBound - range.lowerBound) / 20.0), range.lowerBound, range.upperBound)
+                value.wrappedValue = next
+            }
+        )
     }
 }
 
