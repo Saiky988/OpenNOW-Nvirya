@@ -159,7 +159,7 @@ internal fun NvisControllerTesterDialog(
     DisposableEffect(context) {
         fun refresh() {
             val ids = InputDevice.getDeviceIds()
-            val pad = ids.mapNotNull { InputDevice.getDevice(it) }.firstOrNull { d ->
+            val pad = ids.toList().mapNotNull { InputDevice.getDevice(it) }.firstOrNull { d ->
                 !d.isVirtual && (
                     (d.sources and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD ||
                         (d.sources and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK
