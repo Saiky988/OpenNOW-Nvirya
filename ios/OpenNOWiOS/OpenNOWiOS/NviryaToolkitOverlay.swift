@@ -281,7 +281,7 @@ struct NviryaToolkitOverlay: View {
     // MARK: Floating Macro Buttons (Matte Dark, Zero Blur Lag)
 
     private func floatingMacroButtons(in size: CGSize) -> some View {
-        ForEach(store.cfg.macros.filter { $0.on || store.editingLayout }) { macro in
+        ForEach(store.cfg.macros.filter { ($0.on && store.macroMatchesScope($0)) || store.editingLayout }) { macro in
             let isRunning = store.runningMacroIDs.contains(macro.id)
             let px = CGFloat(nvClamp(macro.btnX, 3, 97) / 100.0) * size.width
             let py = CGFloat(nvClamp(macro.btnY, 6, 94) / 100.0) * size.height
@@ -439,28 +439,32 @@ private struct MacroFloatingButton: View {
     let onDragEnd: () -> Void
 
     var body: some View {
+        let btnColor = NviryaFilters.color(hex: macro.btnColorHex)
+        let sz = CGFloat(nvClamp(macro.btnSize, 32, 72))
+        let w: CGFloat = macro.btnShape == "pill" ? sz * 1.48 : sz
+        let corner: CGFloat = macro.btnShape == "circle" ? sz / 2 : (macro.btnShape == "pill" ? sz / 2 : 10)
         VStack(spacing: 1) {
             Image(systemName: isRunning ? "stop.fill" : (macro.mode == .hold ? "hand.tap.fill" : "play.fill"))
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: max(8, sz * 0.24), weight: .bold))
             Text(macro.name)
-                .font(.system(size: 7.5, weight: .semibold, design: .rounded))
+                .font(.system(size: max(7, sz * 0.20), weight: .semibold, design: .rounded))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.65)
         }
         .foregroundStyle(isRunning ? Color(hex: 0x07090D) : .white.opacity(0.92))
-        .frame(width: 34, height: 34)
+        .frame(width: w, height: sz)
         .background(
-            isRunning ? AssistMatte.accent : Color(hex: 0x0A0E14, opacity: 0.78),
-            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+            isRunning ? btnColor : Color(hex: 0x0A0E14, opacity: 0.78),
+            in: RoundedRectangle(cornerRadius: corner, style: .continuous)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: corner, style: .continuous)
                 .strokeBorder(
-                    editing ? AssistMatte.accent : (isRunning ? AssistMatte.accent : Color.white.opacity(0.16)),
-                    style: editing ? StrokeStyle(lineWidth: 1.4, dash: [3, 2]) : StrokeStyle(lineWidth: 0.8)
+                    editing ? btnColor : (isRunning ? btnColor : btnColor.opacity(0.55)),
+                    style: editing ? StrokeStyle(lineWidth: 1.5, dash: [3, 2]) : StrokeStyle(lineWidth: 1.0)
                 )
         )
-        .opacity((idleFaded && !isRunning && !editing) ? 0.24 : 0.90)
+        .opacity((idleFaded && !isRunning && !editing) ? 0.24 : nvClamp(macro.btnOpacity, 0.35, 1.0))
         .onTapGesture { onTap() }
         .onLongPressGesture(minimumDuration: 0.01, maximumDistance: 24, pressing: onHoldChanged, perform: {})
         .simultaneousGesture(
@@ -760,6 +764,9 @@ struct StreamControlsMacrosTab: View {
     @ObservedObject private var store = NviryaToolkitStore.shared
     var onDismissPanel: () -> Void
     @State private var expandedMacroID: String?
+    @State private var scopeFilter: Int = 0 // 0=All, 1=This Game, 2=Global
+    @State private var showImportSheet = false
+    @State private var importDraft = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -817,12 +824,69 @@ struct StreamControlsMacrosTab: View {
                 }.buttonStyle(.plain)
             }
 
-            HStack {
-                Text(store.tr("Macros"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
+            HStack(spacing: 6) {
+                Button(store.tr("All")) { scopeFilter = 0 }
+                    .font(.caption2.weight(.semibold))
+                    .frame(maxWidth: .infinity).padding(.vertical, 5)
+                    .background(scopeFilter == 0 ? AssistMatte.accent : AssistMatte.field, in: Capsule())
+                    .foregroundStyle(scopeFilter == 0 ? Color(hex: 0x07090D) : .white)
+                    .buttonStyle(.plain)
+                Button(store.tr("This Game")) { scopeFilter = 1 }
+                    .font(.caption2.weight(.semibold))
+                    .frame(maxWidth: .infinity).padding(.vertical, 5)
+                    .background(scopeFilter == 1 ? AssistMatte.accent : AssistMatte.field, in: Capsule())
+                    .foregroundStyle(scopeFilter == 1 ? Color(hex: 0x07090D) : .white)
+                    .buttonStyle(.plain)
+                Button("Global") { scopeFilter = 2 }
+                    .font(.caption2.weight(.semibold))
+                    .frame(maxWidth: .infinity).padding(.vertical, 5)
+                    .background(scopeFilter == 2 ? AssistMatte.accent : AssistMatte.field, in: Capsule())
+                    .foregroundStyle(scopeFilter == 2 ? Color(hex: 0x07090D) : .white)
+                    .buttonStyle(.plain)
+            }
+
+            HStack(spacing: 6) {
+                Menu {
+                    ForEach(NviryaMacro.presets(), id: \.id) { preset in
+                        Button(preset.title) {
+                            store.addMacro(fromPreset: preset.id)
+                            expandedMacroID = store.cfg.macros.last?.id
+                        }
+                    }
+                } label: {
+                    Label(store.tr("Presets"), systemImage: "sparkles")
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(AssistMatte.field, in: Capsule())
+                        .foregroundStyle(.white)
+                }
+
+                Button {
+                    importDraft = UIPasteboard.general.string ?? ""
+                    showImportSheet = true
+                } label: {
+                    Text(store.tr("Import"))
+                        .font(.caption.weight(.semibold))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(AssistMatte.field, in: Capsule())
+                        .foregroundStyle(.white)
+                }.buttonStyle(.plain)
+
                 Spacer()
+
+                if store.macroUndoCount > 0 {
+                    Button { store.undoMacros() } label: {
+                        Image(systemName: "arrow.uturn.backward").font(.caption.bold()).foregroundStyle(.white)
+                            .padding(6).background(AssistMatte.field, in: Circle())
+                    }.buttonStyle(.plain)
+                }
+                if store.macroRedoCount > 0 {
+                    Button { store.redoMacros() } label: {
+                        Image(systemName: "arrow.uturn.forward").font(.caption.bold()).foregroundStyle(.white)
+                            .padding(6).background(AssistMatte.field, in: Circle())
+                    }.buttonStyle(.plain)
+                }
+
                 Button {
                     store.addMacro()
                     expandedMacroID = store.cfg.macros.last?.id
@@ -834,15 +898,20 @@ struct StreamControlsMacrosTab: View {
             }
 
             ForEach($store.cfg.macros) { $macro in
-                MacroEditorCard(
-                    macro: $macro,
-                    isRunning: store.runningMacroIDs.contains(macro.id),
-                    isExpanded: expandedMacroID == macro.id,
-                    store: store,
-                    onToggleExpand: {
-                        expandedMacroID = (expandedMacroID == macro.id) ? nil : macro.id
-                    }
-                )
+                let matches = scopeFilter == 0 ||
+                    (scopeFilter == 1 && macro.gameScope == store.activeGameKey) ||
+                    (scopeFilter == 2 && (macro.gameScope.isEmpty || macro.gameScope == "global"))
+                if matches {
+                    MacroEditorCard(
+                        macro: $macro,
+                        isRunning: store.runningMacroIDs.contains(macro.id),
+                        isExpanded: expandedMacroID == macro.id,
+                        store: store,
+                        onToggleExpand: {
+                            expandedMacroID = (expandedMacroID == macro.id) ? nil : macro.id
+                        }
+                    )
+                }
             }
 
             Button {
@@ -854,6 +923,25 @@ struct StreamControlsMacrosTab: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             }.buttonStyle(.plain)
+        }
+        .sheet(isPresented: $showImportSheet) {
+            NavigationStack {
+                TextEditor(text: $importDraft)
+                    .font(.system(.caption, design: .monospaced))
+                    .padding(10)
+                    .navigationTitle(store.tr("Import Macro"))
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showImportSheet = false } }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Import") {
+                                if store.importSingleMacroJSON(importDraft) {
+                                    expandedMacroID = store.cfg.macros.last?.id
+                                    showImportSheet = false
+                                }
+                            }
+                        }
+                    }
+            }
         }
     }
 }
@@ -919,6 +1007,56 @@ private struct MacroEditorCard: View {
                     Text("\(store.tr("Loops (0 = ∞)")): \(macro.loops == 0 ? "∞" : "\(macro.loops)")")
                         .font(.caption)
                 }
+                HStack {
+                    Text("\(store.tr("Auto-Stop (min)")): \(macro.autoStopMin == 0 ? "Off" : "\(macro.autoStopMin)m")").font(.caption)
+                    Slider(value: Binding(get: { Double(macro.autoStopMin) }, set: { macro.autoStopMin = Int($0.rounded()) }), in: 0...180, step: 5).tint(AssistMatte.accent)
+                }
+                HStack {
+                    Text("\(store.tr("Button Size")): \(Int(macro.btnSize))pt").font(.caption)
+                    Slider(value: $macro.btnSize, in: 32...72, step: 2).tint(AssistMatte.accent)
+                }
+                HStack {
+                    Text("\(store.tr("Opacity")): \(Int(macro.btnOpacity * 100))%").font(.caption)
+                    Slider(value: $macro.btnOpacity, in: 0.35...1.0, step: 0.05).tint(AssistMatte.accent)
+                }
+                HStack(spacing: 6) {
+                    ForEach(NviryaMacro.shapeOptions, id: \.0) { sid, label in
+                        Button(label) { macro.btnShape = sid }
+                            .font(.caption2.weight(.semibold))
+                            .frame(maxWidth: .infinity).padding(.vertical, 5)
+                            .background(macro.btnShape == sid ? AssistMatte.accent : AssistMatte.field, in: Capsule())
+                            .foregroundStyle(macro.btnShape == sid ? Color(hex: 0x07090D) : .white)
+                            .buttonStyle(.plain)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Text(store.tr("Color")).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    ForEach(NviryaMacro.colorSwatches, id: \.1) { _, hex in
+                        Circle()
+                            .fill(NviryaFilters.color(hex: hex))
+                            .frame(width: 18, height: 18)
+                            .overlay(Circle().strokeBorder(.white, lineWidth: (macro.btnColorHex & 0xFFFFFF) == hex ? 2 : 0.6))
+                            .onTapGesture { macro.btnColorHex = hex }
+                    }
+                }
+                HStack {
+                    Text(store.tr("Scope")).font(.caption)
+                    Spacer()
+                    Picker("", selection: $macro.gameScope) {
+                        Text("Global").tag("global")
+                        Text(store.tr("This Game")).tag(store.activeGameKey.isEmpty ? "global" : store.activeGameKey)
+                    }.pickerStyle(.menu).tint(AssistMatte.accent)
+                }
+                HStack {
+                    Text(store.tr("Hotkey")).font(.caption)
+                    Spacer()
+                    Picker("", selection: $macro.hotkey) {
+                        ForEach(NviryaMacro.hotkeyOptions, id: \.0) { code, label in
+                            Text(label).tag(code)
+                        }
+                    }.pickerStyle(.menu).tint(AssistMatte.accent)
+                }
 
                 HStack {
                     Text(store.tr("Steps")).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
@@ -935,17 +1073,45 @@ private struct MacroEditorCard: View {
                 }
 
                 ForEach(Array($macro.steps.enumerated()), id: \.element.id) { idx, $step in
-                    MacroStepRow(index: idx + 1, step: $step) {
-                        store.deleteStep(macroId: macro.id, stepId: step.id)
-                    }
+                    MacroStepRow(
+                        index: idx + 1,
+                        total: macro.steps.count,
+                        isActiveStep: store.runningStepIndex[macro.id] == idx,
+                        step: $step,
+                        onMoveUp: { store.moveStep(macroId: macro.id, from: idx, to: idx - 1) },
+                        onMoveDown: { store.moveStep(macroId: macro.id, from: idx, to: idx + 1) },
+                        onDuplicate: { store.duplicateStep(macroId: macro.id, stepId: step.id) },
+                        onDelete: { store.deleteStep(macroId: macro.id, stepId: step.id) }
+                    )
                 }
 
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Button {
+                        store.testRunMacro(macro)
+                    } label: {
+                        Label(store.tr("Test Run"), systemImage: "play.fill")
+                            .font(.caption2.weight(.semibold))
+                            .frame(maxWidth: .infinity).padding(.vertical, 7)
+                            .background(AssistMatte.accent.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
+                            .foregroundStyle(AssistMatte.accent)
+                    }.buttonStyle(.plain)
+
+                    Button {
+                        UIPasteboard.general.string = store.exportSingleMacroJSON(macro)
+                        store.showToast("Macro JSON copied")
+                    } label: {
+                        Text("JSON")
+                            .font(.caption2.weight(.semibold))
+                            .frame(maxWidth: .infinity).padding(.vertical, 7)
+                            .background(AssistMatte.field, in: RoundedRectangle(cornerRadius: 8))
+                            .foregroundStyle(.white)
+                    }.buttonStyle(.plain)
+
                     Button {
                         store.duplicateMacro(id: macro.id)
                     } label: {
                         Label(store.tr("Duplicate"), systemImage: "doc.on.doc")
-                            .font(.caption.weight(.semibold))
+                            .font(.caption2.weight(.semibold))
                             .frame(maxWidth: .infinity).padding(.vertical, 7)
                             .background(AssistMatte.field, in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.white)
@@ -954,9 +1120,9 @@ private struct MacroEditorCard: View {
                     Button {
                         store.deleteMacro(id: macro.id)
                     } label: {
-                        Label(store.tr("Delete"), systemImage: "trash")
+                        Image(systemName: "trash")
                             .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity).padding(.vertical, 7)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
                             .background(Color.red.opacity(0.20), in: RoundedRectangle(cornerRadius: 8))
                             .foregroundStyle(.red)
                     }.buttonStyle(.plain)
@@ -971,20 +1137,54 @@ private struct MacroEditorCard: View {
 
 private struct MacroStepRow: View {
     let index: Int
+    let total: Int
+    let isActiveStep: Bool
     @Binding var step: NviryaMacroStep
+    let onMoveUp: () -> Void
+    let onMoveDown: () -> Void
+    let onDuplicate: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 6) {
                 Text("#\(index) · \(step.t.label)")
-                    .font(.caption.weight(.semibold)).foregroundStyle(.white)
+                    .font(.caption.weight(.semibold)).foregroundStyle(isActiveStep ? AssistMatte.accent : .white)
                 Spacer()
-                Text("(\(Int(step.x))%, \(Int(step.y))%)")
-                    .font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                if index > 1 {
+                    Button(action: onMoveUp) { Image(systemName: "chevron.up").font(.caption2).foregroundStyle(.secondary) }.buttonStyle(.plain)
+                }
+                if index < total {
+                    Button(action: onMoveDown) { Image(systemName: "chevron.down").font(.caption2).foregroundStyle(.secondary) }.buttonStyle(.plain)
+                }
+                Button(action: onDuplicate) { Image(systemName: "doc.on.doc").font(.caption2).foregroundStyle(.secondary) }.buttonStyle(.plain)
                 Button(action: onDelete) {
                     Image(systemName: "minus.circle.fill").font(.caption).foregroundStyle(.red.opacity(0.85))
                 }.buttonStyle(.plain)
+            }
+            if step.t != .wait {
+                HStack(spacing: 6) {
+                    Text("X \(Int(step.x))%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                    Slider(value: $step.x, in: 1...99, step: 1).tint(AssistMatte.accent)
+                    Text("Y \(Int(step.y))%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                    Slider(value: $step.y, in: 1...99, step: 1).tint(AssistMatte.accent)
+                }
+            }
+            if step.t == .swipe || step.t == .elastic || step.t == .multi {
+                HStack(spacing: 6) {
+                    Text("X2 \(Int(step.x2))%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.orange)
+                    Slider(value: $step.x2, in: 1...99, step: 1).tint(.orange)
+                    Text("Y2 \(Int(step.y2))%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.orange)
+                    Slider(value: $step.y2, in: 1...99, step: 1).tint(.orange)
+                }
+            }
+            if step.t == .bar || step.t == .zone {
+                HStack(spacing: 6) {
+                    Text("W \(Int(step.w))%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                    Slider(value: $step.w, in: 4...85, step: 1).tint(AssistMatte.accent)
+                    Text("H \(Int(step.h))%").font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+                    Slider(value: $step.h, in: 4...85, step: 1).tint(AssistMatte.accent)
+                }
             }
             if step.t == .bar {
                 HStack(spacing: 8) {
@@ -995,27 +1195,42 @@ private struct MacroStepRow: View {
                         }
                     }.pickerStyle(.menu).tint(AssistMatte.accent)
                 }
-            } else if step.t == .burst {
-                Stepper("Burst count: \(step.cnt)", value: $step.cnt, in: 2...20).font(.caption2)
-            } else if step.t == .wait {
-                HStack {
-                    Text("Wait: \(Int(step.wait))ms").font(.caption2)
-                    Slider(value: $step.wait, in: 10...2000, step: 10).tint(AssistMatte.accent)
+            } else if step.t == .zone {
+                HStack(spacing: 8) {
+                    Stepper("R:\(step.rows)", value: $step.rows, in: 1...8).font(.caption2)
+                    Stepper("C:\(step.cols)", value: $step.cols, in: 1...8).font(.caption2)
                 }
-            } else if step.t == .swipe || step.t == .elastic || step.t == .circle {
+            } else if step.t == .burst {
+                HStack(spacing: 8) {
+                    Stepper("Cnt:\(step.cnt)", value: $step.cnt, in: 2...24).font(.caption2)
+                    Slider(value: $step.spread, in: 0...10, step: 0.5).tint(AssistMatte.accent)
+                }
+            } else if step.t == .circle {
+                HStack(spacing: 6) {
+                    Text("R \(Int(step.rad))%").font(.caption2)
+                    Slider(value: $step.rad, in: 2...30, step: 1).tint(AssistMatte.accent)
+                }
+            }
+            if step.t == .hold || step.t == .swipe || step.t == .elastic || step.t == .circle {
                 HStack {
                     Text("Dur: \(Int(step.dur))ms").font(.caption2)
-                    Slider(value: $step.dur, in: 50...3000, step: 25).tint(AssistMatte.accent)
+                    Slider(value: $step.dur, in: 40...3000, step: 20).tint(AssistMatte.accent)
                 }
-            } else {
+            } else if step.t != .wait {
                 HStack {
                     Text("Hold: \(Int(step.hold))ms").font(.caption2)
-                    Slider(value: $step.hold, in: 10...300, step: 2).tint(AssistMatte.accent)
+                    Slider(value: $step.hold, in: 10...400, step: 2).tint(AssistMatte.accent)
                 }
+            }
+            HStack(spacing: 6) {
+                Text("Wait \(Int(step.wait))ms").font(.caption2)
+                Slider(value: $step.wait, in: 0...2000, step: 10).tint(AssistMatte.accent)
+                Stepper("×\(step.rep)", value: $step.rep, in: 1...10).font(.caption2).fixedSize()
             }
         }
         .padding(8)
         .background(AssistMatte.field, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isActiveStep ? AssistMatte.accent : .clear, lineWidth: 1.2))
     }
 }
 

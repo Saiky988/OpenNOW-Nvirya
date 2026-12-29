@@ -720,6 +720,9 @@ struct StreamerView: View {
                     hudHidden: streamChromeHidden,
                     onOpenControls: { coordinator.toggleControlsPanel() }
                 )
+                .onAppear {
+                    nviryaStore.activeGameKey = coordinator.gameScopeKey
+                }
 
                 ThreeFingerDoubleTapBridge(
                     enabled: (nviryaStore.cfg.threeFingerToggleUI || nviryaStore.isCaptureHidingAllUI || nviryaStore.uiHiddenByGesture) && coordinator.videoActive && !coordinator.controlsPanelVisible
@@ -1035,6 +1038,7 @@ struct StreamerView: View {
     }
     #else
     private let session: ActiveSession
+    var gameScopeKey: String { catalogStableGameKey(session.game) }
     private let onClose: () -> Void
 
     init(
@@ -3013,6 +3017,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
     }
 
     private let session: ActiveSession
+    var gameScopeKey: String { catalogStableGameKey(session.game) }
     private let settings: AppSettings
     private let sessionLimit: StreamSessionLimit
     private let touchLayoutProfile: String

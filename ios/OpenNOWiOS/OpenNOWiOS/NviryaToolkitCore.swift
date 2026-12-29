@@ -128,7 +128,29 @@ enum NviryaTr {
         "UI Shown": "Đã hiện UI",
         "Keep Macros When UI Hidden": "Giữ nút Macro khi ẩn Menu",
         "Hide UI When Capturing": "Ẩn Menu & nút khi chụp/quay",
-        "Clean Capture Mode": "Chế độ chụp/quay sạch"
+        "Clean Capture Mode": "Chế độ chụp/quay sạch",
+        "Presets": "Mẫu sẵn",
+        "From Preset": "Từ mẫu",
+        "All": "Tất cả",
+        "This Game": "Game này",
+        "Scope": "Phạm vi",
+        "Button Size": "Cỡ nút",
+        "Opacity": "Độ mờ",
+        "Shape": "Hình dạng",
+        "Color": "Màu sắc",
+        "Hotkey": "Phím tắt tay cầm",
+        "Auto-Stop (min)": "Tự dừng (phút)",
+        "Test Run": "Chạy thử",
+        "Export JSON": "Xuất JSON",
+        "Import Macro": "Nhập Macro",
+        "Record": "Ghi",
+        "Stop Rec": "Dừng ghi",
+        "Undo": "Hoàn tác",
+        "Redo": "Làm lại",
+        "Point": "Điểm",
+        "Box": "Vùng",
+        "Safe Record": "Ghi an toàn",
+        "Pass-through Record": "Vừa chơi vừa ghi"
     ]
 
     private static let zh: [String: String] = [
@@ -223,7 +245,29 @@ enum NviryaTr {
         "UI Shown": "界面已显示",
         "Keep Macros When UI Hidden": "隐藏菜单时保留宏按钮",
         "Hide UI When Capturing": "录屏/截图时隐藏界面与按钮",
-        "Clean Capture Mode": "纯净录屏/截图模式"
+        "Clean Capture Mode": "纯净录屏/截图模式",
+        "Presets": "预设模板",
+        "From Preset": "从模板新建",
+        "All": "全部",
+        "This Game": "当前游戏",
+        "Scope": "作用域",
+        "Button Size": "按钮大小",
+        "Opacity": "透明度",
+        "Shape": "形状",
+        "Color": "颜色",
+        "Hotkey": "手柄快捷键",
+        "Auto-Stop (min)": "自动停止(分钟)",
+        "Test Run": "试运行",
+        "Export JSON": "导出 JSON",
+        "Import Macro": "导入宏",
+        "Record": "录制",
+        "Stop Rec": "停止录制",
+        "Undo": "撤销",
+        "Redo": "重做",
+        "Point": "点",
+        "Box": "区域",
+        "Safe Record": "安全录制",
+        "Pass-through Record": "穿透录制"
     ]
 }
 
@@ -325,11 +369,12 @@ enum NviryaMacroMode: String, Codable, CaseIterable {
 }
 
 enum NviryaStepType: String, Codable, CaseIterable {
-    case tap, burst, multi, circle, elastic, bar, zone, swipe, wait
+    case tap, hold, burst, multi, circle, elastic, bar, zone, swipe, wait
 
     var label: String {
         switch self {
         case .tap: return "Tap"
+        case .hold: return "Hold"
         case .burst: return "Burst Tap"
         case .multi: return "Multi-Point"
         case .circle: return "Circle Drag"
@@ -393,7 +438,175 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
     var speed: Double = 1.0
     var btnX: Double = 93
     var btnY: Double = 26
+    var btnSize: Double = 44
+    var btnOpacity: Double = 0.88
+    var btnColorHex: UInt32 = 0x22D37D
+    var btnShape: String = "rounded" // circle | rounded | pill
+    var btnIcon: String = ""
+    var hotkey: String = ""
+    var gameScope: String = "global"
+    var autoStopMin: Int = 0
+    var lockedPos: Bool = true
+    var schemaVersion: Int = 2
     var steps: [NviryaMacroStep] = []
+
+    static let colorSwatches: [(String, UInt32)] = [
+        ("Emerald", 0x22D37D),
+        ("Blue", 0x0A84FF),
+        ("Amber", 0xFFB020),
+        ("Red", 0xFF453A),
+        ("Cyan", 0x32D7FF),
+        ("Purple", 0xBF5AF2)
+    ]
+
+    static let shapeOptions: [(String, String)] = [
+        ("circle", "Circle"),
+        ("rounded", "Rounded"),
+        ("pill", "Pill")
+    ]
+
+    static let hotkeyOptions: [(String, String)] = [
+        ("", "None"),
+        ("L3+R3", "L3 + R3"),
+        ("LB+A", "LB + A"),
+        ("RB+A", "RB + A"),
+        ("LB+X", "LB + X"),
+        ("RB+X", "RB + X"),
+        ("LB+Y", "LB + Y"),
+        ("RB+Y", "RB + Y"),
+        ("HOLD:SELECT", "Hold Select"),
+        ("BACK1", "Back Button 1"),
+        ("BACK2", "Back Button 2")
+    ]
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, on, mode, interval, loops, speed, btnX, btnY
+        case btnSize, btnOpacity, btnColorHex, btnShape, btnIcon, hotkey
+        case gameScope, autoStopMin, lockedPos, schemaVersion, steps
+    }
+
+    init(
+        id: String = UUID().uuidString,
+        name: String = "Macro",
+        on: Bool = true,
+        mode: NviryaMacroMode = .toggle,
+        interval: Double = 40,
+        loops: Int = 0,
+        speed: Double = 1.0,
+        btnX: Double = 93,
+        btnY: Double = 26,
+        btnSize: Double = 44,
+        btnOpacity: Double = 0.88,
+        btnColorHex: UInt32 = 0x22D37D,
+        btnShape: String = "rounded",
+        btnIcon: String = "",
+        hotkey: String = "",
+        gameScope: String = "global",
+        autoStopMin: Int = 0,
+        lockedPos: Bool = true,
+        schemaVersion: Int = 2,
+        steps: [NviryaMacroStep] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.on = on
+        self.mode = mode
+        self.interval = interval
+        self.loops = loops
+        self.speed = speed
+        self.btnX = btnX
+        self.btnY = btnY
+        self.btnSize = btnSize
+        self.btnOpacity = btnOpacity
+        self.btnColorHex = btnColorHex
+        self.btnShape = btnShape
+        self.btnIcon = btnIcon
+        self.hotkey = hotkey
+        self.gameScope = gameScope
+        self.autoStopMin = autoStopMin
+        self.lockedPos = lockedPos
+        self.schemaVersion = schemaVersion
+        self.steps = steps
+    }
+
+    init(from decoder: Decoder) throws {
+        self.init()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(String.self, forKey: .id) ?? id
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? name
+        on = try c.decodeIfPresent(Bool.self, forKey: .on) ?? on
+        mode = try c.decodeIfPresent(NviryaMacroMode.self, forKey: .mode) ?? mode
+        interval = try c.decodeIfPresent(Double.self, forKey: .interval) ?? interval
+        loops = try c.decodeIfPresent(Int.self, forKey: .loops) ?? loops
+        speed = try c.decodeIfPresent(Double.self, forKey: .speed) ?? speed
+        btnX = try c.decodeIfPresent(Double.self, forKey: .btnX) ?? btnX
+        btnY = try c.decodeIfPresent(Double.self, forKey: .btnY) ?? btnY
+        btnSize = try c.decodeIfPresent(Double.self, forKey: .btnSize) ?? btnSize
+        btnOpacity = try c.decodeIfPresent(Double.self, forKey: .btnOpacity) ?? btnOpacity
+        if let rawColor = try? c.decodeIfPresent(UInt32.self, forKey: .btnColorHex) {
+            btnColorHex = rawColor & 0xFFFFFF
+        } else if let rawInt64 = try? c.decodeIfPresent(Int64.self, forKey: .btnColorHex) {
+            btnColorHex = UInt32(rawInt64 & 0xFFFFFF)
+        }
+        btnShape = try c.decodeIfPresent(String.self, forKey: .btnShape) ?? btnShape
+        btnIcon = try c.decodeIfPresent(String.self, forKey: .btnIcon) ?? btnIcon
+        hotkey = try c.decodeIfPresent(String.self, forKey: .hotkey) ?? hotkey
+        gameScope = try c.decodeIfPresent(String.self, forKey: .gameScope) ?? gameScope
+        autoStopMin = try c.decodeIfPresent(Int.self, forKey: .autoStopMin) ?? autoStopMin
+        lockedPos = try c.decodeIfPresent(Bool.self, forKey: .lockedPos) ?? lockedPos
+        schemaVersion = try c.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? schemaVersion
+        steps = try c.decodeIfPresent([NviryaMacroStep].self, forKey: .steps) ?? steps
+    }
+
+    static func presets() -> [(id: String, title: String, build: () -> NviryaMacro)] {
+        [
+            ("skip_dialog", "Skip Dialogue", {
+                NviryaMacro(
+                    name: "Skip", on: true, mode: .toggle, interval: 65, btnX: 93, btnY: 26, btnColorHex: 0x22D37D,
+                    steps: [
+                        NviryaMacroStep(t: .tap, x: 50, y: 60, hold: 18, wait: 22),
+                        NviryaMacroStep(t: .bar, x: 62, y: 42, w: 30, h: 24, opts: 3, gap: 1.4, pad: 15, pick: .randNr, gaussDist: true, hold: 18, wait: 20)
+                    ]
+                )
+            }),
+            ("turbo_loot", "Turbo Loot", {
+                NviryaMacro(
+                    name: "Loot", on: true, mode: .hold, interval: 22, btnX: 93, btnY: 40, btnColorHex: 0xFFB020,
+                    steps: [
+                        NviryaMacroStep(t: .burst, x: 66, y: 55, cnt: 4, spread: 1.8, hold: 15, wait: 8),
+                        NviryaMacroStep(t: .zone, x: 62, y: 42, w: 18, h: 26, rows: 3, cols: 1, hold: 15, wait: 8)
+                    ]
+                )
+            }),
+            ("auto_walk", "Auto Walk", {
+                NviryaMacro(
+                    name: "Walk", on: true, mode: .toggle, interval: 35, btnX: 93, btnY: 54, btnColorHex: 0x0A84FF,
+                    steps: [NviryaMacroStep(t: .swipe, x: 18, y: 72, x2: 18, y2: 42, dur: 1800, wait: 15)]
+                )
+            }),
+            ("auto_jump_dash", "Auto Jump / Dash", {
+                NviryaMacro(
+                    name: "Dash", on: true, mode: .toggle, interval: 180, btnX: 93, btnY: 68, btnColorHex: 0x32D7FF,
+                    steps: [
+                        NviryaMacroStep(t: .tap, x: 86, y: 72, spread: 1.6, hold: 24, wait: 90),
+                        NviryaMacroStep(t: .tap, x: 84, y: 84, spread: 1.6, hold: 38, wait: 120)
+                    ]
+                )
+            }),
+            ("anti_afk_orbit", "Anti-AFK Orbit", {
+                NviryaMacro(
+                    name: "Orbit", on: true, mode: .toggle, interval: 2500, btnX: 8, btnY: 30, btnColorHex: 0xBF5AF2,
+                    steps: [NviryaMacroStep(t: .circle, x: 20, y: 72, rad: 8, cnt: 10, dur: 750, wait: 120)]
+                )
+            }),
+            ("dialog_spam", "Dialog Choice Spam", {
+                NviryaMacro(
+                    name: "Opt+", on: true, mode: .toggle, interval: 90, btnX: 8, btnY: 44, btnColorHex: 0xFF453A,
+                    steps: [NviryaMacroStep(t: .bar, x: 60, y: 40, w: 28, h: 28, opts: 4, gap: 1.2, pad: 12, pick: .all, gaussDist: true, hold: 18, wait: 20)]
+                )
+            })
+        ]
+    }
 
     static func defaultMacros() -> [NviryaMacro] {
         let skip = NviryaMacro(
@@ -614,6 +827,8 @@ final class NviryaTouchEngine {
     weak var inputBridge: NativeStreamInputBridge?
     private let lock = NSLock()
     private var activeSlots: [Int: (Int, Int)] = [:]
+    private var ownerSlots: [String: Set<Int>] = [:]
+    private var slotOwner: [Int: String] = [:]
     private let syntheticPool = [7, 6, 5]
     private var slotCursor = 0
 
@@ -625,6 +840,22 @@ final class NviryaTouchEngine {
         return s
     }
 
+    func acquireSlot(owner: String) -> Int {
+        lock.lock()
+        defer { lock.unlock() }
+        let used = Set(ownerSlots.values.flatMap { $0 })
+        let chosen: Int
+        if let free = syntheticPool.first(where: { !used.contains($0) }) {
+            chosen = free
+        } else {
+            chosen = syntheticPool[slotCursor % syntheticPool.count]
+            slotCursor &+= 1
+        }
+        ownerSlots[owner, default: []].insert(chosen)
+        slotOwner[chosen] = owner
+        return chosen
+    }
+
     @inline(__always)
     static func percentToNative(_ pct: Double, jitterPx: Double = 0, axisLength: Double = 1000) -> Int {
         let jitterPct = axisLength > 1 ? (jitterPx / axisLength * 100.0) : 0
@@ -632,15 +863,24 @@ final class NviryaTouchEngine {
         return Int((clamped / 100.0 * Double(nativeTouchCoordinateMax)).rounded())
     }
 
-    func send(phase: UInt8, xPct: Double, yPct: Double, slot: Int, jitterPx: Double = 0) {
+    func send(phase: UInt8, xPct: Double, yPct: Double, slot: Int, jitterPx: Double = 0, owner: String = "") {
         guard let bridge = inputBridge else { return }
         let nx = Self.percentToNative(xPct, jitterPx: jitterPx, axisLength: 1000)
         let ny = Self.percentToNative(yPct, jitterPx: jitterPx, axisLength: 560)
         lock.lock()
         if phase == NativeTouchPhase.up || phase == NativeTouchPhase.cancel {
             activeSlots.removeValue(forKey: slot)
+            if !owner.isEmpty {
+                ownerSlots[owner]?.remove(slot)
+                if ownerSlots[owner]?.isEmpty == true { ownerSlots.removeValue(forKey: owner) }
+                if slotOwner[slot] == owner { slotOwner.removeValue(forKey: slot) }
+            }
         } else {
             activeSlots[slot] = (nx, ny)
+            if !owner.isEmpty {
+                ownerSlots[owner, default: []].insert(slot)
+                slotOwner[slot] = owner
+            }
         }
         lock.unlock()
 
@@ -655,11 +895,30 @@ final class NviryaTouchEngine {
         bridge.sendNativeTouch([rec])
     }
 
+    func releaseOwner(_ owner: String) {
+        guard let bridge = inputBridge else { return }
+        lock.lock()
+        let slots = ownerSlots.removeValue(forKey: owner) ?? []
+        var records: [NativeTouchRecord] = []
+        for slot in slots {
+            if slotOwner[slot] == owner { slotOwner.removeValue(forKey: slot) }
+            if let pos = activeSlots.removeValue(forKey: slot) {
+                records.append(NativeTouchRecord(slot: slot, phase: NativeTouchPhase.cancel, x: pos.0, y: pos.1))
+            }
+        }
+        lock.unlock()
+        if !records.isEmpty {
+            bridge.sendNativeTouch(records)
+        }
+    }
+
     func releaseAll() {
         guard let bridge = inputBridge else { return }
         lock.lock()
         let copy = activeSlots
         activeSlots.removeAll()
+        ownerSlots.removeAll()
+        slotOwner.removeAll()
         lock.unlock()
         guard !copy.isEmpty else { return }
         let records = copy.map { (slot, pos) in
@@ -774,12 +1033,19 @@ final class NviryaToolkitStore: ObservableObject {
     @Published var captureHidden = false
     @Published var captureTempReveal = false
     @Published var runningMacroIDs: Set<String> = []
+    @Published var runningStepIndex: [String: Int] = [:]
+    @Published var activeGameKey: String = "global"
+    @Published var macroUndoCount: Int = 0
+    @Published var macroRedoCount: Int = 0
 
     var isCaptureHidingAllUI: Bool {
         captureHidden || (cfg.hideUiWhenCapturing && isSystemCaptured && !captureTempReveal)
     }
     @Published var toastMessage: String?
     @Published var idleFaded = false
+
+    private var macroUndoStack: [[NviryaMacro]] = []
+    private var macroRedoStack: [[NviryaMacro]] = []
 
     let sessionClock = NviryaSessionClock()
     let touchEngine = NviryaTouchEngine()
@@ -984,9 +1250,41 @@ final class NviryaToolkitStore: ObservableObject {
         return true
     }
 
-    // MARK: Macro CRUD
+    // MARK: Macro CRUD, History, Presets & Portable JSON
+
+    func macroMatchesScope(_ m: NviryaMacro) -> Bool {
+        if m.gameScope.isEmpty || m.gameScope == "global" { return true }
+        if activeGameKey.isEmpty || activeGameKey == "global" { return true }
+        return m.gameScope == activeGameKey
+    }
+
+    func pushMacroUndo() {
+        if macroUndoStack.last == cfg.macros { return }
+        if macroUndoStack.count >= 25 { macroUndoStack.removeFirst() }
+        macroUndoStack.append(cfg.macros)
+        macroRedoStack.removeAll()
+        macroUndoCount = macroUndoStack.count
+        macroRedoCount = 0
+    }
+
+    func undoMacros() {
+        guard let prev = macroUndoStack.popLast() else { return }
+        macroRedoStack.append(cfg.macros)
+        cfg.macros = prev
+        macroUndoCount = macroUndoStack.count
+        macroRedoCount = macroRedoStack.count
+    }
+
+    func redoMacros() {
+        guard let next = macroRedoStack.popLast() else { return }
+        macroUndoStack.append(cfg.macros)
+        cfg.macros = next
+        macroUndoCount = macroUndoStack.count
+        macroRedoCount = macroRedoStack.count
+    }
 
     func addMacro() {
+        pushMacroUndo()
         let idx = cfg.macros.count + 1
         let yPos = nvClamp(26.0 + Double(cfg.macros.count % 5) * 13.0, 14.0, 82.0)
         let m = NviryaMacro(
@@ -998,14 +1296,26 @@ final class NviryaToolkitStore: ObservableObject {
             speed: 1.0,
             btnX: 93,
             btnY: yPos,
+            gameScope: "global",
             steps: [NviryaMacroStep(t: .tap, x: 50, y: 50, hold: 18, wait: 25)]
         )
         cfg.macros.append(m)
         cfg.macroEnabled = true
     }
 
+    func addMacro(fromPreset presetId: String) {
+        guard let def = NviryaMacro.presets().first(where: { $0.id == presetId }) else { return }
+        pushMacroUndo()
+        var m = def.build()
+        m.id = UUID().uuidString
+        cfg.macros.append(m)
+        cfg.macroEnabled = true
+        showToast(def.title, seconds: 1.5)
+    }
+
     func duplicateMacro(id: String) {
         guard let orig = cfg.macros.first(where: { $0.id == id }) else { return }
+        pushMacroUndo()
         var copy = orig
         copy.id = UUID().uuidString
         copy.name = "\(orig.name) 2"
@@ -1019,37 +1329,120 @@ final class NviryaToolkitStore: ObservableObject {
     }
 
     func deleteMacro(id: String) {
+        pushMacroUndo()
         stopMacro(id: id)
         cfg.macros.removeAll(where: { $0.id == id })
     }
 
     func addStep(toMacroId macroId: String, type: NviryaStepType) {
         guard let idx = cfg.macros.firstIndex(where: { $0.id == macroId }) else { return }
+        pushMacroUndo()
         var step = NviryaMacroStep(t: type)
         if type == .bar {
             step = NviryaMacroStep(t: .bar, x: 60, y: 42, w: 30, h: 24, opts: 3, gap: 1.4, pad: 15, pick: .randNr, gaussDist: true, hold: 18, wait: 20)
         } else if type == .swipe || type == .elastic {
             step = NviryaMacroStep(t: type, x: 25, y: 65, x2: 25, y2: 35, dur: 240, hold: 20, wait: 20)
+        } else if type == .multi {
+            step = NviryaMacroStep(t: .multi, x: 35, y: 55, x2: 65, y2: 55, hold: 28, wait: 20)
+        } else if type == .circle {
+            step = NviryaMacroStep(t: .circle, x: 50, y: 55, rad: 8, cnt: 10, dur: 650, wait: 60)
         } else if type == .zone {
             step = NviryaMacroStep(t: .zone, x: 60, y: 40, w: 20, h: 24, rows: 3, cols: 1, hold: 16, wait: 10)
+        } else if type == .hold {
+            step = NviryaMacroStep(t: .hold, x: 50, y: 50, dur: 350, wait: 40)
         } else if type == .wait {
             step = NviryaMacroStep(t: .wait, wait: 150)
         }
         cfg.macros[idx].steps.append(step)
     }
 
+    func duplicateStep(macroId: String, stepId: String) {
+        guard let mIdx = cfg.macros.firstIndex(where: { $0.id == macroId }),
+              let sIdx = cfg.macros[mIdx].steps.firstIndex(where: { $0.id == stepId }) else { return }
+        pushMacroUndo()
+        var copy = cfg.macros[mIdx].steps[sIdx]
+        copy.id = UUID().uuidString
+        copy.x = nvClamp(copy.x + 3, 2, 96)
+        copy.y = nvClamp(copy.y + 3, 4, 94)
+        cfg.macros[mIdx].steps.insert(copy, at: sIdx + 1)
+    }
+
+    func moveStep(macroId: String, from: Int, to: Int) {
+        guard let mIdx = cfg.macros.firstIndex(where: { $0.id == macroId }) else { return }
+        let count = cfg.macros[mIdx].steps.count
+        guard from >= 0, from < count, to >= 0, to < count, from != to else { return }
+        pushMacroUndo()
+        let item = cfg.macros[mIdx].steps.remove(at: from)
+        cfg.macros[mIdx].steps.insert(item, at: to)
+    }
+
     func deleteStep(macroId: String, stepId: String) {
         guard let idx = cfg.macros.firstIndex(where: { $0.id == macroId }) else { return }
+        pushMacroUndo()
         cfg.macros[idx].steps.removeAll(where: { $0.id == stepId })
     }
 
+    func exportSingleMacroJSON(_ m: NviryaMacro) -> String {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted]
+        guard let data = try? enc.encode(m), let s = String(data: data, encoding: .utf8) else { return "{}" }
+        return s
+    }
+
+    func importSingleMacroJSON(_ raw: String) -> Bool {
+        guard let data = raw.trimmingCharacters(in: .whitespacesAndNewlines).data(using: .utf8) else {
+            showToast("Invalid JSON")
+            return false
+        }
+        let normalizedData: Data
+        if var dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+            if let mode = dict["mode"] as? String { dict["mode"] = mode.lowercased() }
+            if let size = dict["btnSizeDp"] { dict["btnSize"] = size }
+            if var rawSteps = dict["steps"] as? [[String: Any]] {
+                for i in rawSteps.indices {
+                    if let t = (rawSteps[i]["t"] as? String)?.lowercased() {
+                        switch t {
+                        case "choice": rawSteps[i]["t"] = "bar"
+                        case "area": rawSteps[i]["t"] = "zone"
+                        case "repeat": rawSteps[i]["t"] = "wait"
+                        default: rawSteps[i]["t"] = t
+                        }
+                    }
+                    if let p = (rawSteps[i]["pick"] as? String)?.lowercased() {
+                        rawSteps[i]["pick"] = (p == "randnr") ? "rand_nr" : p
+                    }
+                }
+                dict["steps"] = rawSteps
+            }
+            normalizedData = (try? JSONSerialization.data(withJSONObject: dict)) ?? data
+        } else {
+            normalizedData = data
+        }
+        guard var decoded = try? JSONDecoder().decode(NviryaMacro.self, from: normalizedData) else {
+            showToast("Invalid Macro JSON")
+            return false
+        }
+        pushMacroUndo()
+        decoded.id = UUID().uuidString
+        decoded.steps = decoded.steps.map { s in var sc = s; sc.id = UUID().uuidString; return sc }
+        cfg.macros.append(decoded)
+        cfg.macroEnabled = true
+        showToast("Imported: \(decoded.name)", seconds: 1.6)
+        return true
+    }
+
     func resetDefaultMacros() {
+        pushMacroUndo()
         stopAllMacros()
         cfg.macros = NviryaMacro.defaultMacros()
         showToast("Default macros restored")
     }
 
     // MARK: Macro Execution
+
+    func testRunMacro(_ m: NviryaMacro) {
+        startMacro(m, once: true)
+    }
 
     func toggleMacro(_ m: NviryaMacro) {
         if runningMacroIDs.contains(m.id) {
@@ -1063,25 +1456,30 @@ final class NviryaToolkitStore: ObservableObject {
         guard isStreamingActive, !m.steps.isEmpty else { return }
         if macroTasks[m.id] != nil { return }
         runningMacroIDs.insert(m.id)
-        let slot = touchEngine.nextSlot()
+        let deadline: Date? = (!once && m.autoStopMin > 0)
+            ? Date().addingTimeInterval(Double(nvClamp(m.autoStopMin, 1, 240)) * 60.0) : nil
         let task = Task { [weak self] in
             guard let self else { return }
             defer {
-                self.touchEngine.send(phase: NativeTouchPhase.up, xPct: 50, yPct: 50, slot: slot)
+                self.touchEngine.releaseOwner(m.id)
                 self.macroTasks.removeValue(forKey: m.id)
                 self.runningMacroIDs.remove(m.id)
+                self.runningStepIndex.removeValue(forKey: m.id)
             }
             var cycle = 0
             let maxLoops = once ? 1 : m.loops
             var nextBreak = (self.cfg.macroHumanCadence && self.cfg.macroMicroBreakEvery > 0)
                 ? max(3, self.cfg.macroMicroBreakEvery + Int.random(in: -2...2)) : 0
             while !Task.isCancelled && self.isStreamingActive {
-                for step in m.steps {
+                if let deadline, Date() >= deadline { break }
+                for (sIdx, step) in m.steps.enumerated() {
                     if Task.isCancelled || !self.isStreamingActive { break }
+                    self.runningStepIndex[m.id] = sIdx
+                    let slot = self.touchEngine.acquireSlot(owner: m.id)
                     let reps = max(1, step.rep)
                     for _ in 0..<reps {
                         if Task.isCancelled { break }
-                        await self.runStep(step, slot: slot, speed: nvClamp(m.speed, 0.5, 2.5))
+                        await self.runStep(step, owner: m.id, slot: slot, speed: nvClamp(m.speed, 0.5, 2.5))
                     }
                 }
                 cycle += 1
@@ -1103,30 +1501,35 @@ final class NviryaToolkitStore: ObservableObject {
     func stopMacro(id: String) {
         macroTasks[id]?.cancel()
         macroTasks.removeValue(forKey: id)
+        touchEngine.releaseOwner(id)
         runningMacroIDs.remove(id)
+        runningStepIndex.removeValue(forKey: id)
     }
 
     func stopAllMacros() {
         for (_, t) in macroTasks { t.cancel() }
         macroTasks.removeAll()
         runningMacroIDs.removeAll()
+        runningStepIndex.removeAll()
         touchEngine.releaseAll()
     }
 
-    private func runStep(_ s: NviryaMacroStep, slot: Int, speed: Double) async {
+    private func runStep(_ s: NviryaMacroStep, owner: String, slot: Int, speed: Double) async {
         switch s.t {
         case .wait:
             let ms = nvJitterTime(s.wait) / speed
             try? await Task.sleep(nanoseconds: UInt64(max(1, ms) * 1_000_000))
         case .tap:
-            await tapAt(x: s.x, y: s.y, hold: s.hold, slot: slot, speed: speed)
+            await tapAt(x: s.x, y: s.y, hold: s.hold, owner: owner, slot: slot, speed: speed)
+        case .hold:
+            await tapAt(x: s.x, y: s.y, hold: s.dur, owner: owner, slot: slot, speed: speed)
         case .burst:
             let count = nvClamp(s.cnt, 2, 30)
             for idx in 0..<count {
                 if Task.isCancelled { break }
                 let ox = nvClamp(s.x + nvRandRange(-s.spread, s.spread), 1, 99)
                 let oy = nvClamp(s.y + nvRandRange(-s.spread, s.spread), 1, 99)
-                await tapAt(x: ox, y: oy, hold: s.hold, slot: slot, speed: speed)
+                await tapAt(x: ox, y: oy, hold: s.hold, owner: owner, slot: slot, speed: speed)
                 if idx < count - 1 {
                     try? await Task.sleep(nanoseconds: UInt64(max(6, 10 / speed) * 1_000_000))
                 }
@@ -1139,49 +1542,49 @@ final class NviryaToolkitStore: ObservableObject {
                     if Task.isCancelled { break }
                     let tx = s.x + s.w * (Double(j) + 0.5) / Double(c)
                     let ty = s.y + s.h * (Double(i) + 0.5) / Double(r)
-                    await tapAt(x: tx, y: ty, hold: s.hold, slot: slot, speed: speed)
+                    await tapAt(x: tx, y: ty, hold: s.hold, owner: owner, slot: slot, speed: speed)
                 }
             }
         case .bar:
-            await runDialogBoxes(s, slot: slot, speed: speed)
+            await runDialogBoxes(s, owner: owner, slot: slot, speed: speed)
         case .multi:
-            let slot2 = touchEngine.nextSlot()
+            let slot2 = touchEngine.acquireSlot(owner: owner)
             let holdMs = max(10, nvJitterTime(s.hold) / speed)
-            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x, yPct: s.y, slot: slot, jitterPx: nvRandGauss() * 2)
-            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x2, yPct: s.y2, slot: slot2, jitterPx: nvRandGauss() * 2)
+            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x, yPct: s.y, slot: slot, jitterPx: nvRandGauss() * 2, owner: owner)
+            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x2, yPct: s.y2, slot: slot2, jitterPx: nvRandGauss() * 2, owner: owner)
             try? await Task.sleep(nanoseconds: UInt64(holdMs * 1_000_000))
-            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.x2, yPct: s.y2, slot: slot2)
-            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.x, yPct: s.y, slot: slot)
+            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.x2, yPct: s.y2, slot: slot2, owner: owner)
+            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.x, yPct: s.y, slot: slot, owner: owner)
         case .swipe, .elastic:
             let dur = max(16, nvJitterTime(s.dur) / speed)
             let steps = max(4, Int(dur / 16))
-            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x, yPct: s.y, slot: slot)
+            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x, yPct: s.y, slot: slot, owner: owner)
             for k in 1...steps {
                 if Task.isCancelled { break }
                 let t = Double(k) / Double(steps)
                 let cx = s.x + (s.x2 - s.x) * t
                 let cy = s.y + (s.y2 - s.y) * t
-                touchEngine.send(phase: NativeTouchPhase.move, xPct: cx, yPct: cy, slot: slot)
+                touchEngine.send(phase: NativeTouchPhase.move, xPct: cx, yPct: cy, slot: slot, owner: owner)
                 try? await Task.sleep(nanoseconds: 16_000_000)
             }
             if s.t == .elastic {
                 if s.hold > 0 { try? await Task.sleep(nanoseconds: UInt64((s.hold / speed) * 1_000_000)) }
-                touchEngine.send(phase: NativeTouchPhase.move, xPct: s.x, yPct: s.y, slot: slot)
+                touchEngine.send(phase: NativeTouchPhase.move, xPct: s.x, yPct: s.y, slot: slot, owner: owner)
             }
-            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.t == .elastic ? s.x : s.x2, yPct: s.t == .elastic ? s.y : s.y2, slot: slot)
+            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.t == .elastic ? s.x : s.x2, yPct: s.t == .elastic ? s.y : s.y2, slot: slot, owner: owner)
         case .circle:
             let dur = max(80, nvJitterTime(s.dur) / speed)
             let steps = max(8, Int(dur / 16))
-            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x + s.rad, yPct: s.y, slot: slot)
+            touchEngine.send(phase: NativeTouchPhase.down, xPct: s.x + s.rad, yPct: s.y, slot: slot, owner: owner)
             for k in 1...steps {
                 if Task.isCancelled { break }
                 let ang = Double(k) / Double(steps) * .pi * 2.0
                 let cx = nvClamp(s.x + cos(ang) * s.rad, 1, 99)
                 let cy = nvClamp(s.y + sin(ang) * s.rad, 1, 99)
-                touchEngine.send(phase: NativeTouchPhase.move, xPct: cx, yPct: cy, slot: slot)
+                touchEngine.send(phase: NativeTouchPhase.move, xPct: cx, yPct: cy, slot: slot, owner: owner)
                 try? await Task.sleep(nanoseconds: 16_000_000)
             }
-            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.x + s.rad, yPct: s.y, slot: slot)
+            touchEngine.send(phase: NativeTouchPhase.up, xPct: s.x + s.rad, yPct: s.y, slot: slot, owner: owner)
         }
         if s.t != .wait && s.wait > 0 && !Task.isCancelled {
             let ms = nvJitterTime(s.wait) / speed
@@ -1189,16 +1592,16 @@ final class NviryaToolkitStore: ObservableObject {
         }
     }
 
-    private func tapAt(x: Double, y: Double, hold: Double, slot: Int, speed: Double) async {
+    private func tapAt(x: Double, y: Double, hold: Double, owner: String, slot: Int, speed: Double) async {
         let jx = nvRandGauss() * 2.0
         let jy = nvRandGauss() * 2.0
         let holdMs = max(10, nvJitterTime(hold) / speed)
-        touchEngine.send(phase: NativeTouchPhase.down, xPct: x, yPct: y, slot: slot, jitterPx: jx)
+        touchEngine.send(phase: NativeTouchPhase.down, xPct: x, yPct: y, slot: slot, jitterPx: jx, owner: owner)
         try? await Task.sleep(nanoseconds: UInt64(holdMs * 1_000_000))
-        touchEngine.send(phase: NativeTouchPhase.up, xPct: x, yPct: y, slot: slot, jitterPx: jy)
+        touchEngine.send(phase: NativeTouchPhase.up, xPct: x, yPct: y, slot: slot, jitterPx: jy, owner: owner)
     }
 
-    private func runDialogBoxes(_ s: NviryaMacroStep, slot: Int, speed: Double) async {
+    private func runDialogBoxes(_ s: NviryaMacroStep, owner: String, slot: Int, speed: Double) async {
         let opts = nvClamp(s.opts, 2, 8)
         let boxH = max(1.2, (s.h - s.gap * Double(opts - 1)) / Double(opts))
         let key = s.id
@@ -1240,7 +1643,7 @@ final class NviryaToolkitStore: ObservableObject {
                 tx = nvRandRange(xMin, xMax)
                 ty = nvRandRange(yMin, yMax)
             }
-            await tapAt(x: tx, y: ty, hold: s.hold, slot: slot, speed: speed)
+            await tapAt(x: tx, y: ty, hold: s.hold, owner: owner, slot: slot, speed: speed)
         }
     }
 

@@ -985,9 +985,10 @@ internal fun StreamScreen(
                 hudHidden = controlsOpen,
                 touchSender = { touches -> client.sendNativeTouch(touches) },
             )
-            DisposableEffect(streamReady, state.settings.hideStreamButtons) {
+            DisposableEffect(streamReady, state.settings.hideStreamButtons, gameLayoutKey) {
                 NvisAssistStore.isStreamActive = streamReady
                 NvisAssistStore.hideStreamButtonsActive = state.settings.hideStreamButtons
+                NvisAssistStore.activeGameKey = gameLayoutKey ?: game?.title ?: "global"
                 onDispose {
                     NvisAssistStore.isStreamActive = false
                     NvisAssistStore.hideStreamButtonsActive = false

@@ -129,6 +129,8 @@ internal fun buildNvisVideoColorMatrix(cfg: NvisAssistConfig): ColorMatrix {
 internal object NvisTouchEngine {
     private val lock = Any()
     private val activeSlots = mutableMapOf<Int, Pair<Int, Int>>()
+    private val ownerSlots = mutableMapOf<String, MutableSet<Int>>()
+    private val slotOwner = mutableMapOf<Int, String>()
     private val syntheticPool = intArrayOf(7, 6, 5)
     private var slotCursor = 0
 
@@ -147,21 +149,38 @@ internal object NvisTouchEngine {
         s
     }
 
+    fun acquireSlot(owner: String): Int = synchronized(lock) {
+        val used = ownerSlots.values.flatten().toSet()
+        val chosen = syntheticPool.firstOrNull { it !in used } ?: syntheticPool[slotCursor % syntheticPool.size].also { slotCursor += 1 }
+        ownerSlots.getOrPut(owner) { mutableSetOf() }.add(chosen)
+        slotOwner[chosen] = owner
+        chosen
+    }
+
     private fun percentToNative(pct: Double, jitterPx: Double = 0.0, axisLength: Double = 1000.0): Int {
         val jitterPct = if (axisLength > 1.0) (jitterPx / axisLength * 100.0) else 0.0
         val clamped = nvClamp(pct + jitterPct, 0.2, 99.8)
         return (clamped / 100.0 * TOUCH_COORDINATE_MAX).roundToInt().coerceIn(0, TOUCH_COORDINATE_MAX)
     }
 
-    fun send(phase: Int, xPct: Double, yPct: Double, slot: Int, jitterPx: Double = 0.0): Boolean {
+    fun send(phase: Int, xPct: Double, yPct: Double, slot: Int, jitterPx: Double = 0.0, owner: String = ""): Boolean {
         val sender = touchSender ?: return false
         val nx = percentToNative(xPct, jitterPx, 1000.0)
         val ny = percentToNative(yPct, jitterPx, 560.0)
         synchronized(lock) {
             if (phase == TouchPhase.UP || phase == TouchPhase.CANCEL) {
                 activeSlots.remove(slot)
+                if (owner.isNotEmpty()) {
+                    ownerSlots[owner]?.remove(slot)
+                    if (ownerSlots[owner]?.isEmpty() == true) ownerSlots.remove(owner)
+                    if (slotOwner[slot] == owner) slotOwner.remove(slot)
+                }
             } else {
                 activeSlots[slot] = nx to ny
+                if (owner.isNotEmpty()) {
+                    ownerSlots.getOrPut(owner) { mutableSetOf() }.add(slot)
+                    slotOwner[slot] = owner
+                }
             }
         }
         val record = TouchRecord(
@@ -174,11 +193,29 @@ internal object NvisTouchEngine {
         return runCatching { sender(listOf(record)) }.getOrDefault(false)
     }
 
+    fun releaseOwner(owner: String) {
+        val sender = touchSender
+        val records = synchronized(lock) {
+            val slots = ownerSlots.remove(owner)?.toList().orEmpty()
+            val nowUs = SystemClock.elapsedRealtimeNanos() / 1000L
+            slots.mapNotNull { slot ->
+                if (slotOwner[slot] == owner) slotOwner.remove(slot)
+                val pos = activeSlots.remove(slot)
+                pos?.let { TouchRecord(slot = slot, phase = TouchPhase.CANCEL, x = it.first, y = it.second, timestampUs = nowUs) }
+            }
+        }
+        if (sender != null && records.isNotEmpty()) {
+            runCatching { sender(records) }
+        }
+    }
+
     fun cancelAll() {
         val sender = touchSender ?: return
         val snapshot = synchronized(lock) {
             val copy = activeSlots.toMap()
             activeSlots.clear()
+            ownerSlots.clear()
+            slotOwner.clear()
             copy
         }
         if (snapshot.isEmpty()) return
@@ -196,12 +233,16 @@ internal object NvisTouchEngine {
 internal enum class NvisMacroMode {
     Toggle,
     Hold,
+    Once,
 }
 
 @Serializable
 internal enum class NvisStepType {
     Tap,
+    Burst,
+    Multi,
     Swipe,
+    Elastic,
     Area,
     Choice,
     Circle,
@@ -212,9 +253,12 @@ internal enum class NvisStepType {
     val shortLabel: String
         get() = when (this) {
             Tap -> "Tap"
+            Burst -> "Burst"
+            Multi -> "2-Finger"
             Swipe -> "Swipe"
-            Area -> "Area"
-            Choice -> "Choice"
+            Elastic -> "Elastic"
+            Area -> "Grid Zone"
+            Choice -> "Dialog"
             Circle -> "Circle"
             Hold -> "Hold"
             Wait -> "Wait"
@@ -227,6 +271,7 @@ internal enum class NvisBarPick {
     RandNr,
     Seq,
     Rand,
+    All,
 }
 
 @Serializable
@@ -268,6 +313,14 @@ internal data class NvisMacro(
     val btnY: Float = 30f,
     val btnSizeDp: Float = 48f,
     val btnOpacity: Float = 0.88f,
+    val btnColorHex: Long = 0xFF22D37DL,
+    val btnShape: String = "circle",
+    val btnIcon: String = "",
+    val hotkey: String = "",
+    val gameScope: String = "global",
+    val autoStopMin: Int = 0,
+    val lockedPos: Boolean = true,
+    val schemaVersion: Int = 2,
     val steps: List<NvisMacroStep> = emptyList(),
 ) {
     companion object {
@@ -329,6 +382,8 @@ internal object NvisMacroEngine {
 
     var runningIds by mutableStateOf<Set<String>>(emptySet())
         private set
+    var runningStepIndex by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
 
     fun isRunning(id: String): Boolean = id in runningIds
 
@@ -336,27 +391,41 @@ internal object NvisMacroEngine {
         if (isRunning(macro.id)) {
             stop(macro.id)
         } else {
-            start(macro, humanCadence, microBreakEvery)
+            start(macro, humanCadence, microBreakEvery, once = macro.mode == NvisMacroMode.Once)
         }
     }
 
-    fun start(macro: NvisMacro, humanCadence: Boolean, microBreakEvery: Int) {
+    fun runOnce(macro: NvisMacro, humanCadence: Boolean) {
+        start(macro, humanCadence, microBreakEvery = 0, once = true)
+    }
+
+    fun start(macro: NvisMacro, humanCadence: Boolean, microBreakEvery: Int, once: Boolean = false) {
         if (macro.steps.isEmpty() || !NvisTouchEngine.isAvailable()) {
-            NvisAssistStore.toastText = if (macro.steps.isEmpty()) "Macro has no steps" else "Touch stream unavailable"
+            NvisAssistStore.toastText = if (macro.steps.isEmpty()) {
+                NvisAssistStore.tr("Macro has no steps", "Macro chưa có bước nào", "宏没有步骤")
+            } else {
+                NvisAssistStore.tr("Touch stream unavailable", "Luồng cảm ứng chưa sẵn sàng", "触控流未就绪")
+            }
             return
         }
         stop(macro.id)
         runningIds = runningIds + macro.id
+        val deadlineMs = if (!once && macro.autoStopMin > 0) {
+            SystemClock.elapsedRealtime() + macro.autoStopMin.coerceIn(1, 240) * 60_000L
+        } else 0L
         val job = scope.launch {
             var iteration = 0
+            val maxLoops = if (once) 1 else macro.loops
             try {
                 while (true) {
+                    if (deadlineMs > 0L && SystemClock.elapsedRealtime() >= deadlineMs) break
                     iteration += 1
                     val speed = nvClamp(macro.speed, 0.25, 4.0)
-                    for (step in macro.steps) {
-                        executeStep(step, speed, humanCadence)
+                    for ((sIdx, step) in macro.steps.withIndex()) {
+                        runningStepIndex = runningStepIndex + (macro.id to sIdx)
+                        executeStep(macro.id, step, speed, humanCadence)
                     }
-                    if (macro.loops > 0 && iteration >= macro.loops) break
+                    if (maxLoops > 0 && iteration >= maxLoops) break
                     var pauseMs = macro.interval / speed
                     if (humanCadence) {
                         pauseMs = nvJitterTime(pauseMs).toDouble()
@@ -369,7 +438,9 @@ internal object NvisMacroEngine {
             } catch (_: CancellationException) {
                 // Normal stop
             } finally {
+                NvisTouchEngine.releaseOwner(macro.id)
                 runningIds = runningIds - macro.id
+                runningStepIndex = runningStepIndex - macro.id
                 jobs.remove(macro.id)
             }
         }
@@ -378,99 +449,157 @@ internal object NvisMacroEngine {
 
     fun stop(id: String) {
         jobs.remove(id)?.cancel()
+        NvisTouchEngine.releaseOwner(id)
         runningIds = runningIds - id
+        runningStepIndex = runningStepIndex - id
     }
 
     fun stopAll() {
         val all = jobs.keys.toList()
         all.forEach { jobs.remove(it)?.cancel() }
         runningIds = emptySet()
+        runningStepIndex = emptyMap()
         NvisTouchEngine.cancelAll()
     }
 
-    private suspend fun executeStep(step: NvisMacroStep, speed: Double, human: Boolean) {
+    private suspend fun executeStep(owner: String, step: NvisMacroStep, speed: Double, human: Boolean) {
         val repeatCount = step.rep.coerceIn(1, 20)
         for (i in 0 until repeatCount) {
             when (step.t) {
-                NvisStepType.Wait -> {
+                NvisStepType.Wait, NvisStepType.Repeat -> {
                     val waitMs = step.wait / speed
                     delay(if (human) nvJitterTime(waitMs) else waitMs.coerceAtLeast(8.0).roundToInt().toLong())
                 }
                 NvisStepType.Tap, NvisStepType.Hold -> {
-                    val slot = NvisTouchEngine.nextSlot()
-                    val sx = step.x + if (human) nvRandGauss() * step.spread * 0.4 else 0.0
-                    val sy = step.y + if (human) nvRandGauss() * step.spread * 0.4 else 0.0
+                    val slot = NvisTouchEngine.acquireSlot(owner)
+                    val sx = nvClamp(step.x + if (human) nvRandGauss() * step.spread * 0.4 else 0.0, 0.5, 99.5)
+                    val sy = nvClamp(step.y + if (human) nvRandGauss() * step.spread * 0.4 else 0.0, 0.5, 99.5)
                     val holdMs = if (step.t == NvisStepType.Hold) step.dur / speed else step.hold / speed
-                    NvisTouchEngine.send(TouchPhase.DOWN, sx, sy, slot)
+                    NvisTouchEngine.send(TouchPhase.DOWN, sx, sy, slot, owner = owner)
                     delay(if (human) nvJitterTime(holdMs) else holdMs.coerceAtLeast(10.0).roundToInt().toLong())
-                    NvisTouchEngine.send(TouchPhase.UP, sx, sy, slot)
+                    NvisTouchEngine.send(TouchPhase.UP, sx, sy, slot, owner = owner)
                 }
-                NvisStepType.Swipe -> {
-                    val slot = NvisTouchEngine.nextSlot()
+                NvisStepType.Burst -> {
+                    val count = step.cnt.coerceIn(2, 30)
+                    val slot = NvisTouchEngine.acquireSlot(owner)
+                    for (b in 0 until count) {
+                        val ox = nvClamp(step.x + nvRandRange(-step.spread, step.spread), 0.8, 99.2)
+                        val oy = nvClamp(step.y + nvRandRange(-step.spread, step.spread), 0.8, 99.2)
+                        NvisTouchEngine.send(TouchPhase.DOWN, ox, oy, slot, owner = owner)
+                        val holdMs = step.hold / speed
+                        delay(if (human) nvJitterTime(holdMs) else holdMs.coerceAtLeast(10.0).roundToInt().toLong())
+                        NvisTouchEngine.send(TouchPhase.UP, ox, oy, slot, owner = owner)
+                        if (b < count - 1) delay((12.0 / speed).coerceAtLeast(6.0).roundToInt().toLong())
+                    }
+                }
+                NvisStepType.Multi -> {
+                    val slot1 = NvisTouchEngine.acquireSlot(owner)
+                    val slot2 = NvisTouchEngine.acquireSlot(owner)
+                    val holdMs = step.hold / speed
+                    NvisTouchEngine.send(TouchPhase.DOWN, step.x, step.y, slot1, owner = owner)
+                    NvisTouchEngine.send(TouchPhase.DOWN, step.x2, step.y2, slot2, owner = owner)
+                    delay(if (human) nvJitterTime(holdMs) else holdMs.coerceAtLeast(10.0).roundToInt().toLong())
+                    NvisTouchEngine.send(TouchPhase.UP, step.x2, step.y2, slot2, owner = owner)
+                    NvisTouchEngine.send(TouchPhase.UP, step.x, step.y, slot1, owner = owner)
+                }
+                NvisStepType.Swipe, NvisStepType.Elastic -> {
+                    val slot = NvisTouchEngine.acquireSlot(owner)
                     val durMs = (step.dur / speed).coerceAtLeast(40.0)
-                    val chunks = (durMs / 16.0).roundToInt().coerceIn(3, 24)
-                    NvisTouchEngine.send(TouchPhase.DOWN, step.x, step.y, slot)
+                    val chunks = (durMs / 16.0).roundToInt().coerceIn(4, 36)
+                    NvisTouchEngine.send(TouchPhase.DOWN, step.x, step.y, slot, owner = owner)
                     for (c in 1..chunks) {
                         delay((durMs / chunks).roundToInt().toLong())
                         val f = c.toDouble() / chunks.toDouble()
                         val cx = step.x + (step.x2 - step.x) * f
                         val cy = step.y + (step.y2 - step.y) * f
-                        NvisTouchEngine.send(TouchPhase.MOVE, cx, cy, slot)
+                        NvisTouchEngine.send(TouchPhase.MOVE, cx, cy, slot, owner = owner)
                     }
-                    NvisTouchEngine.send(TouchPhase.UP, step.x2, step.y2, slot)
+                    if (step.t == NvisStepType.Elastic) {
+                        if (step.hold > 0.0) delay((step.hold / speed).coerceAtLeast(8.0).roundToInt().toLong())
+                        NvisTouchEngine.send(TouchPhase.MOVE, step.x, step.y, slot, owner = owner)
+                    }
+                    NvisTouchEngine.send(
+                        TouchPhase.UP,
+                        if (step.t == NvisStepType.Elastic) step.x else step.x2,
+                        if (step.t == NvisStepType.Elastic) step.y else step.y2,
+                        slot,
+                        owner = owner,
+                    )
                 }
                 NvisStepType.Area -> {
-                    val slot = NvisTouchEngine.nextSlot()
-                    val ox = if (human && step.gaussDist) nvRandGauss() * step.w * 0.2 else nvRandRange(-step.w * 0.45, step.w * 0.45)
-                    val oy = if (human && step.gaussDist) nvRandGauss() * step.h * 0.2 else nvRandRange(-step.h * 0.45, step.h * 0.45)
-                    val tx = step.x + ox
-                    val ty = step.y + oy
-                    NvisTouchEngine.send(TouchPhase.DOWN, tx, ty, slot)
-                    delay(if (human) nvJitterTime(step.hold / speed) else (step.hold / speed).roundToInt().toLong().coerceAtLeast(10L))
-                    NvisTouchEngine.send(TouchPhase.UP, tx, ty, slot)
+                    val rows = step.rows.coerceIn(1, 10)
+                    val cols = step.cols.coerceIn(1, 10)
+                    val slot = NvisTouchEngine.acquireSlot(owner)
+                    for (r in 0 until rows) {
+                        for (c in 0 until cols) {
+                            val cellW = step.w / cols
+                            val cellH = step.h / rows
+                            val cx = step.x + cellW * (c + 0.5)
+                            val cy = step.y + cellH * (r + 0.5)
+                            val ox = if (human && step.gaussDist) nvRandGauss() * cellW * 0.14 else 0.0
+                            val oy = if (human && step.gaussDist) nvRandGauss() * cellH * 0.14 else 0.0
+                            val tx = nvClamp(cx + ox, 0.8, 99.2)
+                            val ty = nvClamp(cy + oy, 0.8, 99.2)
+                            NvisTouchEngine.send(TouchPhase.DOWN, tx, ty, slot, owner = owner)
+                            delay(if (human) nvJitterTime(step.hold / speed) else (step.hold / speed).roundToInt().toLong().coerceAtLeast(10L))
+                            NvisTouchEngine.send(TouchPhase.UP, tx, ty, slot, owner = owner)
+                        }
+                    }
                 }
                 NvisStepType.Choice -> {
                     val count = step.opts.coerceIn(2, 8)
-                    val idx = when (step.pick) {
+                    val chosen = when (step.pick) {
+                        NvisBarPick.All -> (0 until count).toList()
                         NvisBarPick.Seq -> {
                             val cur = seqIdx[step.id] ?: 0
                             seqIdx[step.id] = (cur + 1) % count
-                            cur
+                            listOf(cur)
                         }
-                        NvisBarPick.Rand -> Random.nextInt(count)
+                        NvisBarPick.Rand -> listOf(Random.nextInt(count))
                         NvisBarPick.RandNr -> {
                             val prev = lastChoiceIdx[step.id] ?: -1
                             var cand = Random.nextInt(count)
                             if (count > 1 && cand == prev) cand = (cand + 1) % count
                             lastChoiceIdx[step.id] = cand
-                            cand
+                            listOf(cand)
                         }
                     }
-                    val stepY = if (count > 1) step.h / count else 0.0
-                    val tx = step.x + if (human) nvRandGauss() * step.spread * 0.35 else 0.0
-                    val ty = step.y - step.h * 0.5 + stepY * (idx + 0.5)
-                    val slot = NvisTouchEngine.nextSlot()
-                    NvisTouchEngine.send(TouchPhase.DOWN, tx, ty, slot)
-                    delay(if (human) nvJitterTime(step.hold / speed) else (step.hold / speed).roundToInt().toLong().coerceAtLeast(10L))
-                    NvisTouchEngine.send(TouchPhase.UP, tx, ty, slot)
+                    val boxH = ((step.h - step.gap * (count - 1)) / count).coerceAtLeast(1.2)
+                    val padPct = nvClamp(step.pad, 4.0, 35.0) / 100.0
+                    val slot = NvisTouchEngine.acquireSlot(owner)
+                    for (idx in chosen) {
+                        val topY = step.y + idx * (boxH + step.gap)
+                        val px = step.w * padPct
+                        val py = boxH * padPct
+                        val xMin = step.x + px
+                        val xMax = (step.x + step.w - px).coerceAtLeast(xMin)
+                        val yMin = topY + py
+                        val yMax = (topY + boxH - py).coerceAtLeast(yMin)
+                        val tx = if (human && step.gaussDist) {
+                            nvClamp((xMin + xMax) * 0.5 + nvRandGauss() * (xMax - xMin) * 0.3, xMin, xMax)
+                        } else nvRandRange(xMin, xMax)
+                        val ty = if (human && step.gaussDist) {
+                            nvClamp((yMin + yMax) * 0.5 + nvRandGauss() * (yMax - yMin) * 0.3, yMin, yMax)
+                        } else nvRandRange(yMin, yMax)
+                        NvisTouchEngine.send(TouchPhase.DOWN, tx, ty, slot, owner = owner)
+                        delay(if (human) nvJitterTime(step.hold / speed) else (step.hold / speed).roundToInt().toLong().coerceAtLeast(10L))
+                        NvisTouchEngine.send(TouchPhase.UP, tx, ty, slot, owner = owner)
+                    }
                 }
                 NvisStepType.Circle -> {
-                    val pts = step.cnt.coerceIn(3, 12)
-                    val slot = NvisTouchEngine.nextSlot()
+                    val pts = step.cnt.coerceIn(6, 24)
+                    val slot = NvisTouchEngine.acquireSlot(owner)
                     for (k in 0 until pts) {
                         val a = 2.0 * PI * k / pts
-                        val tx = step.x + cos(a) * step.rad
-                        val ty = step.y + sin(a) * step.rad
-                        NvisTouchEngine.send(if (k == 0) TouchPhase.DOWN else TouchPhase.MOVE, tx, ty, slot)
+                        val tx = nvClamp(step.x + cos(a) * step.rad, 0.8, 99.2)
+                        val ty = nvClamp(step.y + sin(a) * step.rad, 0.8, 99.2)
+                        NvisTouchEngine.send(if (k == 0) TouchPhase.DOWN else TouchPhase.MOVE, tx, ty, slot, owner = owner)
                         delay(if (human) nvJitterTime(step.dur / pts / speed) else (step.dur / pts / speed).roundToInt().toLong().coerceAtLeast(12L))
                     }
-                    NvisTouchEngine.send(TouchPhase.UP, step.x + step.rad, step.y, slot)
-                }
-                NvisStepType.Repeat -> {
-                    delay(if (human) nvJitterTime(step.wait / speed) else (step.wait / speed).roundToInt().toLong().coerceAtLeast(10L))
+                    NvisTouchEngine.send(TouchPhase.UP, nvClamp(step.x + step.rad, 0.8, 99.2), step.y, slot, owner = owner)
                 }
             }
-            if (i < repeatCount - 1 && step.wait > 0.0 && step.t != NvisStepType.Wait) {
+            if (step.t != NvisStepType.Wait && step.t != NvisStepType.Repeat && step.wait > 0.0) {
                 delay(if (human) nvJitterTime(step.wait / speed) else (step.wait / speed).roundToInt().toLong().coerceAtLeast(8L))
             }
         }
