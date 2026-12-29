@@ -884,6 +884,10 @@ final class NativeStreamInputBridge {
             }
             if button === gamepad.leftThumbstickButton || button === gamepad.rightThumbstickButton {
                 l3r3Triggered = false
+                Task { @MainActor in NviryaToolkitStore.shared.handleControllerHotkey("L3+R3", pressed: false) }
+            }
+            for combo in ["LB+A", "RB+A", "LB+X", "RB+X", "LB+Y", "RB+Y"] {
+                Task { @MainActor in NviryaToolkitStore.shared.handleControllerHotkey(combo, pressed: false) }
             }
             return
         }
@@ -898,6 +902,16 @@ final class NativeStreamInputBridge {
             if button === gamepad.rightTrigger { onControllerHUDCommand?(.nextSub); return }
             if button === gamepad.buttonX { onControllerHUDCommand?(.auxX); return }
             if button === gamepad.buttonY { onControllerHUDCommand?(.auxY); return }
+        }
+
+        // Dispatch Macro hotkeys (LB/RB + A/X/Y, L3+R3) before built-in fallback
+        if gamepad.leftShoulder.isPressed || gamepad.rightShoulder.isPressed {
+            let prefix = gamepad.leftShoulder.isPressed ? "LB" : "RB"
+            let btnKey: String? = (button === gamepad.buttonA ? "A" : (button === gamepad.buttonX ? "X" : (button === gamepad.buttonY ? "Y" : nil)))
+            if let btnKey {
+                let combo = "\(prefix)+\(btnKey)"
+                Task { @MainActor in NviryaToolkitStore.shared.handleControllerHotkey(combo, pressed: true) }
+            }
         }
 
         // Built-in default L3 + R3 combo opens/closes Stream Controls HUD
@@ -1022,6 +1036,7 @@ final class NativeStreamInputBridge {
         menuHoldWorkItem = nil
         l3r3Triggered = false
         controllerHUDActive = false
+        Task { @MainActor in NviryaToolkitStore.shared.releaseControllerHotkeys() }
         hudDirection = nil
         blockedButtons.removeAll()
         blockedAxesSlots.removeAll()

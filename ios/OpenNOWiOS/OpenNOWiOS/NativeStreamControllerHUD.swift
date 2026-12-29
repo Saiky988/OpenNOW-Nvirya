@@ -137,6 +137,7 @@ enum NativeStreamControllerButtonNames {
 #endif
 
 #if os(iOS)
+import Combine
 import SwiftUI
 
 final class NativeStreamControllerButtonLearner: ObservableObject {
@@ -190,6 +191,11 @@ struct NativeStreamControllerShortcutsView: View {
             Section("Built-in Combos") {
                 Toggle("Hold Menu (0.55s) opens Stream HUD", isOn: $settings.controllerShortcuts.holdMenuOpensControls)
                 Toggle("L3 + R3 opens Stream HUD", isOn: $settings.controllerShortcuts.l3r3OpensControls)
+            }
+            Section("Diagnostics") {
+                NavigationLink("Live Controller Tester") {
+                    NviryaControllerTesterView()
+                }
             }
             shortcut("Back button 1", first: true)
             shortcut("Back button 2", first: false)
@@ -398,6 +404,116 @@ private struct NativeStreamActiveHUDControl: ViewModifier {
 extension View {
     func controllerHUDControl(activate: @escaping () -> Void, adjust: ((Double) -> Void)? = nil) -> some View {
         modifier(NativeStreamHUDControl(activate: activate, adjust: adjust))
+    }
+}
+
+struct NviryaControllerTesterView: View {
+    @State private var name = "No controller connected"
+    @State private var family = NviryaControllerGlyphFamily.generic
+    @State private var batteryText = "—"
+    @State private var lx: CGFloat = 0
+    @State private var ly: CGFloat = 0
+    @State private var rx: CGFloat = 0
+    @State private var ry: CGFloat = 0
+    @State private var lt: CGFloat = 0
+    @State private var rt: CGFloat = 0
+    @State private var activeButtons: Set<String> = []
+    private let poll = Timer.publish(every: 1.0 / 30.0, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        List {
+            Section("Connected Device") {
+                LabeledContent("Name", value: name)
+                LabeledContent("Family", value: family.rawValue.uppercased())
+                LabeledContent("Battery", value: batteryText)
+                Button("Test Vibration") { Haptics.medium() }
+            }
+            Section("Sticks") {
+                HStack(spacing: 24) {
+                    Spacer()
+                    stickPad(x: lx, y: ly, label: "L-Stick")
+                    stickPad(x: rx, y: ry, label: "R-Stick")
+                    Spacer()
+                }
+                .padding(.vertical, 6)
+            }
+            Section("Triggers") {
+                ProgressView(value: lt) { Text("LT / L2: \(Int(lt * 100))%") }
+                ProgressView(value: rt) { Text("RT / R2: \(Int(rt * 100))%") }
+            }
+            Section("Buttons") {
+                let names = ["A", "B", "X", "Y", "LB", "RB", "L3", "R3", "↑", "↓", "←", "→", "MENU", "OPT"]
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 52))], spacing: 8) {
+                    ForEach(names, id: \.self) { b in
+                        let on = activeButtons.contains(b)
+                        Text(b)
+                            .font(.system(size: 11, weight: .bold, design: .monospaced))
+                            .frame(maxWidth: .infinity).padding(.vertical, 6)
+                            .background(on ? Color(red: 0.13, green: 0.83, blue: 0.49) : Color.secondary.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
+                            .foregroundStyle(on ? Color.black : Color.primary)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+        }
+        .navigationTitle("Controller Tester")
+        .onReceive(poll) { _ in sample() }
+        .onAppear { sample() }
+    }
+
+    private func stickPad(x: CGFloat, y: CGFloat, label: String) -> some View {
+        VStack(spacing: 6) {
+            ZStack {
+                Circle().fill(Color.secondary.opacity(0.14)).frame(width: 82, height: 82)
+                Circle().stroke(Color(red: 0.13, green: 0.83, blue: 0.49).opacity(0.4), lineWidth: 1).frame(width: 24, height: 24)
+                Circle().fill(Color(red: 0.13, green: 0.83, blue: 0.49)).frame(width: 14, height: 14)
+                    .offset(x: x * 32, y: -y * 32)
+            }
+            Text("\(label) (\(String(format: "%.2f", x)), \(String(format: "%.2f", y)))")
+                .font(.system(size: 9.5, design: .monospaced))
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func sample() {
+        guard let c = GCController.controllers().first else {
+            name = "No controller connected"
+            family = .generic
+            batteryText = "—"
+            activeButtons = []
+            lx = 0; ly = 0; rx = 0; ry = 0; lt = 0; rt = 0
+            return
+        }
+        name = c.vendorName ?? c.productCategory
+        family = NviryaControllerGlyphFamily.detect(from: c)
+        if let bat = c.battery {
+            batteryText = "\(Int(bat.batteryLevel * 100))%"
+        } else {
+            batteryText = "—"
+        }
+        guard let g = c.extendedGamepad else { return }
+        lx = CGFloat(g.leftThumbstick.xAxis.value)
+        ly = CGFloat(g.leftThumbstick.yAxis.value)
+        rx = CGFloat(g.rightThumbstick.xAxis.value)
+        ry = CGFloat(g.rightThumbstick.yAxis.value)
+        lt = CGFloat(g.leftTrigger.value)
+        rt = CGFloat(g.rightTrigger.value)
+        var s: Set<String> = []
+        if g.buttonA.isPressed { s.insert("A") }
+        if g.buttonB.isPressed { s.insert("B") }
+        if g.buttonX.isPressed { s.insert("X") }
+        if g.buttonY.isPressed { s.insert("Y") }
+        if g.leftShoulder.isPressed { s.insert("LB") }
+        if g.rightShoulder.isPressed { s.insert("RB") }
+        if g.leftThumbstickButton?.isPressed == true { s.insert("L3") }
+        if g.rightThumbstickButton?.isPressed == true { s.insert("R3") }
+        if g.dpad.up.isPressed { s.insert("↑") }
+        if g.dpad.down.isPressed { s.insert("↓") }
+        if g.dpad.left.isPressed { s.insert("←") }
+        if g.dpad.right.isPressed { s.insert("→") }
+        if g.buttonMenu.isPressed { s.insert("MENU") }
+        if g.buttonOptions?.isPressed == true { s.insert("OPT") }
+        activeButtons = s
     }
 }
 #endif

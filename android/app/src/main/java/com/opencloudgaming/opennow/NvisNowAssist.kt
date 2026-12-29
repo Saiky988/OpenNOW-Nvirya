@@ -1111,8 +1111,13 @@ private fun NvisGameAssistPanelContent(
     var presetMenuOpen by remember { mutableStateOf(false) }
     var showMacroImportDialog by remember { mutableStateOf(false) }
     var macroImportDraft by remember { mutableStateOf("") }
+    var showControllerTester by remember { mutableStateOf(false) }
     var showImportDialog by remember { mutableStateOf(false) }
     var importDraft by remember { mutableStateOf("") }
+
+    if (showControllerTester) {
+        NvisControllerTesterDialog(onDismiss = { showControllerTester = false })
+    }
 
     fun tr(en: String, vi: String, zh: String = en) = NvisAssistStore.tr(en, vi, zh)
 
@@ -1450,6 +1455,21 @@ private fun NvisGameAssistPanelContent(
                         NvisAssistStore.update(context) { it.copy(afkGuard = on) }
                     }
                     HorizontalDivider(color = nvisBorder(), thickness = 0.5.dp)
+                    Surface(
+                        onClick = { showControllerTester = true },
+                        shape = RoundedCornerShape(9.dp),
+                        color = nvisAccent().copy(alpha = 0.14f),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(Icons.Rounded.Tune, null, tint = nvisAccent(), modifier = Modifier.size(14.dp))
+                            Text(tr("Controller Tester", "Kiểm tra Tay cầm & TV", "手柄测试器"), color = nvisAccent(), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                     Surface(
                         onClick = { NvisAssistStore.unstickInput() },
                         shape = RoundedCornerShape(9.dp),

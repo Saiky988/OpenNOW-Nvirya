@@ -1478,6 +1478,34 @@ final class NviryaToolkitStore: ObservableObject {
         startMacro(m, once: true)
     }
 
+    private var activeHotkeyMacros: [String: String] = [:] // hotkey -> macroId
+
+    func handleControllerHotkey(_ code: String, pressed: Bool) {
+        guard isStreamingActive, cfg.macroEnabled, !code.isEmpty else { return }
+        if !pressed {
+            if let mid = activeHotkeyMacros.removeValue(forKey: code) {
+                stopMacro(id: mid)
+            }
+            return
+        }
+        for m in cfg.macros where m.on && m.hotkey == code && macroMatchesScope(m) {
+            switch m.mode {
+            case .hold:
+                activeHotkeyMacros[code] = m.id
+                startMacro(m)
+            case .once:
+                startMacro(m, once: true)
+            case .toggle:
+                toggleMacro(m)
+            }
+        }
+    }
+
+    func releaseControllerHotkeys() {
+        for (_, mid) in activeHotkeyMacros { stopMacro(id: mid) }
+        activeHotkeyMacros.removeAll()
+    }
+
     func toggleMacro(_ m: NviryaMacro) {
         if runningMacroIDs.contains(m.id) {
             stopMacro(id: m.id)

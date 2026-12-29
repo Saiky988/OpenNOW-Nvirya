@@ -284,6 +284,10 @@ class MainActivity : ComponentActivity() {
         if (streamSystemUiActive && event.isAndroidVolumeKey()) {
             return super.dispatchKeyEvent(event)
         }
+        // Offer Assist macro hotkeys cleanly before provider/game forwarding.
+        if (NvisControllerHotkeyRouter.onKeyEvent(event)) {
+            return true
+        }
         // Offer shortcuts (including Hold Start) to the common menu before a provider consumes the key.
         if (NativeStreamInputRouter.dispatchKey(event) || (startupDataReady && viewModel.dispatchPartnerKey(event))) {
             return true

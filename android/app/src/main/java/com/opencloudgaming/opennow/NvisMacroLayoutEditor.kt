@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -48,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -57,10 +59,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -110,8 +119,95 @@ internal fun NvisMacroLayoutStudioOverlay(
     val activeColor = activeMacro?.let { Color(0xFF000000L or (it.btnColorHex and 0xFFFFFFL)) } ?: OpenNowPalette.AccentDefault
     val liveRunningStep = activeMacro?.let { NvisMacroEngine.runningStepIndex[it.id] }
     val isTesting = activeMacro?.let { NvisMacroEngine.isRunning(it.id) } == true
+    val studioFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { studioFocusRequester.requestFocus() }
+    }
 
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (recordingMode) 0.14f else 0.30f))) {
+    fun nudgeSelected(dx: Float, dy: Float) {
+        val m = activeMacro ?: return
+        if (buttonSelected || (safeStepIdx == null && m.steps.isEmpty())) {
+            mutateActive { cur ->
+                val nx = (cur.btnX + dx).coerceIn(3f, 95f)
+                val ny = (cur.btnY + dy).coerceIn(6f, 92f)
+                dragReadout = "BTN  X:${nx.toInt()}%  Y:${ny.toInt()}%"
+                cur.copy(btnX = nx, btnY = ny)
+            }
+        } else {
+            val idx = safeStepIdx ?: 0.also { selectedStepIdx = 0 }
+            mutateActive { cur ->
+                cur.copy(steps = cur.steps.mapIndexed { i, st ->
+                    if (i != idx) st else {
+                        val nx = (st.x + dx).coerceIn(1.5, 98.5)
+                        val ny = (st.y + dy).coerceIn(3.0, 97.0)
+                        dragReadout = "S${idx + 1}  X:${nx.toInt()}%  Y:${ny.toInt()}%"
+                        st.copy(x = nx, y = ny)
+                    }
+                })
+            }
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = if (recordingMode) 0.14f else 0.30f))
+            .focusRequester(studioFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { ev ->
+                if (ev.type != KeyEventType.KeyDown || activeMacro == null) return@onPreviewKeyEvent false
+                when (ev.key) {
+                    Key.DirectionLeft -> { nudgeSelected(-1.5f, 0f); true }
+                    Key.DirectionRight -> { nudgeSelected(1.5f, 0f); true }
+                    Key.DirectionUp -> { nudgeSelected(0f, -1.5f); true }
+                    Key.DirectionDown -> { nudgeSelected(0f, 1.5f); true }
+                    Key.ButtonL1 -> {
+                        val i = cfg.macros.indexOfFirst { it.id == activeMacro.id }.coerceAtLeast(0)
+                        activeMacroId = cfg.macros[(i + cfg.macros.size - 1) % cfg.macros.size].id
+                        selectedStepIdx = null; buttonSelected = false; dragReadout = null; true
+                    }
+                    Key.ButtonR1 -> {
+                        val i = cfg.macros.indexOfFirst { it.id == activeMacro.id }.coerceAtLeast(0)
+                        activeMacroId = cfg.macros[(i + 1) % cfg.macros.size].id
+                        selectedStepIdx = null; buttonSelected = false; dragReadout = null; true
+                    }
+                    Key.ButtonX -> {
+                        if (buttonSelected) {
+                            buttonSelected = false
+                            selectedStepIdx = if (activeMacro.steps.isNotEmpty()) 0 else null
+                        } else if (safeStepIdx == null || safeStepIdx >= activeMacro.steps.lastIndex) {
+                            selectedStepIdx = null
+                            buttonSelected = true
+                        } else {
+                            selectedStepIdx = safeStepIdx + 1
+                        }
+                        dragReadout = null
+                        true
+                    }
+                    Key.ButtonY -> {
+                        val newStep = defaultStepForType(NvisStepType.Tap)
+                        mutateActive(pushUndo = true) { m -> m.copy(steps = m.steps + newStep) }
+                        selectedStepIdx = activeMacro.steps.size
+                        buttonSelected = false
+                        true
+                    }
+                    Key.ButtonStart -> {
+                        if (isTesting) NvisMacroEngine.stop(activeMacro.id)
+                        else NvisMacroEngine.runOnce(activeMacro, cfg.macroHumanCadence)
+                        true
+                    }
+                    Key.ButtonB, Key.Back, Key.Escape -> {
+                        if (safeStepIdx != null || buttonSelected) {
+                            selectedStepIdx = null; buttonSelected = false; dragReadout = null
+                        } else {
+                            recordingMode = false; onDone()
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            },
+    ) {
         // 1. Guide grid + Connector lines + Swipe arrows + Circle rings (drawn behind handles)
         Canvas(Modifier.fillMaxSize()) {
             if (showGrid || dragReadout != null) {

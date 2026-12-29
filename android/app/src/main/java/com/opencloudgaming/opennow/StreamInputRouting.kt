@@ -425,6 +425,8 @@ object NativeStreamInputRouter {
     }
 
 
+    fun isStreamUiActiveForHotkeys(): Boolean = streamUiActive
+
     fun setStreamUiActive(active: Boolean) {
         if (active && !streamUiActive) {
             cancelControllerMenuHold(releaseForwardedStart = true)
