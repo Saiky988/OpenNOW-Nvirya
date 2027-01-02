@@ -1226,6 +1226,7 @@ struct AppSettings: Codable, Equatable {
     /// diagnosing a stutter.
     var streamStatsMetrics: StreamStatsMetrics = .default
     var hideStreamButtons: Bool = false
+    var enablePictureInPicture: Bool = false
     var streamKeyboardButtonPosition: NormalizedPoint = .trailingCenter
     var streamKeyboardClearConfirmationDisabled: Bool = false
     var showAntiAfkIndicator: Bool = false
@@ -1342,6 +1343,7 @@ struct AppSettings: Codable, Equatable {
         case catalogWallpaperPreset
         case streamStatsMetrics
         case hideStreamButtons
+        case enablePictureInPicture
         case streamKeyboardButtonPosition
         case streamKeyboardClearConfirmationDisabled
         case showAntiAfkIndicator
@@ -1480,6 +1482,7 @@ struct AppSettings: Codable, Equatable {
         catalogWallpaperPreset = try container.decodeIfPresent(CatalogWallpaperPreset.self, forKey: .catalogWallpaperPreset) ?? .colorfulAbstract
         streamStatsMetrics = try container.decodeIfPresent(StreamStatsMetrics.self, forKey: .streamStatsMetrics) ?? .default
         hideStreamButtons = try container.decodeIfPresent(Bool.self, forKey: .hideStreamButtons) ?? false
+        enablePictureInPicture = try container.decodeIfPresent(Bool.self, forKey: .enablePictureInPicture) ?? false
         streamKeyboardButtonPosition = try container.decodeIfPresent(NormalizedPoint.self, forKey: .streamKeyboardButtonPosition) ?? .trailingCenter
         streamKeyboardClearConfirmationDisabled = try container.decodeIfPresent(Bool.self, forKey: .streamKeyboardClearConfirmationDisabled) ?? false
         showAntiAfkIndicator = try container.decodeIfPresent(Bool.self, forKey: .showAntiAfkIndicator) ?? false

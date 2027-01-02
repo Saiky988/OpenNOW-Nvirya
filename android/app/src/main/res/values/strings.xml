@@ -1230,6 +1230,8 @@
     <string name="settings_popups_active_summary">%1$d of %2$d optional pop-ups enabled.</string>
     <string name="settings_suppress_all_popups">Suppress all pop-ups</string>
     <string name="settings_suppress_all_popups_desc">Master switch to mute all non-essential toasts, prompts, notices, and dialogs.</string>
+    <string name="settings_enable_pip">Picture in Picture</string>
+    <string name="settings_enable_pip_desc">Off by default. Turn on to keep streaming in a floating window when leaving the app.</string>
     <string name="settings_show_assist_toasts">Game Assist toasts</string>
     <string name="settings_show_assist_toasts_desc">Show brief confirmation pills for Assist, Macro, and Lyre actions.</string>
     <string name="settings_show_session_timer_alerts">Session timer alerts</string>

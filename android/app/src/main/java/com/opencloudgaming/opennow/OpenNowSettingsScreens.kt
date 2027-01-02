@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -1762,6 +1763,13 @@ private fun SettingsContent(
                     viewModel.updateSettings(settings.copy(absoluteCinemaEverywhere = enabled))
                 }
                 SettingSwitch(
+                    label = stringResource(R.string.settings_enable_pip),
+                    checked = settings.enablePictureInPicture,
+                    description = stringResource(R.string.settings_enable_pip_desc),
+                ) { enabled ->
+                    viewModel.updateSettings(settings.copy(enablePictureInPicture = enabled))
+                }
+                SettingSwitch(
                     label = stringResource(R.string.screensaver_name),
                     checked = settings.uselessMascotEnabled,
                     description = stringResource(R.string.screensaver_description),
@@ -2497,21 +2505,36 @@ private fun QuickSettingTile(
             },
     ) {
         Column(
-            Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 90.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (accentTint) colors.primary else colors.surfaceVariant),
-                contentAlignment = Alignment.Center,
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                Box(
+                    Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(if (accentTint) colors.primary else colors.surfaceVariant),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = if (accentTint) colors.onPrimary else colors.onSurface,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
                 Icon(
-                    icon,
+                    Icons.Outlined.ChevronRight,
                     contentDescription = null,
-                    tint = if (accentTint) colors.onPrimary else colors.primary,
-                    modifier = Modifier.size(18.dp),
+                    tint = colors.onSurfaceVariant.copy(alpha = 0.7f),
+                    modifier = Modifier.size(16.dp),
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {

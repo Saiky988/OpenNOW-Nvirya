@@ -3351,6 +3351,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
         videoSink.onPictureInPictureFrame = { [weak pictureInPictureBridge] frame in
             pictureInPictureBridge?.enqueue(frame: frame)
         }
+        pictureInPictureBridge.setEnabled(settings.enablePictureInPicture)
         pictureInPictureBridge.onAvailabilityChanged = { [weak self] available in
             Task { @MainActor in
                 self?.pictureInPictureAvailable = available
@@ -3805,6 +3806,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
             ) ? .nativeTouch : .keyboardMouse
         }
         liveSettings = next
+        pictureInPictureBridge.setEnabled(next.enablePictureInPicture)
         if statsMetrics != next.streamStatsMetrics {
             statsMetrics = next.streamStatsMetrics
         }
@@ -3910,6 +3912,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
     }
 
     func togglePictureInPicture() {
+        guard liveSettings.enablePictureInPicture else { return }
         if pictureInPictureBridge.isPictureInPictureActive {
             pictureInPictureBridge.stop()
         } else if !pictureInPictureBridge.start() {
@@ -5713,6 +5716,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
 
     private func startPictureInPictureForBackground(reason: String) {
         guard !stopped else { return }
+        guard liveSettings.enablePictureInPicture else { return }
         guard !pictureInPictureBridge.isPictureInPictureActive else { return }
         guard !backgroundPictureInPictureStartPending else { return }
         guard pictureInPictureBridge.start() else {
@@ -6149,6 +6153,15 @@ private final class NativeStreamPictureInPictureBridge: NSObject {
     private var admission = NativeStreamPiPFrameAdmission()
     private var availabilityPublished = false
     private var playbackPaused = false
+    private var pipEnabled = false
+
+    func setEnabled(_ enabled: Bool) {
+        guard pipEnabled != enabled else { return }
+        pipEnabled = enabled
+        pictureInPictureController?.canStartPictureInPictureAutomaticallyFromInline = enabled
+        if !enabled { stop() }
+        updateAvailabilityFromController()
+    }
 
     private var hasFrameForPlayback = false
     private var cachedFormatDescription: CMVideoFormatDescription?
@@ -6190,7 +6203,7 @@ private final class NativeStreamPictureInPictureBridge: NSObject {
         let controller = AVPictureInPictureController(contentSource: contentSource)
         controller.delegate = self
         controller.requiresLinearPlayback = true
-        controller.canStartPictureInPictureAutomaticallyFromInline = true
+        controller.canStartPictureInPictureAutomaticallyFromInline = pipEnabled
         self.contentSource = contentSource
         self.pictureInPictureController = controller
         possibilityObservation = controller.observe(\.isPictureInPicturePossible, options: [.new]) { [weak self] _, _ in
@@ -6202,6 +6215,7 @@ private final class NativeStreamPictureInPictureBridge: NSObject {
 
     @discardableResult
     func start() -> Bool {
+        guard pipEnabled else { return false }
         guard let controller = pictureInPictureController,
               AVPictureInPictureController.isPictureInPictureSupported() else {
             return false
@@ -6329,7 +6343,7 @@ private final class NativeStreamPictureInPictureBridge: NSObject {
     }
 
     private func updateAvailabilityFromController() {
-        publishAvailability(pictureInPictureController?.isPictureInPicturePossible == true)
+        publishAvailability(pipEnabled && pictureInPictureController?.isPictureInPicturePossible == true)
     }
 
     private func publishAvailability(_ available: Bool) {

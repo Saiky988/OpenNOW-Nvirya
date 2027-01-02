@@ -452,13 +452,38 @@ struct SettingsView: View {
     private var quickSettingsSection: some View {
         Section {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                quickTile(title: "Stream Quality", icon: "slider.horizontal.3", destination: .page(.streamQuality))
-                quickTile(title: "Video & Display", icon: "display", destination: .page(.video))
-                quickTile(title: "Notifications & Pop-ups", icon: "bell.slash", destination: .page(.notifications))
-                quickTile(title: "Game Assist", icon: "bolt.shield", destination: .category(.nvirya))
+                quickTile(
+                    title: "Stream Quality",
+                    subtitle: quickStreamSubtitle,
+                    icon: "slider.horizontal.3",
+                    isActive: false,
+                    destination: .page(.streamQuality)
+                )
+                quickTile(
+                    title: "Video & Display",
+                    subtitle: store.settings.preferredCodec.uppercased(),
+                    icon: "display",
+                    isActive: false,
+                    destination: .page(.video)
+                )
+                quickTile(
+                    title: "Pop-ups",
+                    subtitle: store.settings.suppressAllPopups ? String(localized: "Muted") : String(localized: "Custom"),
+                    icon: store.settings.suppressAllPopups ? "bell.slash.fill" : "bell",
+                    isActive: store.settings.suppressAllPopups,
+                    destination: .page(.notifications)
+                )
+                quickTile(
+                    title: "Game Assist",
+                    subtitle: "Macro · Lyre",
+                    icon: "bolt.shield",
+                    isActive: false,
+                    destination: .category(.nvirya)
+                )
             }
-            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         } header: {
             Text("Quick Settings")
                 .font(.caption.weight(.semibold))
@@ -466,28 +491,66 @@ struct SettingsView: View {
         }
     }
 
-    private func quickTile(title: LocalizedStringKey, icon: String, destination: SettingsDestination) -> some View {
-        NavigationLink(value: destination) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(store.settings.uiAccent.color)
-                    .frame(width: 30, height: 30)
-                    .background(store.settings.uiAccent.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text(title)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(OpenNOWPalette.textPrimary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: 0)
+    private var quickStreamSubtitle: String {
+        let shortRes = store.settings.preferredResolution
+            .split(separator: "x")
+            .last
+            .map { "\($0)p" } ?? store.settings.preferredResolution
+        return "\(shortRes) · \(store.settings.preferredFPS) FPS"
+    }
+
+    private func quickTile(
+        title: LocalizedStringKey,
+        subtitle: String,
+        icon: String,
+        isActive: Bool,
+        destination: SettingsDestination
+    ) -> some View {
+        Button {
+            Haptics.light()
+            path.append(destination)
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Image(systemName: icon)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(isActive ? store.settings.uiAccent.onAccent : OpenNOWPalette.textPrimary)
+                        .frame(width: 32, height: 32)
+                        .background(
+                            isActive ? store.settings.uiAccent.color : OpenNOWPalette.surfaceInset,
+                            in: RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        )
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(OpenNOWPalette.textFaint.opacity(0.75))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.88)
+                    Text(verbatim: subtitle)
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(OpenNOWPalette.textMuted)
+                        .lineLimit(1)
+                }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
-            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
+            .background(
+                isActive ? store.settings.uiAccent.color.opacity(0.08) : OpenNOWPalette.surfaceRaised,
+                in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+            )
             .overlay {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        isActive ? store.settings.uiAccent.color.opacity(0.38) : OpenNOWPalette.hairline,
+                        lineWidth: 1
+                    )
             }
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -586,9 +649,12 @@ struct SettingsView: View {
                                 .lineLimit(1)
                         }
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 8)
                 }
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                 .listRowBackground(OpenNOWPalette.surfaceRaised)
+            } header: {
+                Spacer().frame(height: 6)
             }
         }
     }
@@ -1723,9 +1789,10 @@ struct SettingsView: View {
     private var interfaceStreamControlsSection: some View {
         Section {
             Toggle("Immersive Mode", isOn: $store.settings.hideStreamButtons)
+            Toggle("Picture in Picture", isOn: $store.settings.enablePictureInPicture)
             Toggle("Keep Session Awake", isOn: $store.settings.showAntiAfkIndicator)
         } footer: {
-            Text("In Immersive Mode, double-tap near the top to show controls and stats. Keep Session Awake moves the cursor after two idle minutes.")
+            Text("Picture in Picture stays off by default. Turn it on to continue viewing in a floating window when leaving the app. In Immersive Mode, double-tap near the top to show controls.")
         }
     }
 

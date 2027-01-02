@@ -90,6 +90,7 @@ private fun commonFirstInstallSettings(): AppSettings = AppSettings(
     queueReadyMusic = false,
     showSessionReportAfterStream = false,
     suppressAllPopups = false,
+    enablePictureInPicture = false,
     showAssistToasts = false,
     showSessionTimerAlerts = false,
     showControllerTouchPrompt = false,

@@ -1255,8 +1255,9 @@ internal fun LoadingShimmer(modifier: Modifier = Modifier) {
         )
         localOffset
     } else null
-    val highlightColor1 = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f)
-    val highlightColor2 = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+    val isDarkShimmer = com.opencloudgaming.opennow.ui.theme.isOpenNowDarkSurface()
+    val highlightColor1 = (if (isDarkShimmer) Color.White else Color.Black).copy(alpha = if (isDarkShimmer) 0.025f else 0.02f)
+    val highlightColor2 = (if (isDarkShimmer) Color.White else Color.Black).copy(alpha = if (isDarkShimmer) 0.065f else 0.045f)
 
     Spacer(
         modifier = modifier

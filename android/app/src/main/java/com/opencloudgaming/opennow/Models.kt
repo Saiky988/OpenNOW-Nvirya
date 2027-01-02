@@ -714,6 +714,7 @@ data class AppSettings(
     val experimentalSpaceUi: Boolean = false,
     val forceLandscape: Boolean = false,
     val hideStreamButtons: Boolean = false,
+    val enablePictureInPicture: Boolean = false,
     val showTouchControlsStatusButton: Boolean = false,
     val streamKeyboardClearConfirmationDisabled: Boolean = false,
     val streamKeyboardButtonPosition: StreamKeyboardButtonPosition = StreamKeyboardButtonPosition(),

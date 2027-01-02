@@ -1363,10 +1363,22 @@
     },
     "Custom": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom"
+          }
+        },
         "vi": {
           "stringUnit": {
             "state": "translated",
             "value": "Tùy chỉnh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义"
           }
         }
       }
@@ -4516,9 +4528,37 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Luồng phát controls let you manage âm thanh, video, input, Picture in Picture, and your touch bố cục without ending the phiên chơi."
+            "value": "Điều khiển luồng giúp chỉnh âm thanh, hình ảnh, đầu vào, PiP và bố cục cảm ứng mà không cần thoát game."
           }
         }
+      }
+    },
+    "Picture in Picture": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Picture in Picture" } },
+        "vi": { "stringUnit": { "state": "translated", "value": "Hình trong hình (PiP)" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "画中画 (PiP)" } }
+      }
+    },
+    "Picture in Picture stays off by default. Turn it on to continue viewing in a floating window when leaving the app. In Immersive Mode, double-tap near the top to show controls.": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Picture in Picture stays off by default. Turn it on to continue viewing in a floating window when leaving the app. In Immersive Mode, double-tap near the top to show controls." } },
+        "vi": { "stringUnit": { "state": "translated", "value": "Hình trong hình (PiP) mặc định tắt. Bật để tiếp tục xem cửa sổ nổi khi rời ứng dụng. Ở chế độ toàn màn hình, chạm đúp gần cạnh trên để hiện điều khiển." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "画中画默认关闭。开启后离开应用时可继续在浮窗中观看。沉浸模式下双击顶部附近可显示控制栏。" } }
+      }
+    },
+    "Pop-ups": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Pop-ups" } },
+        "vi": { "stringUnit": { "state": "translated", "value": "Pop-up" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "弹窗" } }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Muted" } },
+        "vi": { "stringUnit": { "state": "translated", "value": "Đang chặn" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "已屏蔽" } }
       }
     },
     "Stream Keyboard": {

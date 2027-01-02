@@ -1947,6 +1947,8 @@
     <string name="settings_popups_active_summary">Đang bật %1$d / %2$d pop-up tùy chọn.</string>
     <string name="settings_suppress_all_popups">Tắt toàn bộ pop-up</string>
     <string name="settings_suppress_all_popups_desc">Công tắc tổng tắt mọi thông báo nổi, gợi ý tay cầm, changelog và báo cáo không thiết yếu.</string>
+    <string name="settings_enable_pip">Hình trong hình (PiP)</string>
+    <string name="settings_enable_pip_desc">Mặc định tắt. Bật để tiếp tục xem cửa sổ nổi khi rời ứng dụng.</string>
     <string name="settings_show_assist_toasts">Thông báo nhanh Hỗ trợ Game</string>
     <string name="settings_show_assist_toasts_desc">Hiện thẻ xác nhận ngắn khi thao tác Hỗ trợ, Macro hoặc Lyre.</string>
     <string name="settings_show_session_timer_alerts">Cảnh báo đếm ngược phiên chơi</string>

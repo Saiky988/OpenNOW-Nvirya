@@ -163,7 +163,8 @@ class MainActivity : ComponentActivity() {
                     shouldLockPhoneStreamLandscape(state, resources.configuration.smallestScreenWidthDp),
                 )
                 updateStreamPictureInPicture(
-                    ready = state.page == AppPage.Stream &&
+                    ready = state.settings.enablePictureInPicture &&
+                        state.page == AppPage.Stream &&
                         state.streamStatus == "streaming" &&
                         state.streamSession?.isReadyForStream() == true,
                     settings = state.activeStreamSettings ?: state.settings.stream,

@@ -1799,7 +1799,7 @@ private struct GameLaunchDetailsArtwork: View {
             let targetPixelSize = imageTargetPixelSize(for: proxy.size, displayScale: displayScale)
             ZStack {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(gameColor(for: game.title).opacity(0.18))
+                    .fill(OpenNOWPalette.imagePlaceholder)
 
                 GameArtworkView(game: game, iconSize: 42, role: .catalog)
                     .frame(width: proxy.size.width, height: proxy.size.height)
@@ -3680,7 +3680,7 @@ struct GameArtworkView: View {
         GeometryReader { proxy in
             let targetPixelSize = imageTargetPixelSize(for: proxy.size, displayScale: displayScale)
             ZStack {
-                gameColor(for: game.title).opacity(0.2)
+                OpenNOWPalette.imagePlaceholder
                 if let imageUrl = artworkUrl,
                    let url = URL(string: requestArtworkURL(imageUrl, size: proxy.size)) {
                     CachedRemoteImage(url: url, targetPixelSize: targetPixelSize) { image in
@@ -3773,17 +3773,9 @@ struct GameArtworkLoadingPlaceholder: View {
             .accessibilityHidden(true)
     }
 
-    /// Tinted from the title so a grid of placeholders is not a wall of identical grey, but kept
-    /// dark and low-contrast because it sits where box art will be.
+    /// Uniform calm neutral ground so loading grids stay cohesive instead of flashing random tints.
     private var ground: some View {
-        LinearGradient(
-            colors: [
-                gameColor(for: game.title).opacity(isFailure ? 0.22 : 0.16),
-                OpenNOWPalette.imagePlaceholder
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
+        OpenNOWPalette.imagePlaceholder
     }
 
     /// Scaled from `iconSize`, which every call site already sizes against its own card, so a

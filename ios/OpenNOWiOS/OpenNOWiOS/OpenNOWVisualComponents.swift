@@ -42,9 +42,9 @@ struct SkeletonShimmerModifier: ViewModifier {
                             LinearGradient(
                                 colors: [
                                     .clear,
-                                    OpenNOWPalette.textPrimary.opacity(0.05),
-                                    OpenNOWPalette.textPrimary.opacity(0.16),
-                                    OpenNOWPalette.textPrimary.opacity(0.05),
+                                    OpenNOWPalette.textPrimary.opacity(0.025),
+                                    OpenNOWPalette.textPrimary.opacity(0.075),
+                                    OpenNOWPalette.textPrimary.opacity(0.025),
                                     .clear
                                 ],
                                 startPoint: .top,
