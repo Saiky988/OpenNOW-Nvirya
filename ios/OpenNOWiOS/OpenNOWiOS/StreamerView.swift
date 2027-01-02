@@ -5263,7 +5263,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
 
         let toolkitCfg = NviryaToolkitStore.shared.cfg
         NviryaToolkitStore.shared.telemetry.observe(
-            fps: derivedFPS ?? 0,
+            fps: Double(derivedFPS ?? 0),
             rtt: rttMs ?? 0,
             loss: packetLossPercent ?? 0,
             jitter: jitterMs ?? 0,
