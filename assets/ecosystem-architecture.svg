@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" role="img" aria-label="NvisNOW Ecosystem Architecture">
+  <rect width="1200" height="340" rx="18" fill="#0A0B0E"/>
+  <rect x="0.75" y="0.75" width="1198.5" height="338.5" rx="17.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5"/>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Helvetica, Arial, sans-serif">
+    <text x="36" y="42" fill="#22D37D" font-size="12" font-weight="700" letter-spacing="1.8">UNIFIED ECOSYSTEM · ONE DESIGN LANGUAGE</text>
+    <text x="36" y="70" fill="#F4F6F8" font-size="23" font-weight="700">Consistent obsidian &amp; light duality across mobile, tablet, and living-room TV</text>
+
+    <!-- 3 Platform Columns -->
+    <g transform="translate(36, 98)">
+      <rect width="356" height="142" rx="14" fill="#13161C" stroke="#22D37D" stroke-opacity="0.32"/>
+      <text x="22" y="34" fill="#22D37D" font-size="12" font-weight="700" letter-spacing="1">iOS NATIVE</text>
+      <text x="22" y="60" fill="#F4F6F8" font-size="18" font-weight="700">SwiftUI · Metal · VideoToolbox</text>
+      <text x="22" y="88" fill="#9AA3AE" font-size="12.5">• AVAudioEngine EQ + Dynamics limiter</text>
+      <text x="22" y="108" fill="#9AA3AE" font-size="12.5">• CoreMotion Gyro + CoreImage 2K Shot</text>
+      <text x="22" y="128" fill="#9AA3AE" font-size="12.5">• Dual-column iPad/landscape Settings</text>
+    </g>
+
+    <g transform="translate(422, 98)">
+      <rect width="356" height="142" rx="14" fill="#13161C" stroke="#38BDF8" stroke-opacity="0.32"/>
+      <text x="22" y="34" fill="#38BDF8" font-size="12" font-weight="700" letter-spacing="1">ANDROID &amp; HANDHELD</text>
+      <text x="22" y="60" fill="#F4F6F8" font-size="18" font-weight="700">Compose · MediaCodec · WebRTC</text>
+      <text x="22" y="88" fill="#9AA3AE" font-size="12.5">• Direct surface + safe EGL fallback</text>
+      <text x="22" y="108" fill="#9AA3AE" font-size="12.5">• Right-side drawer + clean capture hide</text>
+      <text x="22" y="128" fill="#9AA3AE" font-size="12.5">• 3-finger double-tap UI / menu toggle</text>
+    </g>
+
+    <g transform="translate(808, 98)">
+      <rect width="356" height="142" rx="14" fill="#13161C" stroke="#A78BFA" stroke-opacity="0.32"/>
+      <text x="22" y="34" fill="#A78BFA" font-size="12" font-weight="700" letter-spacing="1">ANDROID TV CONSOLE</text>
+      <text x="22" y="60" fill="#F4F6F8" font-size="18" font-weight="700">Xbox / PS5 10-Foot Experience</text>
+      <text x="22" y="88" fill="#9AA3AE" font-size="12.5">• 30% / 70% console Settings + L2/R2 switch</text>
+      <text x="22" y="108" fill="#9AA3AE" font-size="12.5">• L3 + R3 backup menu combo + D-pad cursor</text>
+      <text x="22" y="128" fill="#9AA3AE" font-size="12.5">• Zero-blur queue · 30 Mbps safe TV defaults</text>
+    </g>
+
+    <!-- Bottom Shared Layer Bar -->
+    <g transform="translate(36, 260)">
+      <rect width="1128" height="54" rx="12" fill="#161B23" stroke="#FFFFFF" stroke-opacity="0.09"/>
+      <circle cx="28" cy="27" r="6" fill="#0A0B0E" stroke="#FFFFFF" stroke-opacity="0.45"/>
+      <circle cx="48" cy="27" r="6" fill="#F5F7FA" stroke="#FFFFFF" stroke-opacity="0.45"/>
+      <circle cx="68" cy="27" r="6" fill="#22D37D"/>
+      <text x="90" y="32" fill="#E5EAF0" font-size="13.5" font-weight="600">Shared Design Tokens &amp; Localization</text>
+      <text x="380" y="32" fill="#9AA3AE" font-size="12.5">Dark #0A0B0E · Light #F5F7FA · Queue #080A0D · Accent #22D37D / #0B7A4A · EN / VI / 简体中文 · JSON v2/v3 Macro Codec</text>
+    </g>
+  </g>
+</svg>
