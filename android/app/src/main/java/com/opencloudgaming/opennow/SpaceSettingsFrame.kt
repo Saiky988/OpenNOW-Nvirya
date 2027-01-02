@@ -1,5 +1,15 @@
 package com.opencloudgaming.opennow
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -8,6 +18,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -30,7 +41,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.opencloudgaming.opennow.ui.theme.LocalReduceMotion
+import com.opencloudgaming.opennow.ui.theme.OpenNowMotion
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -72,6 +86,8 @@ internal fun SpaceSettingsFrame(
     val section = sections.firstOrNull { it.id == selectedId } ?: sections.first()
     val scroll = rememberScrollState()
     val entry = LocalSpaceSettingsEntry.current ?: remember { FocusRequester() }
+    val reduceMotion = LocalReduceMotion.current
+    val contentById by rememberUpdatedState(content)
     LaunchedEffect(selectedId) { scroll.scrollTo(0) }
 
     fun cycleSection(delta: Int) {
@@ -87,7 +103,7 @@ internal fun SpaceSettingsFrame(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color(0xFF0E1623),
+                            Color(0xFF0E1218),
                             SpaceInk,
                         ),
                     ),
@@ -163,63 +179,77 @@ internal fun SpaceSettingsFrame(
                                 bottom = 12.dp,
                             )
                             .clip(RoundedCornerShape(16.dp))
-                            .background(SpaceSurfaceElevated.copy(alpha = .72f))
-                            .border(1.dp, SpaceWhite.copy(alpha = .09f), RoundedCornerShape(16.dp)),
+                            .background(SpaceSurface)
+                            .border(1.dp, SpaceCardBorder, RoundedCornerShape(16.dp)),
                     ) {
-                        Column(
-                            Modifier
-                                .fillMaxSize()
-                                .focusRequester(entry)
-                                .focusGroup()
-                                .spaceArrival(section.id)
-                                .verticalScroll(scroll)
-                                .padding(horizontal = if (wide) 24.dp else 16.dp, vertical = if (wide) 22.dp else 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                Box(
-                                    Modifier
-                                        .size(if (wide) 44.dp else 38.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(SpaceAccent.copy(alpha = .16f))
-                                        .border(1.dp, SpaceAccent.copy(alpha = .35f), RoundedCornerShape(12.dp)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        section.icon,
-                                        contentDescription = null,
-                                        tint = SpaceAccent,
-                                        modifier = Modifier.size(if (wide) 22.dp else 20.dp),
-                                    )
+                        AnimatedContent(
+                            targetState = section,
+                            transitionSpec = {
+                                if (reduceMotion) {
+                                    fadeIn(snap()) togetherWith fadeOut(snap())
+                                } else {
+                                    (fadeIn(tween(OpenNowMotion.DurationStandard, easing = OpenNowMotion.EasingStandard)) +
+                                        slideInVertically(tween(OpenNowMotion.DurationStandard, easing = OpenNowMotion.EasingStandard)) { it / 28 }) togetherWith
+                                        (fadeOut(tween(OpenNowMotion.DurationFast)) +
+                                            slideOutVertically(tween(OpenNowMotion.DurationFast)) { -it / 40 })
                                 }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(
-                                        section.title,
-                                        color = SpaceWhite,
-                                        style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    if (section.summary.isNotBlank()) {
-                                        Text(
-                                            section.summary,
-                                            color = SpaceMuted,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
+                            },
+                            label = "space-settings-section",
+                        ) { activeSection ->
+                            Column(
+                                Modifier
+                                    .fillMaxSize()
+                                    .then(if (activeSection.id == section.id) Modifier.focusRequester(entry) else Modifier)
+                                    .focusGroup()
+                                    .verticalScroll(scroll)
+                                    .padding(horizontal = if (wide) 24.dp else 16.dp, vertical = if (wide) 22.dp else 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .size(if (wide) 44.dp else 38.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(SpaceAccent.copy(alpha = .14f))
+                                            .border(1.dp, SpaceAccent.copy(alpha = .32f), RoundedCornerShape(12.dp)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            activeSection.icon,
+                                            contentDescription = null,
+                                            tint = SpaceAccent,
+                                            modifier = Modifier.size(if (wide) 22.dp else 20.dp),
                                         )
                                     }
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            activeSection.title,
+                                            color = SpaceWhite,
+                                            style = if (wide) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        if (activeSection.summary.isNotBlank()) {
+                                            Text(
+                                                activeSection.summary,
+                                                color = SpaceMuted,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
                                 }
-                            }
-                            HorizontalDivider(color = SpaceWhite.copy(alpha = .09f), thickness = 1.dp)
-                            content()
-                            if (!wide) {
-                                Spacer(Modifier.height(6.dp))
-                                SettingsVersion(Modifier.fillMaxWidth().wrapContentWidth())
+                                HorizontalDivider(color = SpaceCardBorder, thickness = 1.dp)
+                                contentById()
+                                if (!wide) {
+                                    Spacer(Modifier.height(6.dp))
+                                    SettingsVersion(Modifier.fillMaxWidth().wrapContentWidth())
+                                }
                             }
                         }
                     }
@@ -343,24 +373,40 @@ private fun SpaceConsoleCategoryTile(
     var focused by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
+    val pressed by source.collectIsPressedAsState()
+    val reduceMotion = LocalReduceMotion.current
     val focusManager = LocalFocusManager.current
     val shape = RoundedCornerShape(12.dp)
     val highlighted = focused || hovered
+    val scale by animateFloatAsState(
+        targetValue = when {
+            reduceMotion -> 1f
+            pressed -> 0.97f
+            highlighted -> 1.02f
+            else -> 1f
+        },
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.78f, stiffness = 560f),
+        label = "space-cat-tile-scale",
+    )
     val bg = when {
-        highlighted -> Color(0xFF213148)
-        active -> Color(0xFF162334)
-        else -> Color(0xFF0E1622).copy(alpha = .62f)
+        highlighted -> SpaceSurfaceElevated
+        active -> SpaceSurface
+        else -> SpaceSurface.copy(alpha = .55f)
     }
     val borderColor = when {
         focused -> SpaceAccent
-        highlighted -> SpaceWhite.copy(alpha = .32f)
-        active -> SpaceAccent.copy(alpha = .42f)
-        else -> SpaceWhite.copy(alpha = .06f)
+        highlighted -> SpaceWhite.copy(alpha = .28f)
+        active -> SpaceAccent.copy(alpha = .40f)
+        else -> SpaceCardBorder
     }
     Row(
         Modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .background(bg)
             .border(if (focused) 2.dp else 1.dp, borderColor, shape)
@@ -434,24 +480,40 @@ private fun SpaceConsoleCategoryChip(
 ) {
     var focused by remember { mutableStateOf(false) }
     val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val reduceMotion = LocalReduceMotion.current
+    val scale by animateFloatAsState(
+        targetValue = when {
+            reduceMotion -> 1f
+            pressed -> 0.96f
+            focused -> 1.03f
+            else -> 1f
+        },
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.76f, stiffness = 580f),
+        label = "space-cat-chip-scale",
+    )
     val shape = RoundedCornerShape(10.dp)
     Row(
         Modifier
             .defaultMinSize(minHeight = 42.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .clip(shape)
             .background(
                 when {
-                    focused -> Color(0xFF213148)
-                    active -> SpaceAccent.copy(alpha = .18f)
-                    else -> Color(0xFF141E2C)
+                    focused -> SpaceSurfaceElevated
+                    active -> SpaceAccent.copy(alpha = .16f)
+                    else -> SpaceSurface
                 },
             )
             .border(
                 if (focused) 2.dp else 1.dp,
                 when {
                     focused -> SpaceAccent
-                    active -> SpaceAccent.copy(alpha = .55f)
-                    else -> SpaceWhite.copy(alpha = .10f)
+                    active -> SpaceAccent.copy(alpha = .50f)
+                    else -> SpaceCardBorder
                 },
                 shape,
             )

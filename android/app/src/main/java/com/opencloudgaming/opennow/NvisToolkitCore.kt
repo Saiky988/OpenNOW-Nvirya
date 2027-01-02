@@ -1,13 +1,22 @@
 package com.opencloudgaming.opennow
 
-import android.graphics.ColorMatrix
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ColorMatrix
 import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.media.audiofx.DynamicsProcessing
+import android.media.audiofx.LoudnessEnhancer
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.view.PixelCopy
+import android.view.SurfaceView
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
@@ -17,18 +26,18 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-// MARK: - Math / Humanization Helpers (Ported from iOS NviryaToolkitCore.swift)
+// MARK: - Math / Humanization Helpers
 
 internal fun nvClamp(v: Float, lo: Float, hi: Float): Float = v.coerceIn(lo, hi)
 internal fun nvClamp(v: Double, lo: Double, hi: Double): Double = v.coerceIn(lo, hi)
@@ -48,22 +57,9 @@ internal fun nvJitterTime(ms: Double): Long {
     return jittered.coerceAtLeast(6.0).roundToInt().toLong()
 }
 
-// MARK: - Gesture Action & Lyre Grid
+// MARK: - ColorMatrix Builder (Zero GPU Cost When Neutral)
 
-internal object NvisGestureAction {
-    const val OPEN_MENU = "openMenu"
-    const val TOGGLE_UI = "toggleUi"
-}
-
-@Serializable
-internal data class NvisLyreGridRect(
-    val x: Float = 16f,
-    val y: Float = 50f,
-    val w: Float = 68f,
-    val h: Float = 36f,
-)
-
-// MARK: - ColorMatrix Builder for Real GPU Video Adjustments
+internal fun isNvisColorMatrixNeutral(cfg: NvisAssistConfig): Boolean = !cfg.hasVideoAdjustments
 
 internal fun buildNvisVideoColorMatrix(cfg: NvisAssistConfig): ColorMatrix {
     val result = ColorMatrix()
@@ -71,15 +67,30 @@ internal fun buildNvisVideoColorMatrix(cfg: NvisAssistConfig): ColorMatrix {
     // Grayscale blend
     val gray = cfg.fxGrayscale.coerceIn(0f, 1f)
     val sat = (cfg.fxSaturation.coerceIn(0f, 2f) * (1f - gray)).coerceAtLeast(0f)
-    if (kotlin.math.abs(sat - 1f) > 0.005f) {
+    if (abs(sat - 1f) > 0.005f) {
         val satMatrix = ColorMatrix().apply { setSaturation(sat) }
         result.postConcat(satMatrix)
+    }
+
+    // Sepia blend
+    val sepia = cfg.fxSepia.coerceIn(0f, 1f)
+    if (sepia > 0.005f) {
+        val inv = 1f - sepia
+        val sepiaMatrix = ColorMatrix(
+            floatArrayOf(
+                inv + sepia * 0.393f, sepia * 0.769f, sepia * 0.189f, 0f, 0f,
+                sepia * 0.349f, inv + sepia * 0.686f, sepia * 0.168f, 0f, 0f,
+                sepia * 0.272f, sepia * 0.534f, inv + sepia * 0.131f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        )
+        result.postConcat(sepiaMatrix)
     }
 
     // Contrast + Brightness
     val contrast = cfg.fxContrast.coerceIn(0.5f, 1.8f)
     val brightness = cfg.fxBrightness.coerceIn(-0.4f, 0.4f) * 255f
-    if (kotlin.math.abs(contrast - 1f) > 0.005f || kotlin.math.abs(brightness) > 0.5f) {
+    if (abs(contrast - 1f) > 0.005f || abs(brightness) > 0.5f) {
         val translate = (1f - contrast) * 128f + brightness
         val cbMatrix = ColorMatrix(
             floatArrayOf(
@@ -94,7 +105,7 @@ internal fun buildNvisVideoColorMatrix(cfg: NvisAssistConfig): ColorMatrix {
 
     // Hue rotation (degrees)
     val hue = cfg.fxHueDeg
-    if (kotlin.math.abs(hue) > 0.5f) {
+    if (abs(hue) > 0.5f) {
         val rad = Math.toRadians(hue.toDouble())
         val cosA = cos(rad).toFloat()
         val sinA = sin(rad).toFloat()
@@ -124,7 +135,7 @@ internal fun buildNvisVideoColorMatrix(cfg: NvisAssistConfig): ColorMatrix {
     return result
 }
 
-// MARK: - Synthetic Multi-Touch Engine (Slots 5..7 — Zero Collision With Real Fingers 0..4)
+// MARK: - Synthetic Multi-Touch Engine (Slots 5..7 — Always Clears Orphans on Detach)
 
 internal object NvisTouchEngine {
     private val lock = Any()
@@ -138,10 +149,16 @@ internal object NvisTouchEngine {
     private var touchSender: ((List<TouchRecord>) -> Boolean)? = null
 
     fun attach(sender: ((List<TouchRecord>) -> Boolean)?) {
+        val detached = sender == null
         touchSender = sender
+        if (detached) {
+            cancelAll()
+        }
     }
 
     fun isAvailable(): Boolean = touchSender != null
+
+    fun activeSyntheticSlotCount(): Int = synchronized(lock) { activeSlots.size }
 
     fun nextSlot(): Int = synchronized(lock) {
         val s = syntheticPool[slotCursor % syntheticPool.size]
@@ -151,7 +168,8 @@ internal object NvisTouchEngine {
 
     fun acquireSlot(owner: String): Int = synchronized(lock) {
         val used = ownerSlots.values.flatten().toSet()
-        val chosen = syntheticPool.firstOrNull { it !in used } ?: syntheticPool[slotCursor % syntheticPool.size].also { slotCursor += 1 }
+        val chosen = syntheticPool.firstOrNull { it !in used }
+            ?: syntheticPool[slotCursor % syntheticPool.size].also { slotCursor += 1 }
         ownerSlots.getOrPut(owner) { mutableSetOf() }.add(chosen)
         slotOwner[chosen] = owner
         chosen
@@ -174,6 +192,12 @@ internal object NvisTouchEngine {
                     ownerSlots[owner]?.remove(slot)
                     if (ownerSlots[owner]?.isEmpty() == true) ownerSlots.remove(owner)
                     if (slotOwner[slot] == owner) slotOwner.remove(slot)
+                } else {
+                    val prevOwner = slotOwner.remove(slot)
+                    if (prevOwner != null) {
+                        ownerSlots[prevOwner]?.remove(slot)
+                        if (ownerSlots[prevOwner]?.isEmpty() == true) ownerSlots.remove(prevOwner)
+                    }
                 }
             } else {
                 activeSlots[slot] = nx to ny
@@ -209,8 +233,9 @@ internal object NvisTouchEngine {
         }
     }
 
+    /** Always clears internal slot maps even when touchSender is already null (prevents post-reconnect slot leaks). */
     fun cancelAll() {
-        val sender = touchSender ?: return
+        val sender = touchSender
         val snapshot = synchronized(lock) {
             val copy = activeSlots.toMap()
             activeSlots.clear()
@@ -218,174 +243,104 @@ internal object NvisTouchEngine {
             slotOwner.clear()
             copy
         }
-        if (snapshot.isEmpty()) return
+        if (sender == null || snapshot.isEmpty()) return
         val nowUs = SystemClock.elapsedRealtimeNanos() / 1000L
         val records = snapshot.map { (slot, pos) ->
             TouchRecord(slot = slot, phase = TouchPhase.CANCEL, x = pos.first, y = pos.second, timestampUs = nowUs)
         }
         runCatching { sender(records) }
     }
-}
 
-// MARK: - Macro Models & Engine (Ported from iOS NviryaToolkitCore.swift)
-
-@Serializable
-internal enum class NvisMacroMode {
-    Toggle,
-    Hold,
-    Once,
-}
-
-@Serializable
-internal enum class NvisStepType {
-    Tap,
-    Burst,
-    Multi,
-    Swipe,
-    Elastic,
-    Area,
-    Choice,
-    Circle,
-    Hold,
-    Wait,
-    Repeat;
-
-    val shortLabel: String
-        get() = when (this) {
-            Tap -> "Tap"
-            Burst -> "Burst"
-            Multi -> "2-Finger"
-            Swipe -> "Swipe"
-            Elastic -> "Elastic"
-            Area -> "Grid Zone"
-            Choice -> "Dialog"
-            Circle -> "Circle"
-            Hold -> "Hold"
-            Wait -> "Wait"
-            Repeat -> "Repeat"
-        }
-}
-
-@Serializable
-internal enum class NvisBarPick {
-    RandNr,
-    Seq,
-    Rand,
-    All,
-}
-
-@Serializable
-internal data class NvisMacroStep(
-    val id: String = UUID.randomUUID().toString(),
-    val t: NvisStepType = NvisStepType.Tap,
-    val x: Double = 50.0,
-    val y: Double = 50.0,
-    val x2: Double = 70.0,
-    val y2: Double = 50.0,
-    val w: Double = 28.0,
-    val h: Double = 24.0,
-    val rows: Int = 3,
-    val cols: Int = 1,
-    val opts: Int = 3,
-    val gap: Double = 1.4,
-    val pad: Double = 15.0,
-    val pick: NvisBarPick = NvisBarPick.RandNr,
-    val gaussDist: Boolean = true,
-    val rad: Double = 8.0,
-    val cnt: Int = 5,
-    val spread: Double = 1.5,
-    val dur: Double = 180.0,
-    val hold: Double = 28.0,
-    val wait: Double = 60.0,
-    val rep: Int = 1,
-)
-
-@Serializable
-internal data class NvisMacro(
-    val id: String = UUID.randomUUID().toString(),
-    val name: String = "Macro",
-    val on: Boolean = true,
-    val mode: NvisMacroMode = NvisMacroMode.Toggle,
-    val interval: Double = 60.0,
-    val loops: Int = 0,
-    val speed: Double = 1.0,
-    val btnX: Float = 90f,
-    val btnY: Float = 30f,
-    val btnSizeDp: Float = 48f,
-    val btnOpacity: Float = 0.88f,
-    val btnColorHex: Long = 0xFF22D37DL,
-    val btnShape: String = "circle",
-    val btnIcon: String = "",
-    val hotkey: String = "",
-    val gameScope: String = "global",
-    val autoStopMin: Int = 0,
-    val lockedPos: Boolean = true,
-    val schemaVersion: Int = 2,
-    val steps: List<NvisMacroStep> = emptyList(),
-) {
-    companion object {
-        fun defaultMacros(): List<NvisMacro> = listOf(
-            NvisMacro(
-                id = "default_skip_dialogue",
-                name = "Skip",
-                on = true,
-                mode = NvisMacroMode.Toggle,
-                interval = 110.0,
-                loops = 0,
-                speed = 1.0,
-                btnX = 91f,
-                btnY = 28f,
-                steps = listOf(
-                    NvisMacroStep(
-                        t = NvisStepType.Tap,
-                        x = 74.0,
-                        y = 70.0,
-                        spread = 3.2,
-                        hold = 32.0,
-                        wait = 95.0,
-                    ),
-                ),
-            ),
-            NvisMacro(
-                id = "default_quick_loot",
-                name = "Loot",
-                on = false,
-                mode = NvisMacroMode.Hold,
-                interval = 85.0,
-                loops = 0,
-                speed = 1.0,
-                btnX = 91f,
-                btnY = 42f,
-                steps = listOf(
-                    NvisMacroStep(
-                        t = NvisStepType.Area,
-                        x = 66.0,
-                        y = 56.0,
-                        w = 18.0,
-                        h = 18.0,
-                        rows = 3,
-                        cols = 1,
-                        hold = 26.0,
-                        wait = 60.0,
-                    ),
-                ),
-            ),
-        )
+    /** Input guard: drops synthetic slots when neither Macro, Lyre nor Gyro is active. */
+    fun cleanupOrphans(anyActiveEngine: Boolean): Int {
+        if (anyActiveEngine) return 0
+        val count = activeSyntheticSlotCount()
+        if (count > 0) cancelAll()
+        return count
     }
 }
+
+// MARK: - Macro Ripple Visual Indicator Event
+
+internal data class NvisRippleEvent(
+    val id: Long,
+    val xPct: Float,
+    val yPct: Float,
+    val colorHex: Long,
+    val createdAtMs: Long,
+)
+
+// MARK: - Macro Engine v3 (chainId, delayMs, macroMaxMin, pauseMode, ripple, rawEv 1:1 30Hz keepalive)
 
 internal object NvisMacroEngine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val jobs = ConcurrentHashMap<String, Job>()
     private val lastChoiceIdx = ConcurrentHashMap<String, Int>()
     private val seqIdx = ConcurrentHashMap<String, Int>()
+    @Volatile private var rippleSeq = 0L
+    @Volatile private var pauseUntilMs = 0L
+    @Volatile private var macroSessionStartMs = 0L
 
     var runningIds by mutableStateOf<Set<String>>(emptySet())
         private set
     var runningStepIndex by mutableStateOf<Map<String, Int>>(emptyMap())
         private set
+    var rippleEvents by mutableStateOf<List<NvisRippleEvent>>(emptyList())
+        private set
 
     fun isRunning(id: String): Boolean = id in runningIds
+
+    fun activeCount(): Int = runningIds.size
+
+    fun notifyRealTouch(xPct: Float, yPct: Float) {
+        val cfg = NvisAssistStore.config
+        if (cfg.macroPauseMode == "never" || runningIds.isEmpty()) return
+        val shouldPause = when (cfg.macroPauseMode) {
+            "any" -> true
+            "near" -> {
+                val radius = cfg.macroPauseRadius.coerceIn(5, 60).toFloat()
+                val activeMacros = cfg.macros.filter { it.id in runningIds }
+                activeMacros.any { m ->
+                    hypot(m.btnX - xPct, m.btnY - yPct) <= radius ||
+                        m.steps.any { s -> hypot(s.x.toFloat() - xPct, s.y.toFloat() - yPct) <= radius }
+                }
+            }
+            else -> false
+        }
+        if (shouldPause) {
+            pauseUntilMs = SystemClock.elapsedRealtime() + cfg.macroPauseMs.coerceIn(200, 10_000).toLong()
+        }
+    }
+
+    private suspend fun awaitUnpaused() {
+        while (true) {
+            val rem = pauseUntilMs - SystemClock.elapsedRealtime()
+            if (rem <= 0L) return
+            delay(rem.coerceAtMost(150L))
+        }
+    }
+
+    private fun emitRipple(xPct: Double, yPct: Double, colorHex: Long) {
+        val cfg = NvisAssistStore.config
+        if (!cfg.macroRipple || cfg.batterySaver) return
+        val now = SystemClock.elapsedRealtime()
+        rippleSeq += 1L
+        val next = (rippleEvents.filter { now - it.createdAtMs < 480L } + NvisRippleEvent(
+            id = rippleSeq,
+            xPct = xPct.toFloat(),
+            yPct = yPct.toFloat(),
+            colorHex = colorHex,
+            createdAtMs = now,
+        )).takeLast(12)
+        rippleEvents = next
+    }
+
+    fun pruneRipples() {
+        if (rippleEvents.isEmpty()) return
+        val now = SystemClock.elapsedRealtime()
+        val kept = rippleEvents.filter { now - it.createdAtMs < 480L }
+        if (kept.size != rippleEvents.size) rippleEvents = kept
+    }
 
     fun toggle(macro: NvisMacro, humanCadence: Boolean, microBreakEvery: Int) {
         if (isRunning(macro.id)) {
@@ -399,33 +354,81 @@ internal object NvisMacroEngine {
         start(macro, humanCadence, microBreakEvery = 0, once = true)
     }
 
-    fun start(macro: NvisMacro, humanCadence: Boolean, microBreakEvery: Int, once: Boolean = false) {
-        if (macro.steps.isEmpty() || !NvisTouchEngine.isAvailable()) {
-            NvisAssistStore.toastText = if (macro.steps.isEmpty()) {
-                NvisAssistStore.tr("Macro has no steps", "Macro chưa có bước nào", "宏没有步骤")
-            } else {
-                NvisAssistStore.tr("Touch stream unavailable", "Luồng cảm ứng chưa sẵn sàng", "触控流未就绪")
-            }
+    fun testTemplate(template: NvisMacroTemplate, humanCadence: Boolean) {
+        val tempMacro = NvisMacro(
+            id = "tpl_test_${template.id}",
+            name = template.name,
+            on = true,
+            mode = NvisMacroMode.Once,
+            btnColorHex = template.btnColorHex,
+            steps = template.steps,
+            rawEv = template.ev,
+            rawDurMs = template.durMs,
+        )
+        runOnce(tempMacro, humanCadence)
+    }
+
+    fun start(
+        macro: NvisMacro,
+        humanCadence: Boolean,
+        microBreakEvery: Int,
+        once: Boolean = false,
+        visitedChain: Set<String> = emptySet(),
+    ) {
+        val hasContent = macro.rawEv.isNotEmpty() || macro.steps.isNotEmpty()
+        if (!hasContent || !NvisTouchEngine.isAvailable()) {
+            NvisAssistStore.showToast(
+                if (!hasContent) {
+                    NvisAssistStore.tr("Macro has no steps", "Macro chưa có bước nào", "宏没有步骤")
+                } else {
+                    NvisAssistStore.tr("Touch stream unavailable", "Luồng cảm ứng chưa sẵn sàng", "触控流未就绪")
+                },
+            )
             return
         }
         stop(macro.id)
+        if (runningIds.isEmpty()) macroSessionStartMs = SystemClock.elapsedRealtime()
         runningIds = runningIds + macro.id
-        val deadlineMs = if (!once && macro.autoStopMin > 0) {
+
+        val cfgSnapshot = NvisAssistStore.config
+        val localDeadlineMs = if (!once && macro.autoStopMin > 0) {
             SystemClock.elapsedRealtime() + macro.autoStopMin.coerceIn(1, 240) * 60_000L
         } else 0L
+        val globalDeadlineMs = if (!once && cfgSnapshot.macroMaxMin > 0) {
+            macroSessionStartMs + cfgSnapshot.macroMaxMin.coerceIn(1, 480) * 60_000L
+        } else 0L
+        val effectiveDeadlineMs = when {
+            localDeadlineMs > 0L && globalDeadlineMs > 0L -> minOf(localDeadlineMs, globalDeadlineMs)
+            localDeadlineMs > 0L -> localDeadlineMs
+            else -> globalDeadlineMs
+        }
+
+        var completedNormally = false
         val job = scope.launch {
             var iteration = 0
             val maxLoops = if (once) 1 else macro.loops
             try {
+                if (macro.delayMs > 0) {
+                    delay(macro.delayMs.coerceIn(0, 5000).toLong())
+                }
                 while (true) {
-                    if (deadlineMs > 0L && SystemClock.elapsedRealtime() >= deadlineMs) break
+                    if (effectiveDeadlineMs > 0L && SystemClock.elapsedRealtime() >= effectiveDeadlineMs) break
+                    awaitUnpaused()
                     iteration += 1
                     val speed = nvClamp(macro.speed, 0.25, 4.0)
-                    for ((sIdx, step) in macro.steps.withIndex()) {
-                        runningStepIndex = runningStepIndex + (macro.id to sIdx)
-                        executeStep(macro.id, step, speed, humanCadence)
+                    if (macro.rawEv.isNotEmpty()) {
+                        executeRawEv(macro.id, macro.rawEv, speed, macro.btnColorHex)
+                    } else {
+                        for ((sIdx, step) in macro.steps.withIndex()) {
+                            awaitUnpaused()
+                            runningStepIndex = runningStepIndex + (macro.id to sIdx)
+                            executeStep(macro.id, step, speed, humanCadence, macro.btnColorHex)
+                        }
                     }
-                    if (maxLoops > 0 && iteration >= maxLoops) break
+                    if (maxLoops > 0 && iteration >= maxLoops) {
+                        completedNormally = true
+                        break
+                    }
                     var pauseMs = macro.interval / speed
                     if (humanCadence) {
                         pauseMs = nvJitterTime(pauseMs).toDouble()
@@ -442,6 +445,20 @@ internal object NvisMacroEngine {
                 runningIds = runningIds - macro.id
                 runningStepIndex = runningStepIndex - macro.id
                 jobs.remove(macro.id)
+                if (completedNormally && macro.chainId.isNotBlank() && macro.id !in visitedChain) {
+                    val next = NvisAssistStore.config.macros.firstOrNull {
+                        it.id == macro.chainId && it.id !in visitedChain
+                    }
+                    if (next != null && NvisAssistStore.isStreamActive) {
+                        start(
+                            macro = next,
+                            humanCadence = NvisAssistStore.config.macroHumanCadence,
+                            microBreakEvery = NvisAssistStore.config.macroMicroBreakEvery,
+                            once = next.mode == NvisMacroMode.Once,
+                            visitedChain = visitedChain + macro.id,
+                        )
+                    }
+                }
             }
         }
         jobs[macro.id] = job
@@ -459,12 +476,70 @@ internal object NvisMacroEngine {
         all.forEach { jobs.remove(it)?.cancel() }
         runningIds = emptySet()
         runningStepIndex = emptyMap()
+        rippleEvents = emptyList()
+        pauseUntilMs = 0L
         NvisTouchEngine.cancelAll()
     }
 
-    private suspend fun executeStep(owner: String, step: NvisMacroStep, speed: Double, human: Boolean) {
+    /** 1:1 Active-Hold rawEv player with 30Hz keepalive during sustained holds. */
+    private suspend fun executeRawEv(
+        owner: String,
+        frames: List<NvisRawEvFrame>,
+        speed: Double,
+        colorHex: Long,
+    ) {
+        if (frames.isEmpty()) return
+        val sorted = frames.sortedBy { it.t }
+        val baseWallMs = SystemClock.elapsedRealtime()
+        val slot = NvisTouchEngine.acquireSlot(owner)
+        var isHeld = false
+        var lastX = 50.0
+        var lastY = 50.0
+        var lastKeepaliveMs = baseWallMs
+        for (ev in sorted) {
+            awaitUnpaused()
+            val targetMs = baseWallMs + (ev.t / speed).roundToInt().toLong()
+            while (true) {
+                val now = SystemClock.elapsedRealtime()
+                val rem = targetMs - now
+                if (rem <= 0L) break
+                if (isHeld && now - lastKeepaliveMs >= 33L) {
+                    NvisTouchEngine.send(TouchPhase.MOVE, lastX, lastY, slot, owner = owner)
+                    lastKeepaliveMs = now
+                }
+                delay(rem.coerceAtMost(33L))
+            }
+            val cx = nvClamp(ev.x, 0.5, 99.5)
+            val cy = nvClamp(ev.y, 0.5, 99.5)
+            lastX = cx
+            lastY = cy
+            when (ev.p) {
+                0 -> {
+                    NvisTouchEngine.send(TouchPhase.DOWN, cx, cy, slot, owner = owner)
+                    emitRipple(cx, cy, colorHex)
+                    isHeld = true
+                    lastKeepaliveMs = SystemClock.elapsedRealtime()
+                }
+                1 -> {
+                    NvisTouchEngine.send(TouchPhase.MOVE, cx, cy, slot, owner = owner)
+                    isHeld = true
+                    lastKeepaliveMs = SystemClock.elapsedRealtime()
+                }
+                else -> {
+                    NvisTouchEngine.send(TouchPhase.UP, cx, cy, slot, owner = owner)
+                    isHeld = false
+                }
+            }
+        }
+        if (isHeld) {
+            NvisTouchEngine.send(TouchPhase.UP, lastX, lastY, slot, owner = owner)
+        }
+    }
+
+    private suspend fun executeStep(owner: String, step: NvisMacroStep, speed: Double, human: Boolean, colorHex: Long) {
         val repeatCount = step.rep.coerceIn(1, 20)
         for (i in 0 until repeatCount) {
+            awaitUnpaused()
             when (step.t) {
                 NvisStepType.Wait, NvisStepType.Repeat -> {
                     val waitMs = step.wait / speed
@@ -476,6 +551,7 @@ internal object NvisMacroEngine {
                     val sy = nvClamp(step.y + if (human) nvRandGauss() * step.spread * 0.4 else 0.0, 0.5, 99.5)
                     val holdMs = if (step.t == NvisStepType.Hold) step.dur / speed else step.hold / speed
                     NvisTouchEngine.send(TouchPhase.DOWN, sx, sy, slot, owner = owner)
+                    emitRipple(sx, sy, colorHex)
                     delay(if (human) nvJitterTime(holdMs) else holdMs.coerceAtLeast(10.0).roundToInt().toLong())
                     NvisTouchEngine.send(TouchPhase.UP, sx, sy, slot, owner = owner)
                 }
@@ -486,6 +562,7 @@ internal object NvisMacroEngine {
                         val ox = nvClamp(step.x + nvRandRange(-step.spread, step.spread), 0.8, 99.2)
                         val oy = nvClamp(step.y + nvRandRange(-step.spread, step.spread), 0.8, 99.2)
                         NvisTouchEngine.send(TouchPhase.DOWN, ox, oy, slot, owner = owner)
+                        emitRipple(ox, oy, colorHex)
                         val holdMs = step.hold / speed
                         delay(if (human) nvJitterTime(holdMs) else holdMs.coerceAtLeast(10.0).roundToInt().toLong())
                         NvisTouchEngine.send(TouchPhase.UP, ox, oy, slot, owner = owner)
@@ -498,6 +575,8 @@ internal object NvisMacroEngine {
                     val holdMs = step.hold / speed
                     NvisTouchEngine.send(TouchPhase.DOWN, step.x, step.y, slot1, owner = owner)
                     NvisTouchEngine.send(TouchPhase.DOWN, step.x2, step.y2, slot2, owner = owner)
+                    emitRipple(step.x, step.y, colorHex)
+                    emitRipple(step.x2, step.y2, colorHex)
                     delay(if (human) nvJitterTime(holdMs) else holdMs.coerceAtLeast(10.0).roundToInt().toLong())
                     NvisTouchEngine.send(TouchPhase.UP, step.x2, step.y2, slot2, owner = owner)
                     NvisTouchEngine.send(TouchPhase.UP, step.x, step.y, slot1, owner = owner)
@@ -507,6 +586,7 @@ internal object NvisMacroEngine {
                     val durMs = (step.dur / speed).coerceAtLeast(40.0)
                     val chunks = (durMs / 16.0).roundToInt().coerceIn(4, 36)
                     NvisTouchEngine.send(TouchPhase.DOWN, step.x, step.y, slot, owner = owner)
+                    emitRipple(step.x, step.y, colorHex)
                     for (c in 1..chunks) {
                         delay((durMs / chunks).roundToInt().toLong())
                         val f = c.toDouble() / chunks.toDouble()
@@ -541,6 +621,7 @@ internal object NvisMacroEngine {
                             val tx = nvClamp(cx + ox, 0.8, 99.2)
                             val ty = nvClamp(cy + oy, 0.8, 99.2)
                             NvisTouchEngine.send(TouchPhase.DOWN, tx, ty, slot, owner = owner)
+                            emitRipple(tx, ty, colorHex)
                             delay(if (human) nvJitterTime(step.hold / speed) else (step.hold / speed).roundToInt().toLong().coerceAtLeast(10L))
                             NvisTouchEngine.send(TouchPhase.UP, tx, ty, slot, owner = owner)
                         }
@@ -582,6 +663,7 @@ internal object NvisMacroEngine {
                             nvClamp((yMin + yMax) * 0.5 + nvRandGauss() * (yMax - yMin) * 0.3, yMin, yMax)
                         } else nvRandRange(yMin, yMax)
                         NvisTouchEngine.send(TouchPhase.DOWN, tx, ty, slot, owner = owner)
+                        emitRipple(tx, ty, colorHex)
                         delay(if (human) nvJitterTime(step.hold / speed) else (step.hold / speed).roundToInt().toLong().coerceAtLeast(10L))
                         NvisTouchEngine.send(TouchPhase.UP, tx, ty, slot, owner = owner)
                     }
@@ -594,6 +676,7 @@ internal object NvisMacroEngine {
                         val tx = nvClamp(step.x + cos(a) * step.rad, 0.8, 99.2)
                         val ty = nvClamp(step.y + sin(a) * step.rad, 0.8, 99.2)
                         NvisTouchEngine.send(if (k == 0) TouchPhase.DOWN else TouchPhase.MOVE, tx, ty, slot, owner = owner)
+                        if (k == 0) emitRipple(tx, ty, colorHex)
                         delay(if (human) nvJitterTime(step.dur / pts / speed) else (step.dur / pts / speed).roundToInt().toLong().coerceAtLeast(12L))
                     }
                     NvisTouchEngine.send(TouchPhase.UP, nvClamp(step.x + step.rad, 0.8, 99.2), step.y, slot, owner = owner)
@@ -602,6 +685,38 @@ internal object NvisMacroEngine {
             if (step.t != NvisStepType.Wait && step.t != NvisStepType.Repeat && step.wait > 0.0) {
                 delay(if (human) nvJitterTime(step.wait / speed) else (step.wait / speed).roundToInt().toLong().coerceAtLeast(8L))
             }
+        }
+    }
+
+    /** Finds a non-overlapping screen slot (%) for a new macro or template button. */
+    fun findFreeBtnSlot(existing: List<NvisMacro>, preferredX: Float = 90f, preferredY: Float = 26f): Pair<Float, Float> {
+        val candidates = buildList {
+            add(preferredX to preferredY)
+            for (col in listOf(91f, 80f, 9f, 20f)) {
+                for (row in listOf(22f, 35f, 48f, 61f, 74f)) {
+                    add(col to row)
+                }
+            }
+        }
+        return candidates.firstOrNull { (cx, cy) ->
+            existing.none { m -> m.on && hypot(m.btnX - cx, m.btnY - cy) < 10.5f }
+        } ?: (preferredX to preferredY)
+    }
+
+    /** Neatly arranges all macro buttons along right/left edges without overlapping. */
+    fun autoArrangeAllButtons(macros: List<NvisMacro>): List<NvisMacro> {
+        var row = 0
+        var col = 0
+        val cols = floatArrayOf(91f, 81f, 9f, 19f)
+        return macros.map { m ->
+            val x = cols[col % cols.size]
+            val y = (20f + row * 13.5f).coerceIn(18f, 84f)
+            row += 1
+            if (row >= 5) {
+                row = 0
+                col += 1
+            }
+            m.copy(btnX = x, btnY = y)
         }
     }
 }
@@ -635,6 +750,8 @@ internal object NvisGyroEngine : SensorEventListener {
         }
     }
 
+    fun isRunning(): Boolean = running
+
     fun stop() {
         runCatching { sensorManager?.unregisterListener(this) }
         sensorManager = null
@@ -660,11 +777,11 @@ internal object NvisGyroEngine : SensorEventListener {
         val dt = ((nowNs - lastNs) / 1_000_000_000.0).coerceIn(0.0, 0.05)
         lastNs = nowNs
 
-        var rx = ev.values[0] // pitch (up/down)
-        var ry = ev.values[1] // yaw (left/right)
+        var rx = ev.values[0]
+        var ry = ev.values[1]
         val dz = cfg.gyroDeadzone.coerceIn(0f, 0.8f)
-        if (kotlin.math.abs(rx) < dz) rx = 0f
-        if (kotlin.math.abs(ry) < dz) ry = 0f
+        if (abs(rx) < dz) rx = 0f
+        if (abs(ry) < dz) ry = 0f
         if (rx == 0f && ry == 0f) {
             if (touchActive) {
                 NvisTouchEngine.send(TouchPhase.UP, aimX, aimY, slot = 7)
@@ -701,4 +818,222 @@ internal object NvisGyroEngine : SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+}
+
+// MARK: - Audio DSP Controller (Zero Overhead When Neutral / Flat 1.0x)
+
+internal object NvisAudioController {
+    private var loudnessEnhancer: LoudnessEnhancer? = null
+    private var dynamicsProcessing: Any? = null // DynamicsProcessing on API 28+
+    private var lastBoost = 1f
+    private var lastEq = "flat"
+    private var lastComp = false
+
+    fun apply(cfg: NvisAssistConfig, audioSessionId: Int = 0) {
+        if (cfg.isAudioDspNeutral) {
+            release()
+            return
+        }
+        val boost = cfg.audioBoost.coerceIn(1f, 2.5f)
+        val eq = cfg.audioEq
+        val comp = cfg.audioCompressor
+        if (boost == lastBoost && eq == lastEq && comp == lastComp &&
+            (loudnessEnhancer != null || dynamicsProcessing != null)
+        ) {
+            return
+        }
+        lastBoost = boost
+        lastEq = eq
+        lastComp = comp
+
+        // Gain boost via LoudnessEnhancer (API 19+, converts linear gain 1..2.5 to millibels)
+        if (boost > 1.01f) {
+            runCatching {
+                val enhancer = loudnessEnhancer ?: LoudnessEnhancer(audioSessionId).also { loudnessEnhancer = it }
+                val gainDb = 20.0 * kotlin.math.log10(boost.toDouble())
+                enhancer.setTargetGain((gainDb * 100.0).roundToInt().coerceIn(0, 900))
+                enhancer.enabled = true
+            }
+        } else {
+            runCatching { loudnessEnhancer?.release() }
+            loudnessEnhancer = null
+        }
+
+        // EQ + Anti-clip Limiter via DynamicsProcessing (API 28+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && (eq != "flat" || comp)) {
+            runCatching {
+                val prev = dynamicsProcessing as? DynamicsProcessing
+                prev?.release()
+                val bandCount = 5
+                val config = DynamicsProcessing.Config.Builder(
+                    DynamicsProcessing.VARIANT_FAVOR_FREQUENCY_RESOLUTION,
+                    2,
+                    false, 0,
+                    false, 0,
+                    eq != "flat", bandCount,
+                    comp,
+                ).build()
+                val dp = DynamicsProcessing(0, audioSessionId, config)
+                if (eq != "flat") {
+                    val cutoffs = floatArrayOf(120f, 400f, 1200f, 4000f, 10000f)
+                    val gains = when (eq) {
+                        "voice" -> floatArrayOf(-3f, 1f, 4.5f, 3f, -1f)
+                        "bass" -> floatArrayOf(5.5f, 3f, 0f, -1f, 0.5f)
+                        "crisp" -> floatArrayOf(-1f, 0f, 1.5f, 4f, 5f)
+                        else -> floatArrayOf(0f, 0f, 0f, 0f, 0f)
+                    }
+                    val postEq = DynamicsProcessing.Eq(true, true, bandCount)
+                    for (i in 0 until bandCount) {
+                        postEq.setBand(i, DynamicsProcessing.EqBand(true, cutoffs[i], gains[i]))
+                    }
+                    dp.setPostEqAllChannelsTo(postEq)
+                }
+                if (comp) {
+                    val limiter = DynamicsProcessing.Limiter(
+                        true,
+                        true,
+                        0,
+                        2f,
+                        40f,
+                        8f,
+                        -1.5f,
+                        0f,
+                    )
+                    dp.setLimiterAllChannelsTo(limiter)
+                }
+                dp.enabled = true
+                dynamicsProcessing = dp
+            }
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching { (dynamicsProcessing as? DynamicsProcessing)?.release() }
+            dynamicsProcessing = null
+        }
+    }
+
+    fun release() {
+        runCatching { loudnessEnhancer?.release() }
+        loudnessEnhancer = null
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            runCatching { (dynamicsProcessing as? DynamicsProcessing)?.release() }
+        }
+        dynamicsProcessing = null
+        lastBoost = 1f
+        lastEq = "flat"
+        lastComp = false
+    }
+}
+
+// MARK: - 3-Level Auto Eco Guard (Hysteresis: 3 ticks down / 6 ticks up)
+
+internal object NvisAutoEcoController {
+    var level by mutableIntStateOf(0) // 0=normal, 1=mild, 2=medium, 3=heavy
+        private set
+    private var badTicks = 0
+    private var goodTicks = 0
+
+    fun reset() {
+        level = 0
+        badTicks = 0
+        goodTicks = 0
+    }
+
+    fun observe(enabled: Boolean, fps: Int?, batteryPct: Int?): Int {
+        if (!enabled) {
+            if (level != 0) reset()
+            return 0
+        }
+        val f = fps ?: 60
+        val lowBat = batteryPct != null && batteryPct in 1..20
+        val target = when {
+            f in 1..15 -> 3
+            f in 1..21 || lowBat -> 2
+            f in 1..25 -> 1
+            else -> 0
+        }
+        if (target > level) {
+            badTicks += 1
+            goodTicks = 0
+            if (badTicks >= 3) {
+                level = target
+                badTicks = 0
+            }
+        } else if (target < level) {
+            goodTicks += 1
+            badTicks = 0
+            if (goodTicks >= 6) {
+                level = (level - 1).coerceAtLeast(target)
+                goodTicks = 0
+            }
+        } else {
+            badTicks = 0
+            goodTicks = 0
+        }
+        return level
+    }
+}
+
+// MARK: - Macro Pixel Guard (Beta Fade-to-Black Auto-Stop via 4x4 PixelCopy)
+
+internal object NvisPixelGuard {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var darkSamples = 0
+    private var inFlight = false
+
+    fun reset() {
+        darkSamples = 0
+        inFlight = false
+    }
+
+    fun sample(surfaceView: SurfaceView?) {
+        if (surfaceView == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || inFlight) return
+        if (!surfaceView.holder.surface.isValid || surfaceView.width <= 0 || surfaceView.height <= 0) return
+        inFlight = true
+        val bmp = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888)
+        runCatching {
+            PixelCopy.request(
+                surfaceView,
+                bmp,
+                { result ->
+                    try {
+                        if (result == PixelCopy.SUCCESS) {
+                            var sum = 0.0
+                            for (y in 0 until 4) {
+                                for (x in 0 until 4) {
+                                    val px = bmp.getPixel(x, y)
+                                    val r = (px shr 16) and 0xFF
+                                    val g = (px shr 8) and 0xFF
+                                    val b = px and 0xFF
+                                    sum += (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+                                }
+                            }
+                            val avg = sum / 16.0
+                            if (avg < 0.03) {
+                                darkSamples += 1
+                                if (darkSamples >= 3 && NvisMacroEngine.runningIds.isNotEmpty()) {
+                                    darkSamples = 0
+                                    NvisMacroEngine.stopAll()
+                                    NvisAssistStore.showToast(
+                                        NvisAssistStore.tr(
+                                            "Pixel Guard stopped macros (black screen)",
+                                            "Pixel Guard đã dừng Macro (màn đen)",
+                                            "像素守卫已停止宏（黑屏）",
+                                        ),
+                                    )
+                                }
+                            } else {
+                                darkSamples = 0
+                            }
+                        }
+                    } finally {
+                        bmp.recycle()
+                        inFlight = false
+                    }
+                },
+                mainHandler,
+            )
+        }.onFailure {
+            bmp.recycle()
+            inFlight = false
+        }
+    }
 }

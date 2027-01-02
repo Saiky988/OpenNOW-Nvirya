@@ -73,7 +73,7 @@ private fun commonFirstInstallSettings(): AppSettings = AppSettings(
     absoluteCinemaEverywhere = false, // Requires absoluteCinemaEffects.
     localAppsEnabled = false,
     hideServerSelector = false,
-    showStatsOnLaunch = true,
+    showStatsOnLaunch = false,
     streamStatsStyle = StreamStatsStyle.Compact, // Compact or Detailed.
     streamStatsPosition = StreamStatsPosition.Right, // Left, Center, Right.
     streamStatsBackgroundEnabled = true,
@@ -88,7 +88,15 @@ private fun commonFirstInstallSettings(): AppSettings = AppSettings(
     streamIntroMusic = false,
     streamIntroStartMode = IntroMusicStartMode.Muted, // Muted or Playing.
     queueReadyMusic = false,
-    showSessionReportAfterStream = true,
+    showSessionReportAfterStream = false,
+    suppressAllPopups = false,
+    showAssistToasts = false,
+    showSessionTimerAlerts = false,
+    showControllerTouchPrompt = false,
+    showInputModePrompts = false,
+    showStreamNotices = false,
+    showUpdateAndChangelogPopups = false,
+    showFirstLaunchStreamGuide = false,
     clipboardPaste = true,
     nativeLowLatencyDecoder = false,
     lowLatencyGameAudio = true,
@@ -124,7 +132,7 @@ private fun apkFirstInstallSettings(): AppSettings = commonFirstInstallSettings(
             videoOutput = APK_VIDEO_OUTPUT, // Direct MediaCodec SurfaceView; unsupported features use textures.
             colorQuality = ColorQuality.EightBit420, // Direct SDR output requires an eight-bit stream.
         ),
-        autoCheckForUpdates = true, // true checks the APK update source; false leaves checks manual.
+        autoCheckForUpdates = false, // Manual update checks by default on fresh installs.
         localAppsEnabled = false, // APK builds can enable the local-app shelf here.
     )
 }
@@ -132,7 +140,7 @@ private fun apkFirstInstallSettings(): AppSettings = commonFirstInstallSettings(
 private fun playStoreFirstInstallSettings(): AppSettings = commonFirstInstallSettings().let { common ->
     common.copy(
         stream = common.stream.copy(videoOutput = PLAY_STORE_VIDEO_OUTPUT), // WebRTC MediaCodec + EGL textures.
-        autoCheckForUpdates = true, // true checks Google Play; APK downloads stay disabled by build policy.
+        autoCheckForUpdates = false, // Manual update checks by default on fresh installs.
         localAppsEnabled = false, // Play builds do not ship the local-app launcher.
     )
 }

@@ -51,7 +51,7 @@ private enum SettingsCategory: String, CaseIterable, Hashable, Identifiable {
         case .general: return [.gameLanguage, .privacy, .appData]
         case .stream: return [.streamQuality, .dlssOverrides, .video, .connection]
         case .input: return [.keyboard, .pointer, .nativeTouch, .touchController, .controller]
-        case .interface: return [.appearance, .catalog, .stats, .streamControls, .sessions]
+        case .interface: return [.appearance, .catalog, .notifications, .stats, .streamControls, .sessions]
         case .advanced: return [.experimental, .diagnostics]
         case .nvirya, .account, .about: return []
         }
@@ -151,9 +151,11 @@ struct SettingsView: View {
     @AppStorage(AppAppearanceMode.storageKey) private var appearanceModeRaw = AppAppearanceMode.system.rawValue
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // Use the same type-erased path storage as the surrounding tab/split-view
     // navigation. A typed array can trap when SwiftUI compares column paths.
     @State private var path = NavigationPath()
+    @State private var selectedConsoleCategory: SettingsCategory = .stream
     @State private var bugReportDeck: BugReportPreflightDeck?
     @State private var searchText = ""
     @State private var showingResetConfirmation = false
@@ -191,31 +193,12 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            List {
-                accountLandingSection
-                if isSearching {
-                    settingsSearchResultsSection
-                } else {
-                    settingsSection(title: "Gameplay", categories: [.stream, .input, .nvirya])
-                    appearanceModeSection
-                    settingsSection(title: "Preferences", categories: [.interface, .general])
-                    settingsSection(title: "System", categories: [.advanced, .about])
-                }
+        GeometryReader { proxy in
+            if proxy.size.width >= 760 && !dynamicTypeSize.isAccessibilitySize {
+                consoleTwoColumnSettings(totalWidth: proxy.size.width)
+            } else {
+                mobileSettingsStack
             }
-            .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .background(OpenNOWPalette.surfaceBase.ignoresSafeArea())
-            .overlay {
-                if isSearching && matchingPages.isEmpty && !accountLandingVisible && !SettingsCategory.about.matches(searchText) && !SettingsCategory.nvirya.matches(searchText) {
-                    OpenNOWUnavailableView("No Settings Found", systemImage: "magnifyingglass") {
-                        Text("Try another search.")
-                    }
-                }
-            }
-            .navigationTitle("Settings")
-            .searchable(text: $searchText, prompt: "Search settings")
-            .navigationDestination(for: SettingsDestination.self, destination: settingsDestination)
         }
         .task(id: store.pendingSettingsRoute) { @MainActor in
             // A sidebar selection can create this view after the route was already set.
@@ -340,6 +323,173 @@ struct SettingsView: View {
             }
             .environmentObject(store)
         }
+    }
+
+    private var mobileSettingsStack: some View {
+        NavigationStack(path: $path) {
+            List {
+                accountLandingSection
+                if isSearching {
+                    settingsSearchResultsSection
+                } else {
+                    quickSettingsSection
+                    appearanceModeSection
+                    settingsSection(title: "Settings", categories: [.general, .stream, .input, .interface, .nvirya, .advanced, .about])
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(OpenNOWPalette.surfaceBase.ignoresSafeArea())
+            .overlay {
+                if isSearching && matchingPages.isEmpty && !accountLandingVisible && !SettingsCategory.about.matches(searchText) && !SettingsCategory.nvirya.matches(searchText) {
+                    OpenNOWUnavailableView("No Settings Found", systemImage: "magnifyingglass") {
+                        Text("Try another search.")
+                    }
+                }
+            }
+            .navigationTitle("Settings")
+            .searchable(text: $searchText, prompt: "Search settings")
+            .navigationDestination(for: SettingsDestination.self, destination: settingsDestination)
+        }
+    }
+
+    private func consoleTwoColumnSettings(totalWidth: CGFloat) -> some View {
+        NavigationStack(path: $path) {
+            VStack(spacing: 0) {
+                // Top console status bar
+                HStack(spacing: 12) {
+                    Text("Settings")
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(OpenNOWPalette.textPrimary)
+                    Spacer()
+                    if let tier = accountLandingTier {
+                        NvisTierBadge(tier: tier)
+                    }
+                    Text(accountLandingTitle)
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(OpenNOWPalette.textMuted)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(OpenNOWPalette.surfaceRaised)
+                .overlay(alignment: .bottom) { Divider().overlay(OpenNOWPalette.hairline) }
+
+                // 30% / 70% Xbox/PS5 split layout
+                HStack(spacing: 0) {
+                    ScrollView {
+                        VStack(spacing: 6) {
+                            ForEach([SettingsCategory.account, .general, .stream, .input, .interface, .nvirya, .advanced, .about]) { cat in
+                                let selected = selectedConsoleCategory == cat
+                                Button {
+                                    Haptics.light()
+                                    if reduceMotion {
+                                        selectedConsoleCategory = cat
+                                    } else {
+                                        withAnimation(OpenNOWMotion.standard) { selectedConsoleCategory = cat }
+                                    }
+                                } label: {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: cat.symbolName)
+                                            .font(.body.weight(.semibold))
+                                            .frame(width: 24)
+                                        Text(cat.title)
+                                            .font(.subheadline.weight(.semibold))
+                                            .lineLimit(1)
+                                        Spacer()
+                                        if selected {
+                                            Image(systemName: "chevron.right").font(.caption2.bold())
+                                        }
+                                    }
+                                    .foregroundStyle(selected ? store.settings.uiAccent.onAccent : OpenNOWPalette.textPrimary)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 12)
+                                    .background(
+                                        selected ? store.settings.uiAccent.color : OpenNOWPalette.surfaceRaised.opacity(0.6),
+                                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .padding(14)
+                    }
+                    .frame(width: max(220, totalWidth * 0.30))
+                    .background(OpenNOWPalette.surfaceBase)
+
+                    Divider().overlay(OpenNOWPalette.hairline)
+
+                    Form {
+                        if selectedConsoleCategory == .general {
+                            appearanceModeSection
+                        }
+                        settingsDetailContent(for: selectedConsoleCategory)
+                    }
+                    .scrollContentBackground(.hidden)
+                    .background(OpenNOWPalette.surfaceBase)
+                }
+
+                // Bottom controller glyph hint bar
+                HStack(spacing: 18) {
+                    Label("Select", systemImage: "a.circle.fill")
+                    Label("Back", systemImage: "b.circle.fill")
+                    Label("Switch Category", systemImage: "l2.rectangle.roundedtop.fill")
+                    Spacer()
+                    Text(AppVersionInfo.marketing)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(OpenNOWPalette.textFaint)
+                }
+                .font(.caption.weight(.medium))
+                .foregroundStyle(OpenNOWPalette.textMuted)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 9)
+                .background(OpenNOWPalette.surfaceRaised)
+                .overlay(alignment: .top) { Divider().overlay(OpenNOWPalette.hairline) }
+            }
+            .navigationDestination(for: SettingsDestination.self, destination: settingsDestination)
+        }
+    }
+
+    private var quickSettingsSection: some View {
+        Section {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                quickTile(title: "Stream Quality", icon: "slider.horizontal.3", destination: .page(.streamQuality))
+                quickTile(title: "Video & Display", icon: "display", destination: .page(.video))
+                quickTile(title: "Notifications & Pop-ups", icon: "bell.slash", destination: .page(.notifications))
+                quickTile(title: "Game Assist", icon: "bolt.shield", destination: .category(.nvirya))
+            }
+            .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+            .listRowBackground(Color.clear)
+        } header: {
+            Text("Quick Settings")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(OpenNOWPalette.textFaint)
+        }
+    }
+
+    private func quickTile(title: LocalizedStringKey, icon: String, destination: SettingsDestination) -> some View {
+        NavigationLink(value: destination) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(store.settings.uiAccent.color)
+                    .frame(width: 30, height: 30)
+                    .background(store.settings.uiAccent.color.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                Text(title)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(OpenNOWPalette.textPrimary)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, minHeight: 54, alignment: .leading)
+            .background(OpenNOWPalette.surfaceRaised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(OpenNOWPalette.hairline, lineWidth: 1)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private func signInToAdditionalAccount() {
@@ -567,6 +717,8 @@ struct SettingsView: View {
             interfaceAppearanceSection
         case .catalog:
             interfaceCatalogSection
+        case .notifications:
+            notificationsAndPopupsSection
         case .stats:
             streamOverlaySettings
         case .streamControls:
@@ -1545,6 +1697,29 @@ struct SettingsView: View {
         )
     }
 
+    private var notificationsAndPopupsSection: some View {
+        Group {
+            Section {
+                Toggle("Suppress All Pop-ups", isOn: $store.settings.suppressAllPopups)
+            } footer: {
+                Text("Silences all automatic toasts, prompts, notices, and reports. Critical connection errors and quit confirmations still appear.")
+            }
+
+            Section("Individual Controls") {
+                Toggle("Game Assist Toasts", isOn: $store.settings.showAssistToasts)
+                Toggle("Session Timer Alerts", isOn: $store.settings.showSessionTimerAlerts)
+                Toggle("Controller Touch Prompt", isOn: $store.settings.showControllerTouchPrompt)
+                Toggle("Input Mode Prompts", isOn: $store.settings.showInputModePrompts)
+                Toggle("Stream Notices (Mode & PiP)", isOn: $store.settings.showStreamNotices)
+                Toggle("Update & Changelog Pop-ups", isOn: $store.settings.showUpdateAndChangelogPopups)
+                Toggle("First-Launch Stream Guide", isOn: $store.settings.showFirstLaunchStreamGuide)
+                Toggle("Session Report After Stream", isOn: $store.settings.showSessionReportAfterStream)
+            }
+            .disabled(store.settings.suppressAllPopups)
+            .opacity(store.settings.suppressAllPopups ? 0.55 : 1.0)
+        }
+    }
+
     private var interfaceStreamControlsSection: some View {
         Section {
             Toggle("Immersive Mode", isOn: $store.settings.hideStreamButtons)
@@ -1559,10 +1734,15 @@ struct SettingsView: View {
         Section {
             Toggle("Session Counter", isOn: $store.settings.sessionCounterEnabled)
             Toggle("Session Report", isOn: $store.settings.showSessionReportAfterStream)
+                .disabled(store.settings.suppressAllPopups)
             Toggle("Chime When Ready", isOn: $store.settings.queueReadySound)
             #if !os(tvOS)
             Toggle("Queue Live Activities", isOn: $store.settings.queueLiveActivitiesEnabled)
             #endif
+        } footer: {
+            if store.settings.suppressAllPopups {
+                Text("Session Report is paused while Suppress All Pop-ups is enabled in Notifications & Pop-ups.")
+            }
         }
         Section {
             NavigationLink {

@@ -144,12 +144,20 @@ enum NativeStreamCodecProbe {
 /// The bundled SDK exposes only the process-wide field-trial initializer. Its
 /// configuration must be established once, before SSL, codec factories or views.
 enum NativeStreamWebRTCPolicy {
+    static var preferredLatencyMode: String = "auto"
+
     private static let initialized: Void = {
         // The default zero-playout decode spacing is 8 ms. At 120 Hz that
         // schedules frames almost a whole refresh apart before timer variance.
         // Keep compressed-frame correctness/backpressure in the hardware decoder;
         // allow the receiver to hand an available frame over promptly.
-        RTCInitFieldTrialDictionary(["WebRTC-ZeroPlayoutDelay": "min_pacing:1ms"])
+        let pacing: String
+        switch preferredLatencyMode {
+        case "low": pacing = "0ms"
+        case "smooth": pacing = "4ms"
+        default: pacing = "1ms"
+        }
+        RTCInitFieldTrialDictionary(["WebRTC-ZeroPlayoutDelay": "min_pacing:\(pacing)"])
     }()
 
     static func initialize() { _ = initialized }

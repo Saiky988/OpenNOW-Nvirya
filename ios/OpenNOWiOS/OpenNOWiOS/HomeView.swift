@@ -295,6 +295,20 @@ struct HomeView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         HStack(spacing: 8) {
+                            if store.activeSession != nil {
+                                Button {
+                                    Haptics.light()
+                                    store.maximizeQueueOverlay()
+                                } label: {
+                                    Label("Resume", systemImage: "play.fill")
+                                        .font(.caption.weight(.bold))
+                                        .foregroundStyle(store.settings.uiAccent.onAccent)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(store.settings.uiAccent.color, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
                             if let tier = NvisStoreFormatter.cleanTier(
                                 store.subscription?.membershipTier ?? store.user?.membershipTier
                             ) {

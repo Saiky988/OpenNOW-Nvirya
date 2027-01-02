@@ -63,14 +63,14 @@ import com.opencloudgaming.opennow.ui.theme.LocalReduceForegroundMotion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
-internal val SpaceInk = Color(0xFF070B12)
-internal val SpaceSurface = Color(0xFF101824)
-internal val SpaceSurfaceElevated = Color(0xFF162132)
-internal val SpaceCardBorder = Color(0x1CFFFFFF)
-internal val SpaceWhite = Color(0xFFF4F7FC)
-internal val SpaceMuted = Color(0xFFA9B7CA)
+internal val SpaceInk = Color(0xFF0A0B0E)
+internal val SpaceSurface = Color(0xFF13161C)
+internal val SpaceSurfaceElevated = Color(0xFF1C212A)
+internal val SpaceCardBorder = Color(0x13FFFFFF)
+internal val SpaceWhite = Color(0xFFF4F6F8)
+internal val SpaceMuted = Color(0xFF9AA3AE)
 internal val SpaceIce = Color(0xFFB8E6EF)
-internal val SpaceAccent = Color(0xFF1ED760)
+internal val SpaceAccent = Color(0xFF22D37D)
 
 /** The experimental preference selects the shell; live video keeps its streaming surface. */
 internal fun shouldUseSpaceUi(enabled: Boolean, page: AppPage): Boolean =

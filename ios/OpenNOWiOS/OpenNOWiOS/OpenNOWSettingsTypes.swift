@@ -22,7 +22,7 @@ enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
     case gameLanguage, privacy, appData
     case streamQuality, dlssOverrides, video, connection
     case keyboard, pointer, nativeTouch, touchController, controller
-    case appearance, catalog, stats, streamControls, sessions
+    case appearance, catalog, notifications, stats, streamControls, sessions
     case experimental, diagnostics
 
     var id: String { rawValue }
@@ -43,6 +43,7 @@ enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
         case .controller: return String(localized: "Physical Controller")
         case .appearance: return String(localized: "Appearance")
         case .catalog: return String(localized: "Catalog & Navigation")
+        case .notifications: return String(localized: "Notifications & Pop-ups")
         case .stats: return String(localized: "Stream Overlay")
         case .streamControls: return String(localized: "Stream Controls")
         case .sessions: return String(localized: "Sessions & Queue")
@@ -67,6 +68,7 @@ enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
         case .controller: return String(localized: "Game input, vibration, and shortcuts")
         case .appearance: return String(localized: "Accent, surfaces, and selection effects")
         case .catalog: return String(localized: "Launch page, cards, and wallpaper")
+        case .notifications: return String(localized: "Quiet mode, toasts, prompts, and guides")
         case .stats: return String(localized: "HUD style, position, metrics, and clock")
         case .streamControls: return String(localized: "Immersive mode and keep session awake")
         case .sessions: return String(localized: "Counter, report, ready chime, and Live Activities")
@@ -91,6 +93,7 @@ enum SettingsPage: String, CaseIterable, Hashable, Identifiable {
         case .controller: return "input physical bluetooth gamepad passthrough rumble haptics vibration phone shortcuts prompt"
         case .appearance: return "interface ui theme accent color expressive surfaces animated selection reduce motion accessibility"
         case .catalog: return "interface store library launch page console home compact cards titles favorite favourite badge size labels background wallpaper photo image"
+        case .notifications: return "interface notifications popups popup toast alerts prompt guide changelog update quiet suppress"
         case .stats: return "interface stream statistics hud overlay fps displayed ping latency decode bitrate packet loss renderer gpu codec resolution server battery network time clock metrics position"
         case .streamControls: return "interface stream buttons immersive hide controls afk idle keep awake"
         case .sessions: return "interface session counter timer clock report quality summary queue ready chime sound live activities notifications"

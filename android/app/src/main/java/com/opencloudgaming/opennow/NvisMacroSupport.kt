@@ -8,7 +8,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.util.UUID
 
-// MARK: - Portable Cross-Platform Macro Schema v2 (Compatible with iOS NviryaToolkitCore)
+// MARK: - Portable Cross-Platform Macro Schema v3 (Backwards-Compatible with v1/v2 & iOS)
 
 @Serializable
 internal data class NvisPortableMacroStep(
@@ -38,7 +38,7 @@ internal data class NvisPortableMacroStep(
 
 @Serializable
 internal data class NvisPortableMacro(
-    val schemaVersion: Int = 2,
+    val schemaVersion: Int = 3,
     val id: String = UUID.randomUUID().toString(),
     val name: String = "Macro",
     val on: Boolean = true,
@@ -57,8 +57,30 @@ internal data class NvisPortableMacro(
     val gameScope: String = "global",
     val autoStopMin: Int = 0,
     val lockedPos: Boolean = true,
+    val chainId: String = "",
+    val delayMs: Int = 0,
+    val showLabel: Boolean = true,
+    val gameProfile: String = "all",
+    val rawDurMs: Int = 0,
+    val rawEv: List<NvisRawEvFrame> = emptyList(),
     val steps: List<NvisPortableMacroStep> = emptyList(),
 )
+
+internal object NvisMacroProfiles {
+    val all: List<Pair<String, Triple<String, String, String>>> = listOf(
+        "all" to Triple("All", "Tất cả", "全部"),
+        "genshin" to Triple("Genshin", "Genshin", "原神"),
+        "wuwa" to Triple("WuWa", "WuWa", "鸣潮"),
+        "hsr" to Triple("HSR", "HSR", "星铁"),
+        "fps" to Triple("FPS", "FPS", "射击"),
+        "custom" to Triple("Custom", "Tùy chỉnh", "自定义"),
+    )
+
+    fun label(id: String): String {
+        val entry = all.firstOrNull { it.first == id }?.second ?: return id
+        return NvisAssistStore.tr(entry.first, entry.second, entry.third)
+    }
+}
 
 internal object NvisMacroPortableCodec {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true; prettyPrint = true }
@@ -121,7 +143,7 @@ internal object NvisMacroPortableCodec {
 
     fun encode(macro: NvisMacro): String {
         val portable = NvisPortableMacro(
-            schemaVersion = 2,
+            schemaVersion = 3,
             id = macro.id,
             name = macro.name,
             on = macro.on,
@@ -140,6 +162,12 @@ internal object NvisMacroPortableCodec {
             gameScope = macro.gameScope,
             autoStopMin = macro.autoStopMin,
             lockedPos = macro.lockedPos,
+            chainId = macro.chainId,
+            delayMs = macro.delayMs,
+            showLabel = macro.showLabel,
+            gameProfile = macro.gameProfile,
+            rawDurMs = macro.rawDurMs,
+            rawEv = macro.rawEv.take(NVIS_MAX_RAW_EV_FRAMES),
             steps = macro.steps.map { s ->
                 NvisPortableMacroStep(
                     id = s.id,
@@ -170,10 +198,24 @@ internal object NvisMacroPortableCodec {
         return json.encodeToString(portable)
     }
 
+    fun encodeTemplate(tpl: NvisMacroTemplate): String = json.encodeToString(tpl)
+
+    fun decodeTemplate(raw: String): NvisMacroTemplate? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        return runCatching {
+            val t = json.decodeFromString<NvisMacroTemplate>(trimmed)
+            t.copy(
+                id = UUID.randomUUID().toString(),
+                ev = t.ev.take(NVIS_MAX_RAW_EV_FRAMES),
+                steps = t.steps.map { it.copy(id = UUID.randomUUID().toString()) },
+            )
+        }.getOrNull()
+    }
+
     fun decode(raw: String): NvisMacro? {
         val trimmed = raw.trim()
         if (trimmed.isEmpty()) return null
-        // Primary: portable v2 schema (matches iOS & Android exports)
         runCatching {
             val p = json.decodeFromString<NvisPortableMacro>(trimmed)
             return NvisMacro(
@@ -195,7 +237,13 @@ internal object NvisMacroPortableCodec {
                 gameScope = p.gameScope.ifBlank { "global" },
                 autoStopMin = p.autoStopMin.coerceIn(0, 240),
                 lockedPos = p.lockedPos,
-                schemaVersion = 2,
+                schemaVersion = 3,
+                chainId = p.chainId,
+                delayMs = p.delayMs.coerceIn(0, 5000),
+                showLabel = p.showLabel,
+                gameProfile = p.gameProfile.ifBlank { "all" },
+                rawDurMs = p.rawDurMs.coerceAtLeast(0),
+                rawEv = p.rawEv.take(NVIS_MAX_RAW_EV_FRAMES),
                 steps = p.steps.map { s ->
                     NvisMacroStep(
                         id = UUID.randomUUID().toString(),
@@ -224,11 +272,11 @@ internal object NvisMacroPortableCodec {
                 },
             )
         }.onSuccess { return it }
-        // Fallback: native NvisMacro JSON
         return runCatching {
             val m = json.decodeFromString<NvisMacro>(trimmed)
             m.copy(
                 id = UUID.randomUUID().toString(),
+                schemaVersion = 3,
                 steps = m.steps.map { it.copy(id = UUID.randomUUID().toString()) },
             )
         }.getOrNull()
@@ -287,6 +335,7 @@ internal object NvisMacroPresets {
                 btnX = 91f,
                 btnY = 26f,
                 btnColorHex = 0xFF22D37DL,
+                gameProfile = "genshin",
                 steps = listOf(
                     NvisMacroStep(t = NvisStepType.Tap, x = 50.0, y = 60.0, hold = 20.0, wait = 25.0),
                     NvisMacroStep(t = NvisStepType.Choice, x = 62.0, y = 42.0, w = 28.0, h = 24.0, opts = 3, gap = 1.4, pad = 15.0, pick = NvisBarPick.RandNr, gaussDist = true, hold = 20.0, wait = 22.0),
@@ -302,6 +351,7 @@ internal object NvisMacroPresets {
                 btnX = 91f,
                 btnY = 40f,
                 btnColorHex = 0xFFFFB020L,
+                gameProfile = "genshin",
                 steps = listOf(
                     NvisMacroStep(t = NvisStepType.Burst, x = 66.0, y = 55.0, cnt = 4, spread = 1.8, hold = 16.0, wait = 10.0),
                     NvisMacroStep(t = NvisStepType.Area, x = 62.0, y = 42.0, w = 18.0, h = 26.0, rows = 3, cols = 1, hold = 16.0, wait = 10.0),
@@ -360,6 +410,7 @@ internal object NvisMacroPresets {
                 btnX = 9f,
                 btnY = 44f,
                 btnColorHex = 0xFFFF453AL,
+                gameProfile = "hsr",
                 steps = listOf(
                     NvisMacroStep(t = NvisStepType.Choice, x = 60.0, y = 40.0, w = 28.0, h = 28.0, opts = 4, gap = 1.2, pad = 12.0, pick = NvisBarPick.All, gaussDist = true, hold = 18.0, wait = 20.0),
                 ),

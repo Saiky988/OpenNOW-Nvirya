@@ -1230,6 +1230,26 @@ struct AppSettings: Codable, Equatable {
     var streamKeyboardClearConfirmationDisabled: Bool = false
     var showAntiAfkIndicator: Bool = false
 
+    // Notifications & Pop-ups (Shared Popup Contract — ALL default false on fresh install)
+    var suppressAllPopups: Bool = false
+    var showAssistToasts: Bool = false
+    var showSessionTimerAlerts: Bool = false
+    var showControllerTouchPrompt: Bool = false
+    var showInputModePrompts: Bool = false
+    var showStreamNotices: Bool = false
+    var showUpdateAndChangelogPopups: Bool = false
+    var showFirstLaunchStreamGuide: Bool = false
+
+    var allowsPopups: Bool { !suppressAllPopups }
+    var allowsAssistToasts: Bool { !suppressAllPopups && showAssistToasts }
+    var allowsSessionTimerAlerts: Bool { !suppressAllPopups && showSessionTimerAlerts }
+    var allowsControllerPrompt: Bool { !suppressAllPopups && showControllerTouchPrompt }
+    var allowsInputModePrompt: Bool { !suppressAllPopups && showInputModePrompts }
+    var allowsStreamNotices: Bool { !suppressAllPopups && showStreamNotices }
+    var allowsUpdateAndChangelog: Bool { !suppressAllPopups && showUpdateAndChangelogPopups }
+    var allowsFirstLaunchGuide: Bool { !suppressAllPopups && showFirstLaunchStreamGuide }
+    var allowsSessionReport: Bool { !suppressAllPopups && showSessionReportAfterStream }
+
     // Sessions
     var showSessionReportAfterStream: Bool = false
     var sessionReportDefaultVersion: Int = 0
@@ -1325,6 +1345,14 @@ struct AppSettings: Codable, Equatable {
         case streamKeyboardButtonPosition
         case streamKeyboardClearConfirmationDisabled
         case showAntiAfkIndicator
+        case suppressAllPopups
+        case showAssistToasts
+        case showSessionTimerAlerts
+        case showControllerTouchPrompt
+        case showInputModePrompts
+        case showStreamNotices
+        case showUpdateAndChangelogPopups
+        case showFirstLaunchStreamGuide
         case showSessionReportAfterStream
         case sessionReportDefaultVersion
         case sessionClockShowEveryMinutes
@@ -1429,7 +1457,7 @@ struct AppSettings: Codable, Equatable {
         sessionCounterEnabled = try container.decodeIfPresent(Bool.self, forKey: .sessionCounterEnabled) ?? true
         ageRequirementAccepted = try container.decodeIfPresent(Bool.self, forKey: .ageRequirementAccepted) ?? false
         keepMicEnabled = try container.decodeIfPresent(Bool.self, forKey: .keepMicEnabled) ?? false
-        showStatsOverlay = try container.decodeIfPresent(Bool.self, forKey: .showStatsOverlay) ?? true
+        showStatsOverlay = try container.decodeIfPresent(Bool.self, forKey: .showStatsOverlay) ?? false
         hideServerSelector = try container.decodeIfPresent(Bool.self, forKey: .hideServerSelector) ?? false
         nerdMode = try container.decodeIfPresent(Bool.self, forKey: .nerdMode) ?? false
         queueLiveActivitiesEnabled = try container.decodeIfPresent(Bool.self, forKey: .queueLiveActivitiesEnabled) ?? true
@@ -1455,6 +1483,14 @@ struct AppSettings: Codable, Equatable {
         streamKeyboardButtonPosition = try container.decodeIfPresent(NormalizedPoint.self, forKey: .streamKeyboardButtonPosition) ?? .trailingCenter
         streamKeyboardClearConfirmationDisabled = try container.decodeIfPresent(Bool.self, forKey: .streamKeyboardClearConfirmationDisabled) ?? false
         showAntiAfkIndicator = try container.decodeIfPresent(Bool.self, forKey: .showAntiAfkIndicator) ?? false
+        suppressAllPopups = try container.decodeIfPresent(Bool.self, forKey: .suppressAllPopups) ?? false
+        showAssistToasts = try container.decodeIfPresent(Bool.self, forKey: .showAssistToasts) ?? false
+        showSessionTimerAlerts = try container.decodeIfPresent(Bool.self, forKey: .showSessionTimerAlerts) ?? false
+        showControllerTouchPrompt = try container.decodeIfPresent(Bool.self, forKey: .showControllerTouchPrompt) ?? false
+        showInputModePrompts = try container.decodeIfPresent(Bool.self, forKey: .showInputModePrompts) ?? false
+        showStreamNotices = try container.decodeIfPresent(Bool.self, forKey: .showStreamNotices) ?? false
+        showUpdateAndChangelogPopups = try container.decodeIfPresent(Bool.self, forKey: .showUpdateAndChangelogPopups) ?? false
+        showFirstLaunchStreamGuide = try container.decodeIfPresent(Bool.self, forKey: .showFirstLaunchStreamGuide) ?? false
         showSessionReportAfterStream = try container.decodeIfPresent(Bool.self, forKey: .showSessionReportAfterStream) ?? false
         sessionReportDefaultVersion = try container.decodeIfPresent(Int.self, forKey: .sessionReportDefaultVersion) ?? 0
         sessionClockShowEveryMinutes = try container.decodeIfPresent(Int.self, forKey: .sessionClockShowEveryMinutes) ?? 60
@@ -1498,7 +1534,7 @@ struct AppSettings: Codable, Equatable {
         gameLanguage: "en_US",
         enableL4S: false,
         keepMicEnabled: false,
-        showStatsOverlay: true,
+        showStatsOverlay: false,
         hideServerSelector: false,
         queueLiveActivitiesEnabled: true,
         selectedProviderIdpId: "PDiAhv2kJTFeQ7WOPqiQ2tRZ7lGhR2X11dXvM4TZSxg",
@@ -9237,7 +9273,7 @@ final class OpenNOWStore: ObservableObject {
         guard let accumulator = sessionReportAccumulator else { return }
         sessionReportAccumulator = nil
         sessionReportSessionId = nil
-        guard settings.showSessionReportAfterStream, let report = accumulator.finish() else { return }
+        guard settings.allowsSessionReport, let report = accumulator.finish() else { return }
         logger.notice(
             "session report reason=\(reason, privacy: .public) score=\(report.score) samples=\(report.sampleCount)"
         )

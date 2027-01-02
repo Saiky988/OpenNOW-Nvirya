@@ -4,12 +4,15 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -60,6 +63,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.opencloudgaming.opennow.ui.theme.LocalReduceMotion
+import com.opencloudgaming.opennow.ui.theme.OpenNowMotion
+import com.opencloudgaming.opennow.ui.theme.OpenNowPalette
+import com.opencloudgaming.opennow.ui.theme.isOpenNowDarkSurface
 import kotlin.math.roundToInt
 
 private enum class MainTab(val label: Int) {
@@ -85,91 +91,149 @@ internal fun AppBottomTabs(
     }
     val colors = MaterialTheme.colorScheme
     val haptics = LocalOpenNowHaptics.current
+    val dark = isOpenNowDarkSurface()
+    val reduce = LocalReduceMotion.current
+    val activeTab = when {
+        page == AppPage.Home && !browseActive -> MainTab.Home
+        page == AppPage.Home && browseActive -> MainTab.Browse
+        page == AppPage.Library -> MainTab.Library
+        page == AppPage.Settings -> MainTab.Settings
+        else -> MainTab.Home
+    }
+    val indicatorPos by animateFloatAsState(
+        targetValue = activeTab.ordinal.toFloat(),
+        animationSpec = if (reduce) snap() else spring(dampingRatio = 0.82f, stiffness = 540f),
+        label = "bottom-tab-indicator",
+    )
     Column(
         Modifier
             .fillMaxWidth()
-            .background(colors.surface.copy(alpha = 0.98f)),
+            .background(if (dark) OpenNowPalette.Panel else OpenNowPalette.LightPanel),
     ) {
-        HorizontalDivider(thickness = 0.5.dp, color = colors.outlineVariant)
-        Row(
+        HorizontalDivider(
+            thickness = 0.5.dp,
+            color = if (dark) OpenNowPalette.PanelHairline else OpenNowPalette.LightHairline,
+        )
+        Box(
             Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(58.dp)
-                .selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
+                .height(60.dp),
         ) {
-            MainTab.entries.forEach { tab ->
-                val selected = when (tab) {
-                    MainTab.Home -> page == AppPage.Home && !browseActive
-                    MainTab.Browse -> page == AppPage.Home && browseActive
-                    MainTab.Library -> page == AppPage.Library
-                    MainTab.Settings -> page == AppPage.Settings
-                }
-                val tint = if (selected) colors.primary else colors.onSurfaceVariant
-                var tabFocused by remember { mutableStateOf(false) }
-                Column(
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .matchParentSize(),
+            ) {
+                val count = MainTab.entries.size
+                val slotWidthPx = constraints.maxWidth.toFloat() / count
+                Box(
                     Modifier
-                        .weight(1f)
+                        .width(maxWidth / count)
                         .fillMaxHeight()
-                        .padding(horizontal = 4.dp, vertical = 4.dp)
-                        .controllerFocusRing(focused = tabFocused, cornerRadius = 10.dp, color = colors.primary)
-                        .onFocusChanged { tabFocused = it.isFocused }
-                        .selectable(selected = selected, role = Role.Tab) {
-                            haptics?.play(HapticCue.Activate)
-                            when (tab) {
-                                MainTab.Home -> onNavigate(AppPage.Home)
-                                MainTab.Browse -> onBrowse()
-                                MainTab.Library -> onNavigate(AppPage.Library)
-                                MainTab.Settings -> onNavigate(AppPage.Settings)
-                            }
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        when (tab) {
-                            MainTab.Home -> Icon(
-                                if (selected) Icons.Rounded.Home else Icons.Outlined.Home,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(23.dp),
-                            )
-                            MainTab.Browse -> Icon(
-                                if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(21.dp),
-                            )
-                            MainTab.Library -> Icon(
-                                painterResource(R.drawable.ic_tab_library),
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(21.dp),
-                            )
-                            MainTab.Settings -> Icon(
-                                painterResource(R.drawable.ic_tab_settings),
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(21.dp),
-                            )
-                        }
-                        if (tab == MainTab.Settings && hasMessage) {
-                            NavigationNotificationDot(
-                                Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 5.dp, y = (-2).dp),
-                            )
-                        }
-                    }
-                    Text(
-                        stringResource(tab.label),
-                        color = tint,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        .padding(horizontal = 6.dp)
+                        .offset { IntOffset((slotWidthPx * indicatorPos).roundToInt(), 0) }
+                        .background(
+                            color = colors.primary.copy(alpha = if (dark) 0.14f else 0.10f),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+                        ),
+                )
+            }
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MainTab.entries.forEach { tab ->
+                    val selected = tab == activeTab
+                    val tint by animateColorAsState(
+                        targetValue = if (selected) colors.primary else colors.onSurfaceVariant,
+                        animationSpec = if (reduce) snap() else tween(OpenNowMotion.DurationFast),
+                        label = "bottom-tab-tint",
                     )
+                    var tabFocused by remember { mutableStateOf(false) }
+                    val source = remember { MutableInteractionSource() }
+                    val pressed by source.collectIsPressedAsState()
+                    val pressScale by animateFloatAsState(
+                        targetValue = if (pressed && !reduce) 0.94f else if (tabFocused && !reduce) 1.03f else 1f,
+                        animationSpec = if (reduce) snap() else spring(dampingRatio = 0.72f, stiffness = 620f),
+                        label = "bottom-tab-scale",
+                    )
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(horizontal = 2.dp, vertical = 4.dp)
+                            .graphicsLayer {
+                                scaleX = pressScale
+                                scaleY = pressScale
+                            }
+                            .controllerFocusRing(focused = tabFocused, cornerRadius = 14.dp, color = colors.primary)
+                            .onFocusChanged { tabFocused = it.isFocused }
+                            .selectable(
+                                selected = selected,
+                                interactionSource = source,
+                                indication = null,
+                                role = Role.Tab,
+                            ) {
+                                haptics?.play(HapticCue.Activate)
+                                when (tab) {
+                                    MainTab.Home -> onNavigate(AppPage.Home)
+                                    MainTab.Browse -> onBrowse()
+                                    MainTab.Library -> onNavigate(AppPage.Library)
+                                    MainTab.Settings -> onNavigate(AppPage.Settings)
+                                }
+                            },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            when (tab) {
+                                MainTab.Home -> Icon(
+                                    if (selected) Icons.Rounded.Home else Icons.Outlined.Home,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                MainTab.Browse -> Icon(
+                                    if (selected) Icons.Rounded.GridView else Icons.Outlined.GridView,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(21.dp),
+                                )
+                                MainTab.Library -> Icon(
+                                    painterResource(R.drawable.ic_tab_library),
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                MainTab.Settings -> Icon(
+                                    painterResource(R.drawable.ic_tab_settings),
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                            if (tab == MainTab.Settings && hasMessage) {
+                                NavigationNotificationDot(
+                                    Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(x = 5.dp, y = (-2).dp),
+                                )
+                            }
+                        }
+                        Text(
+                            stringResource(tab.label),
+                            color = tint,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
             }
         }
@@ -223,6 +287,7 @@ private fun MaterialTabs(page: AppPage, browseActive: Boolean, hasMessage: Boole
     val accent = colors.primary
     val selectedFill = accent.copy(alpha = 0.14f)
     val selectedInk = accent
+    val reduce = LocalReduceMotion.current
     Row(Modifier.fillMaxWidth().selectableGroup().height(IntrinsicSize.Min),
         verticalAlignment = Alignment.CenterVertically) {
         MainTab.entries.forEach { tab ->
@@ -232,11 +297,23 @@ private fun MaterialTabs(page: AppPage, browseActive: Boolean, hasMessage: Boole
                 MainTab.Library -> page == AppPage.Library
                 MainTab.Settings -> page == AppPage.Settings
             }
-            val ink = if (selected) selectedInk else colors.onSurfaceVariant
+            val ink by animateColorAsState(
+                if (selected) selectedInk else colors.onSurfaceVariant,
+                animationSpec = if (reduce) snap() else tween(OpenNowMotion.DurationFast),
+                label = "material-tab-ink",
+            )
+            val source = remember { MutableInteractionSource() }
+            val pressed by source.collectIsPressedAsState()
+            val scale by animateFloatAsState(
+                if (pressed && !reduce) 0.95f else 1f,
+                animationSpec = if (reduce) snap() else spring(dampingRatio = 0.72f, stiffness = 620f),
+                label = "material-tab-scale",
+            )
             Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
                 .tabFocus()
                 .background(if (selected) selectedFill else Color.Transparent)
-                .selectable(selected, role = Role.Tab) { onSelect(tab) },
+                .selectable(selected, interactionSource = source, indication = null, role = Role.Tab) { onSelect(tab) },
                 contentAlignment = Alignment.Center) {
                 Column(Modifier.padding(horizontal = 4.dp, vertical = 5.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,

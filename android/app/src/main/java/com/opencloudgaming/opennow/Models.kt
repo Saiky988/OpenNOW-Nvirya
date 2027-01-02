@@ -718,7 +718,7 @@ data class AppSettings(
     val streamKeyboardClearConfirmationDisabled: Boolean = false,
     val streamKeyboardButtonPosition: StreamKeyboardButtonPosition = StreamKeyboardButtonPosition(),
     val showAntiAfkIndicator: Boolean = true,
-    val showStatsOnLaunch: Boolean = true,
+    val showStatsOnLaunch: Boolean = false,
     val streamStatsStyle: StreamStatsStyle = StreamStatsStyle.Compact,
     val streamStatsPosition: StreamStatsPosition = StreamStatsPosition.Right,
     /** Normalized top-left status position; null keeps the selected left/center/right preset. */
@@ -774,7 +774,7 @@ data class AppSettings(
     val favoriteGameIds: List<String> = emptyList(),
     val defaultGameVariantIds: Map<String, String> = emptyMap(),
     val sessionCounterEnabled: Boolean = true,
-    val showSessionReportAfterStream: Boolean = true,
+    val showSessionReportAfterStream: Boolean = false,
     /** One-time migration enabling the score report; subsequent user opt-outs are preserved. */
     val sessionReportDefaultVersion: Int = 0,
     /** 1.6.4 resets the previously automatic NVST opt-in once, including APK upgrades. */
@@ -791,7 +791,15 @@ data class AppSettings(
     val androidStreamGuideDismissed: Boolean = false,
     val androidPhysicalControllerPromptDismissed: Boolean = false,
     val discordRichPresence: Boolean = false,
-    val autoCheckForUpdates: Boolean = true,
+    val autoCheckForUpdates: Boolean = false,
+    val suppressAllPopups: Boolean = false,
+    val showAssistToasts: Boolean = false,
+    val showSessionTimerAlerts: Boolean = false,
+    val showControllerTouchPrompt: Boolean = false,
+    val showInputModePrompts: Boolean = false,
+    val showStreamNotices: Boolean = false,
+    val showUpdateAndChangelogPopups: Boolean = false,
+    val showFirstLaunchStreamGuide: Boolean = false,
     val allowEscapeToExitFullscreen: Boolean = false,
     val nativeLowLatencyDecoder: Boolean = false,
     /** Playback route for new streams; false uses Android's standard media output path. */
@@ -811,7 +819,17 @@ data class AppSettings(
     val developerOptionsUnlocked: Boolean = false,
     /** Masks account and ownership presentation for screenshots and demonstrations. */
     val demoMode: Boolean = false,
-)
+) {
+    val allowsPopups: Boolean get() = !suppressAllPopups
+    val allowsAssistToasts: Boolean get() = !suppressAllPopups && showAssistToasts
+    val allowsSessionTimerAlerts: Boolean get() = !suppressAllPopups && showSessionTimerAlerts
+    val allowsControllerPrompt: Boolean get() = !suppressAllPopups && showControllerTouchPrompt
+    val allowsInputModePrompt: Boolean get() = !suppressAllPopups && showInputModePrompts
+    val allowsStreamNotices: Boolean get() = !suppressAllPopups && showStreamNotices
+    val allowsUpdateAndChangelog: Boolean get() = !suppressAllPopups && showUpdateAndChangelogPopups
+    val allowsFirstLaunchGuide: Boolean get() = !suppressAllPopups && showFirstLaunchStreamGuide
+    val allowsSessionReport: Boolean get() = !suppressAllPopups && showSessionReportAfterStream
+}
 
 internal const val MIN_GAME_CARD_SCALE = 0.75f
 internal const val MAX_GAME_CARD_SCALE = 1.4f

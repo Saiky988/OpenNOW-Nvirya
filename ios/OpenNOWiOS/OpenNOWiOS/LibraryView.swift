@@ -4,6 +4,8 @@ struct LibraryView: View {
     @EnvironmentObject private var store: OpenNOWStore
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var switcherNamespace
     @StateObject private var presentation = LibraryPresentationModel()
     @State private var criteria = LibraryScreenCriteria()
     @State private var layout = LibraryLayout.grid
@@ -205,17 +207,24 @@ struct LibraryView: View {
     ) -> some View {
         Button {
             Haptics.light()
-            withAnimation(OpenNOWMotion.fast) { action() }
+            if reduceMotion {
+                action()
+            } else {
+                withAnimation(OpenNOWMotion.standard) { action() }
+            }
         } label: {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(selected ? OpenNOWPalette.textPrimary : OpenNOWPalette.textMuted)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 36)
-                .background(
-                    selected ? OpenNOWPalette.surfaceInset : Color.clear,
-                    in: RoundedRectangle(cornerRadius: 9, style: .continuous)
-                )
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 9, style: .continuous)
+                            .fill(OpenNOWPalette.surfaceInset)
+                            .matchedGeometryEffect(id: "libraryTabIndicator", in: switcherNamespace)
+                    }
+                }
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -252,6 +261,7 @@ struct LibraryView: View {
                     gameTile(item)
                 }
             }
+            .transition(reduceMotion ? .identity : .opacity)
         } else {
             LazyVStack(spacing: 0) {
                 ForEach(presentation.items) { item in
@@ -260,6 +270,7 @@ struct LibraryView: View {
                     Divider().padding(.leading, 76)
                 }
             }
+            .transition(reduceMotion ? .identity : .opacity)
         }
     }
 

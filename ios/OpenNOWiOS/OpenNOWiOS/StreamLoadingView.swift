@@ -5,6 +5,7 @@ struct StreamLoadingView: View {
   @EnvironmentObject private var store: OpenNOWStore
   @Environment(\.openNowAccent) private var accent
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var isAdMuted = false
   @State private var pendingEnd: SessionEndTarget?
   @State private var pulse = false
@@ -42,8 +43,17 @@ struct StreamLoadingView: View {
         .ignoresSafeArea(edges: coversBottomBar ? .all : [.top, .leading, .trailing])
     }
     .onAppear {
+      guard !isPastQueue, !reduceMotion else {
+        pulse = false
+        return
+      }
       withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
         pulse = true
+      }
+    }
+    .onChangeCompat(of: isPastQueue) { past in
+      if past || reduceMotion {
+        withAnimation(.linear(duration: 0.1)) { pulse = false }
       }
     }
     .confirmationDialog(
@@ -66,19 +76,22 @@ struct StreamLoadingView: View {
     ZStack {
       Color(hex: 0x080A0D)
 
-      if let game = store.activeSession?.game {
-        GameArtworkView(game: game, iconSize: 64, role: .queue)
-          .scaledToFill()
-          .blur(radius: 52)
-          .opacity(0.36)
-          .clipped()
-      }
+      // Zero heavy GPU blur: crisp static Obsidian scrim keeps VideoToolbox/WebRTC init fast
+      RadialGradient(
+        stops: [
+          .init(color: accent.color.opacity(0.10), location: 0.0),
+          .init(color: Color(hex: 0x080A0D).opacity(0.0), location: 0.65)
+        ],
+        center: .top,
+        startRadius: 20,
+        endRadius: 420
+      )
 
       LinearGradient(
         stops: [
-          .init(color: Color(hex: 0x080A0D).opacity(0.55), location: 0.0),
-          .init(color: Color(hex: 0x080A0D).opacity(0.72), location: 0.5),
-          .init(color: Color(hex: 0x080A0D).opacity(0.94), location: 1.0)
+          .init(color: Color(hex: 0x080A0D).opacity(0.85), location: 0.0),
+          .init(color: Color(hex: 0x080A0D).opacity(0.95), location: 0.55),
+          .init(color: Color(hex: 0x080A0D), location: 1.0)
         ],
         startPoint: .top,
         endPoint: .bottom
@@ -392,11 +405,11 @@ struct QueueActionButtonStyle: ButtonStyle {
 
   func makeBody(configuration: Configuration) -> some View {
     let isDestructive = configuration.role == .destructive
-    let fg: Color = isDestructive ? Color(red: 1.0, green: 0.45, blue: 0.45) : .white
+    let fg: Color = isDestructive ? Color(hex: 0xFFB8BF) : Color(hex: 0xF4F6F8)
     let bg: Color = isDestructive
-      ? Color.red.opacity(configuration.isPressed ? 0.30 : 0.18)
-      : Color.white.opacity(configuration.isPressed ? 0.22 : 0.12)
-    let border: Color = isDestructive ? Color.red.opacity(0.32) : Color.white.opacity(0.16)
+      ? Color(hex: 0x33181C).opacity(configuration.isPressed ? 0.85 : 1.0)
+      : Color(hex: 0x1C212A).opacity(configuration.isPressed ? 0.82 : 1.0)
+    let border: Color = isDestructive ? Color(hex: 0xFFB8BF).opacity(0.28) : Color.white.opacity(0.12)
 
     configuration.label
       .font(.subheadline.weight(.semibold))
@@ -408,6 +421,8 @@ struct QueueActionButtonStyle: ButtonStyle {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
           .strokeBorder(border, lineWidth: 1)
       )
+      .scaleEffect(configuration.isPressed ? 0.985 : 1.0)
+      .animation(OpenNOWMotion.fast, value: configuration.isPressed)
       .frame(minWidth: OpenNOWSpacing.hitTarget, minHeight: OpenNOWSpacing.hitTarget)
       .contentShape(Rectangle())
   }

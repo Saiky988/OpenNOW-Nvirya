@@ -1,5 +1,6 @@
 import Combine
 import CoreGraphics
+import CoreImage
 import CoreMotion
 import Foundation
 import SwiftUI
@@ -167,7 +168,78 @@ enum NviryaTr {
         "Opts": "Ô",
         "Cnt": "Lần",
         "Rep": "Lặp",
-        "Tap, Hold or Swipe anywhere": "Chạm, Giữ hoặc Vuốt trên màn hình"
+        "Tap, Hold or Swipe anywhere": "Chạm, Giữ hoặc Vuốt trên màn hình",
+        "HUD & Aim": "HUD & Ngắm",
+        "Screen": "Màn hình",
+        "Screenshot": "Chụp ảnh",
+        "Macro": "Macro",
+        "Recorder": "Ghi thao tác",
+        "Tips": "Hướng dẫn",
+        "HUD Telemetry": "HUD thông số 3 đồ thị",
+        "HUD Mode": "Chế độ HUD",
+        "HUD Corner": "Góc neo HUD",
+        "HUD Opacity": "Độ rõ HUD",
+        "UI Scale": "Tỉ lệ giao diện",
+        "Button Scale": "Tỉ lệ nút Macro",
+        "Battery Saver": "Tiết kiệm pin (Eco)",
+        "Auto Eco Guard": "Tự giảm tải nhiệt/FPS",
+        "Keep Screen Awake": "Giữ sáng màn hình",
+        "Silent Mode": "Chế độ im lặng (nghe nhạc nền)",
+        "Audio Boost": "Khuếch đại âm lượng",
+        "Anti-Clip Limiter": "Chống rè âm thanh",
+        "Audio EQ": "Cân bằng âm (EQ)",
+        "Latency Mode": "Chế độ độ trễ",
+        "Freeze Guard": "Tự hồi phục khi đơ (>3s)",
+        "Recover Stream": "Hồi phục luồng",
+        "Hold to Compare": "Giữ để so sánh gốc",
+        "Color Tint": "Ám màu (14)",
+        "Hue": "Sắc độ (Hue)",
+        "Sepia": "Cổ điển (Sepia)",
+        "Grayscale": "Đen trắng",
+        "Live Sharpen": "Làm nét (CAS)",
+        "Sharpen Eco": "Làm nét tiết kiệm",
+        "Save Preset": "Lưu bộ lọc",
+        "User Presets": "Bộ lọc đã lưu",
+        "View Zoom": "Phóng to khung hình",
+        "Pan X": "Dịch ngang X",
+        "Pan Y": "Dịch dọc Y",
+        "Reset View": "Đặt lại góc nhìn",
+        "Floating Camera": "Nút chụp nổi",
+        "Capture Now": "Chụp ngay",
+        "Shot Scale": "Độ phân giải (2K)",
+        "Shot Sharpness": "Độ nét ảnh chụp",
+        "Bake Filters": "Gắn bộ lọc màu",
+        "Format": "Định dạng",
+        "Clean UI Shot": "Ẩn UI khi chụp",
+        "Free Drag Buttons": "Kéo nút tự do",
+        "Auto-Arrange": "Tự xếp chống đè",
+        "Macro Ripples": "Hiệu ứng gợn sóng",
+        "Pixel Guard": "Tự dừng khi màn đen (beta)",
+        "Pause on Touch": "Tạm dừng khi chạm",
+        "Pause Radius": "Bán kính tạm dừng",
+        "Resume Delay": "Chờ chạy lại (ms)",
+        "Global Max Min": "Giới hạn tối đa (phút)",
+        "Chain Next": "Nối tiếp Macro",
+        "Start Delay": "Độ trễ đầu (ms)",
+        "Show Label": "Hiện nhãn nút",
+        "Game Profile": "Hồ sơ game",
+        "1:1 Recorder": "Ghi 1:1 (Giữ thực)",
+        "Templates": "Thư viện mẫu",
+        "Save Template": "Lưu thành mẫu",
+        "Create Button": "Tạo nút Macro",
+        "Import JSON File": "Nhập file .json",
+        "Stealth Dot": "Thu gọn chấm nhỏ",
+        "Crosshair X": "Lệch tâm X (%)",
+        "Crosshair Y": "Lệch tâm Y (%)",
+        "Quick Macros": "Macro nhanh",
+        "Export Backup": "Sao lưu toàn bộ",
+        "Import Backup": "Khôi phục JSON",
+        "Share": "Chia sẻ",
+        "No matching tips": "Không có hướng dẫn phù hợp",
+        "Save": "Lưu",
+        "Close": "Đóng",
+        "Reset": "Đặt lại",
+        "Countdown": "Đếm ngược"
     ]
 
     private static let zh: [String: String] = [
@@ -301,7 +373,78 @@ enum NviryaTr {
         "Opts": "选项",
         "Cnt": "次数",
         "Rep": "重复",
-        "Tap, Hold or Swipe anywhere": "点击、长按或滑动录制步骤"
+        "Tap, Hold or Swipe anywhere": "点击、长按或滑动录制步骤",
+        "HUD & Aim": "监控与瞄准",
+        "Screen": "屏幕缩放",
+        "Screenshot": "2K 截图",
+        "Macro": "宏设置",
+        "Recorder": "1:1 录制",
+        "Tips": "使用说明",
+        "HUD Telemetry": "三图实时监控 HUD",
+        "HUD Mode": "HUD 模式",
+        "HUD Corner": "HUD 停靠角落",
+        "HUD Opacity": "HUD 透明度",
+        "UI Scale": "界面缩放",
+        "Button Scale": "宏按钮缩放",
+        "Battery Saver": "省电模式 (Eco)",
+        "Auto Eco Guard": "自动温控/低帧省电",
+        "Keep Screen Awake": "保持屏幕常亮",
+        "Silent Mode": "静音模式（保留后台音乐）",
+        "Audio Boost": "音量增益",
+        "Anti-Clip Limiter": "防爆音限幅",
+        "Audio EQ": "均衡器 (EQ)",
+        "Latency Mode": "串流延迟模式",
+        "Freeze Guard": "卡顿自动恢复 (>3秒)",
+        "Recover Stream": "立即恢复画面",
+        "Hold to Compare": "按住对比原图",
+        "Color Tint": "14 款色调",
+        "Hue": "色相",
+        "Sepia": "复古暖褐",
+        "Grayscale": "灰度",
+        "Live Sharpen": "实时锐化",
+        "Sharpen Eco": "轻量锐化",
+        "Save Preset": "保存预设",
+        "User Presets": "自定义预设",
+        "View Zoom": "画面缩放",
+        "Pan X": "水平偏移 X",
+        "Pan Y": "垂直偏移 Y",
+        "Reset View": "重置画面",
+        "Floating Camera": "悬浮截图键",
+        "Capture Now": "立即截图",
+        "Shot Scale": "输出倍率 (2K)",
+        "Shot Sharpness": "截图锐化",
+        "Bake Filters": "保留色彩滤镜",
+        "Format": "图片格式",
+        "Clean UI Shot": "纯净无界面截图",
+        "Free Drag Buttons": "自由拖动按钮",
+        "Auto-Arrange": "自动防重叠排列",
+        "Macro Ripples": "点击波纹特效",
+        "Pixel Guard": "黑屏自动停止 (beta)",
+        "Pause on Touch": "触控时暂停",
+        "Pause Radius": "暂停半径",
+        "Resume Delay": "恢复延迟 (ms)",
+        "Global Max Min": "全局最长运行 (分钟)",
+        "Chain Next": "串联下一宏",
+        "Start Delay": "启动延迟 (ms)",
+        "Show Label": "显示标签",
+        "Game Profile": "游戏配置",
+        "1:1 Recorder": "1:1 实时按住录制",
+        "Templates": "模板库",
+        "Save Template": "保存模板",
+        "Create Button": "生成宏按钮",
+        "Import JSON File": "导入 .json 文件",
+        "Stealth Dot": "隐藏为小圆点",
+        "Crosshair X": "准星 X 偏移 (%)",
+        "Crosshair Y": "准星 Y 偏移 (%)",
+        "Quick Macros": "快捷宏",
+        "Export Backup": "导出完整备份",
+        "Import Backup": "恢复备份 JSON",
+        "Share": "分享",
+        "No matching tips": "暂无相关说明",
+        "Save": "保存",
+        "Close": "关闭",
+        "Reset": "重置",
+        "Countdown": "倒计时"
     ]
 }
 
@@ -394,6 +537,148 @@ enum NviryaFilters {
         ("Cyan", 0x64D2FF),
         ("White", 0xFFFFFF)
     ]
+
+    static let namedTints: [(id: String, name: String, hex: UInt32?)] = [
+        ("", "None", nil),
+        ("warm_gold", "Warm Gold", 0xFFC855),
+        ("amber_sunset", "Amber Sunset", 0xFF963C),
+        ("sakura_pink", "Sakura Pink", 0xFF91C3),
+        ("pastel_rose", "Pastel Rose", 0xFFAEC9),
+        ("crimson_mist", "Crimson Mist", 0xF54655),
+        ("aqua_crystal", "Aqua Crystal", 0x46D7FF),
+        ("arctic_ice", "Arctic Ice", 0xA5E1FF),
+        ("teal_cinema", "Teal Cinema", 0x37B9CD),
+        ("emerald_jade", "Emerald Jade", 0x46CD87),
+        ("eye_amber", "Eye Comfort", 0xFFAF5F),
+        ("neon_violet", "Neon Violet", 0xBE5AFF),
+        ("crt_purple", "Retro Purple", 0x9B6BFF),
+        ("moon_silver", "Moon Silver", 0xC8D8F0)
+    ]
+
+    static func tintHex(for id: String) -> UInt32? {
+        namedTints.first(where: { $0.id == id })?.hex
+    }
+}
+
+struct NviryaUserFilterPreset: Codable, Identifiable, Equatable {
+    var id: String = UUID().uuidString
+    var name: String
+    var contrast: Double = 1.0
+    var saturation: Double = 1.0
+    var brightness: Double = 0.0
+    var hueDeg: Double = 0.0
+    var sepia: Double = 0.0
+    var grayscale: Double = 0.0
+    var tintId: String = ""
+    var tintAlpha: Double = 0.0
+    var vignette: Double = 0.0
+    var sharpen: Double = 0.0
+}
+
+// MARK: - 1:1 Active-Hold Raw Event & Separate Template Library
+
+struct NviryaRawEvent: Codable, Equatable {
+    var t: Double      // ms since recording start
+    var phase: UInt8   // 0 down, 1 move, 2 up, 3 cancel
+    var x: Double      // 0..100 %
+    var y: Double      // 0..100 %
+    var slot: Int = 0
+}
+
+struct NviryaMacroTemplate: Codable, Identifiable, Equatable {
+    var id: String = UUID().uuidString
+    var name: String = "Template"
+    var gameProfile: String = "all"
+    var createdAt: Double = Date().timeIntervalSince1970
+    var durationMs: Double = 0
+    var ev: [NviryaRawEvent] = []
+}
+
+struct NviryaMacroRipple: Identifiable, Equatable {
+    let id: UUID = UUID()
+    let xPct: Double
+    let yPct: Double
+    let colorHex: UInt32
+    let createdAt: Double
+}
+
+struct NviryaTipItem: Identifiable {
+    let id: String
+    let group: String
+    let titleEN: String
+    let titleVI: String
+    let titleZH: String
+    let bodyEN: String
+    let bodyVI: String
+    let bodyZH: String
+
+    func title(_ lang: NviryaLang) -> String {
+        switch lang.resolved {
+        case .vi: return titleVI
+        case .zh: return titleZH
+        default: return titleEN
+        }
+    }
+    func body(_ lang: NviryaLang) -> String {
+        switch lang.resolved {
+        case .vi: return bodyVI
+        case .zh: return bodyZH
+        default: return bodyEN
+        }
+    }
+}
+
+enum NviryaTips {
+    static let all: [NviryaTipItem] = [
+        .init(id: "g_quick", group: "general", titleEN: "Quick Modes & Quick Ball", titleVI: "Chế độ nhanh & Nút cầu nổi", titleZH: "快捷模式与悬浮球",
+              bodyEN: "Tap Quick Ball to open Assist, double-tap to unstick touch, or long-press for Quick Macros drawer.",
+              bodyVI: "Chạm nút cầu để mở Hỗ trợ, chạm đúp để gỡ kẹt cảm ứng, nhấn giữ để mở ngăn Macro nhanh.",
+              bodyZH: "单击悬浮球打开菜单，双击释放卡死触控，长按弹出快捷宏抽屉。"),
+        .init(id: "g_eco", group: "general", titleEN: "Battery Saver & Auto Eco", titleVI: "Tiết kiệm pin & Tự giảm tải", titleZH: "省电与自动温控",
+              bodyEN: "Auto Eco steps through 3 levels if FPS drops (<26/<22/<16) or battery ≤20%, pausing blur and ripple effects.",
+              bodyVI: "Tự giảm tải có 3 mức khi FPS tụt (<26/<22/<16) hoặc pin ≤20%, tự tắt hiệu ứng mờ và gợn sóng.",
+              bodyZH: "当帧率低于 26/22/16 或电量 ≤20% 时自动切换 3 级省电，减少特效开销。"),
+        .init(id: "g_audio", group: "general", titleEN: "Silent Mode, Boost & EQ", titleVI: "Im lặng, Khuếch đại & EQ", titleZH: "静音、增益与均衡器",
+              bodyEN: "Silent mode mixes game audio at 0% so YouTube/music keep playing. EQ/Limiter nodes stay detached when flat & 1.0x (0% DSP CPU).",
+              bodyVI: "Chế độ im lặng tắt tiếng game để nghe nhạc nền. Khi để Flat và 1.0x, DSP được ngắt hoàn toàn (0% CPU).",
+              bodyZH: "静音模式允许后台音乐继续播放；Flat 且 1.0x 时完全卸载 DSP 节点（零额外占用）。"),
+        .init(id: "g_latency", group: "general", titleEN: "Latency Mode & Freeze Guard", titleVI: "Độ trễ & Chống đơ khung hình", titleZH: "延迟模式与卡顿恢复",
+              bodyEN: "Freeze Guard watches decoded frames; if stalled >3s it requests a recovery keyframe automatically. You can also tap Recover Stream manually.",
+              bodyVI: "Chống đơ theo dõi khung hình giải mã; nếu đứng >3s sẽ tự yêu cầu keyframe khôi phục hoặc bấm Hồi phục luồng.",
+              bodyZH: "卡顿保护监控解码帧数，停滞超过 3 秒自动请求关键帧恢复，也可手动点击恢复。"),
+        .init(id: "h_hud", group: "hud", titleEN: "3-Graph Telemetry HUD", titleVI: "HUD 3 đồ thị trực tiếp", titleZH: "三图监控 HUD",
+              bodyEN: "Shows FPS, PING and LAG sparklines. Drag anywhere to snap to 4 corners, or tap the HUD to cycle graphs/full/mini. Amber border flags spikes.",
+              bodyVI: "Hiển thị đồ thị FPS, PING, LAG. Kéo để neo 4 góc, chạm để đổi chế độ graphs/full/mini. Viền vàng báo giật/mất gói.",
+              bodyZH: "实时显示 FPS/PING/LAG 曲线，拖动吸附四角，点击切换三种模式，黄框提示波动。"),
+        .init(id: "h_aim", group: "hud", titleEN: "Crosshair Offset & Gyro Aim", titleVI: "Lệch tâm & Ngắm Gyro", titleZH: "准星偏移与陀螺仪",
+              bodyEN: "Shift crosshair X/Y for third-person games. Gyro uses CoreMotion rotation with smoothing, deadzone, invert Y and soft edge re-center.",
+              bodyVI: "Chỉnh X/Y cho game góc nhìn thứ 3. Gyro dùng cảm biến CoreMotion có vùng chết, làm mượt và tự đưa tay về giữa.",
+              bodyZH: "可微调准星 X/Y 偏移；陀螺仪支持平滑、死区、Y 轴反转和边缘自动回中。"),
+        .init(id: "p_fx", group: "picture", titleEN: "Filters, Compare & Presets", titleVI: "Bộ lọc, So sánh & Preset riêng", titleZH: "滤镜、对比与预设",
+              bodyEN: "Use 24 studio presets plus 14 tints, hue/sepia/grayscale/vignette and sharpening. Hold 'Compare' to preview the raw feed. Everything bypasses GPU when Off.",
+              bodyVI: "24 bộ lọc, 14 tông màu, hue/sepia/làm nét. Giữ nút 'So sánh' để xem hình gốc. Khi tắt sẽ bỏ qua hoàn toàn xử lý GPU.",
+              bodyZH: "支持 24 款滤镜、14 种色调与锐化；按住对比原图；关闭时零 GPU 额外开销。"),
+        .init(id: "sc_zoom", group: "screen", titleEN: "View Zoom & Pan", titleVI: "Phóng to & Dịch khung hình", titleZH: "画面缩放与平移",
+              bodyEN: "Zoom up to 2.0x and pan X/Y locally without changing the WebRTC stream resolution. Great for reading small text or ultrawide cropping.",
+              bodyVI: "Phóng to tới 2.0x và dịch X/Y tại chỗ không làm đổi độ phân giải luồng gốc.",
+              bodyZH: "本地缩放最高 2.0x 与平移，不改变原始串流分辨率。"),
+        .init(id: "sh_2k", group: "screenshot", titleEN: "2K Screenshot Studio", titleVI: "Chụp ảnh Studio 2K", titleZH: "2K 截图工作室",
+              bodyEN: "Captures up to 2560px with optional filter baking and CoreImage unsharp clarifier. Clean UI temporarily hides overlays before saving or sharing.",
+              bodyVI: "Chụp tối đa 2560px kèm gắn bộ lọc màu và làm nét. Chế độ chụp sạch tạm ẩn mọi nút trước khi lưu hoặc chia sẻ.",
+              bodyZH: "最高输出 2560px，可选叠加滤镜与锐化，纯净模式会在截图前自动隐藏界面。"),
+        .init(id: "m_chain", group: "macro", titleEN: "Chains, Pause & Auto-Arrange", titleVI: "Nối chuỗi, Tạm dừng & Tự xếp", titleZH: "串联、暂停与自动排列",
+              bodyEN: "Macros can chain to another macro via chainId after delayMs. Pause-on-touch pauses near or on any finger tap. Pixel Guard stops on black fadeouts.",
+              bodyVI: "Macro có thể tự chạy tiếp Macro khác bằng chainId. Tạm dừng khi chạm giúp bạn giành lại điều khiển tức thì. Tự xếp chống đè nút.",
+              bodyZH: "支持宏串联、触控自动暂停、防重叠自动排列及黑屏自动停止保护。"),
+        .init(id: "r_1to1", group: "recorder", titleEN: "1:1 Active-Hold Recorder", titleVI: "Ghi 1:1 Giữ thực tế", titleZH: "1:1 实时按住录制",
+              bodyEN: "Records exact touch down/move/up timings with 30Hz hold keepalives into a separate template file so your main settings stay fast.",
+              bodyVI: "Ghi chính xác từng khoảnh khắc nhấn/giữ/vuốt (keepalive 30Hz) và lưu file mẫu riêng để không làm chậm cài đặt chính.",
+              bodyZH: "以 30Hz 保活精准录制按下/滑动/抬起轨迹，单独存储于模板文件避免拖慢配置。"),
+        .init(id: "l_studio", group: "lyre", titleEN: "Auto Lyre Studio", titleVI: "Phòng thu Đàn Lyre", titleZH: "风物之诗琴工作室",
+              bodyEN: "21-key live visualizer highlights played (emerald) and slipped (amber) keys. Supports UTF-8/UTF-16 JSON import, -10s/+10s seek, 3s countdown and 80% prefetch.",
+              bodyVI: "Bàn phím 21 nút nháy xanh (nốt chuẩn) / vàng (nốt trượt). Hỗ trợ nhập JSON UTF-8/16, tua -10s/+10s, đếm ngược 3s và tải trước ở 80%.",
+              bodyZH: "21 键实时亮灯（绿色正常/黄色滑音），支持 UTF-8/16 JSON 导入、快进退、3 秒倒计时与预加载。")
+    ]
 }
 
 // MARK: - Macro Models
@@ -470,6 +755,11 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
     var interval: Double = 40
     var loops: Int = 0
     var speed: Double = 1.0
+    var delayMs: Double = 0
+    var chainId: String = ""
+    var showLabel: Bool = true
+    var gameProfile: String = "all"
+    var templateId: String = ""
     var btnX: Double = 93
     var btnY: Double = 26
     var btnSize: Double = 44
@@ -481,8 +771,17 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
     var gameScope: String = "global"
     var autoStopMin: Int = 0
     var lockedPos: Bool = true
-    var schemaVersion: Int = 2
+    var schemaVersion: Int = 3
     var steps: [NviryaMacroStep] = []
+
+    static let profileOptions: [(String, String)] = [
+        ("all", "All"),
+        ("genshin", "Genshin"),
+        ("wuwa", "WuWa"),
+        ("hsr", "HSR"),
+        ("fps", "FPS"),
+        ("custom", "Custom")
+    ]
 
     static let colorSwatches: [(String, UInt32)] = [
         ("Emerald", 0x22D37D),
@@ -514,7 +813,8 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
     ]
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, on, mode, interval, loops, speed, btnX, btnY
+        case id, name, on, mode, interval, loops, speed, delayMs, chainId
+        case showLabel, gameProfile, templateId, btnX, btnY
         case btnSize, btnOpacity, btnColorHex, btnShape, btnIcon, hotkey
         case gameScope, autoStopMin, lockedPos, schemaVersion, steps
     }
@@ -527,6 +827,11 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
         interval: Double = 40,
         loops: Int = 0,
         speed: Double = 1.0,
+        delayMs: Double = 0,
+        chainId: String = "",
+        showLabel: Bool = true,
+        gameProfile: String = "all",
+        templateId: String = "",
         btnX: Double = 93,
         btnY: Double = 26,
         btnSize: Double = 44,
@@ -538,7 +843,7 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
         gameScope: String = "global",
         autoStopMin: Int = 0,
         lockedPos: Bool = true,
-        schemaVersion: Int = 2,
+        schemaVersion: Int = 3,
         steps: [NviryaMacroStep] = []
     ) {
         self.id = id
@@ -548,6 +853,11 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
         self.interval = interval
         self.loops = loops
         self.speed = speed
+        self.delayMs = delayMs
+        self.chainId = chainId
+        self.showLabel = showLabel
+        self.gameProfile = gameProfile
+        self.templateId = templateId
         self.btnX = btnX
         self.btnY = btnY
         self.btnSize = btnSize
@@ -573,6 +883,11 @@ struct NviryaMacro: Codable, Identifiable, Equatable {
         interval = try c.decodeIfPresent(Double.self, forKey: .interval) ?? interval
         loops = try c.decodeIfPresent(Int.self, forKey: .loops) ?? loops
         speed = try c.decodeIfPresent(Double.self, forKey: .speed) ?? speed
+        delayMs = try c.decodeIfPresent(Double.self, forKey: .delayMs) ?? delayMs
+        chainId = try c.decodeIfPresent(String.self, forKey: .chainId) ?? chainId
+        showLabel = try c.decodeIfPresent(Bool.self, forKey: .showLabel) ?? showLabel
+        gameProfile = try c.decodeIfPresent(String.self, forKey: .gameProfile) ?? gameProfile
+        templateId = try c.decodeIfPresent(String.self, forKey: .templateId) ?? templateId
         btnX = try c.decodeIfPresent(Double.self, forKey: .btnX) ?? btnX
         btnY = try c.decodeIfPresent(Double.self, forKey: .btnY) ?? btnY
         btnSize = try c.decodeIfPresent(Double.self, forKey: .btnSize) ?? btnSize
@@ -711,30 +1026,70 @@ struct NviryaLyreGridRect: Codable, Equatable {
 struct NviryaConfig: Codable, Equatable {
     var lang: NviryaLang = .auto
     var uiTheme: NviryaUITheme = .auto
+    var uiScale: Double = 100.0
+    var btnGlobalScale: Double = 100.0
     var threeFingerToggleUI: Bool = true
     var keepMacrosWhenUiHidden: Bool = true
     var hideUiWhenCapturing: Bool = true
     var quickBall: Bool = false
     var quickBallX: Double = 5
     var quickBallY: Double = 52
-    var sessionTimer: Bool = true
+    var sessionTimer: Bool = false
     var sessionLimitMin: Int = 60
     var afkGuard: Bool = false
+    var batterySaver: Bool = false
+    var autoEcoGuard: Bool = false
+    var wakeLockOn: Bool = false
     var oledDim: Double = 0.0
+
+    var silent: Bool = false
+    var audioBoost: Double = 1.0
+    var audioEq: String = "flat" // flat | voice | bass | crisp
+    var audioCompressor: Bool = false
+
+    var streamLatencyMode: String = "auto" // auto | low | smooth
+    var freezeGuard: Bool = false
+
+    var hudOn: Bool = false
+    var hudDetail: String = "graphs" // graphs | full | mini
+    var hudCorner: String = "tl" // tl | tr | bl | br
+    var hudX: Double = 2.0
+    var hudY: Double = 8.0
+    var hudOpacity: Double = 0.90
+
+    var viewZoom: Double = 1.0
+    var viewX: Double = 0.0
+    var viewY: Double = 0.0
 
     var fxPresetId: String = "off"
     var fxContrast: Double = 1.0
     var fxSaturation: Double = 1.0
     var fxBrightness: Double = 0.0
     var fxHueDeg: Double = 0.0
+    var fxSepia: Double = 0.0
     var fxGrayscale: Double = 0.0
+    var fxTintId: String = ""
     var fxTintAlpha: Double = 0.0
     var fxVignette: Double = 0.0
+    var sharpen: Double = 0.0
+    var sharpenEco: Bool = false
+    var userPresets: [NviryaUserFilterPreset] = []
+
+    var shotBtn: Bool = false
+    var shotScale: Double = 1.5
+    var shotSharpness: Double = 0.45
+    var shotApplyFx: Bool = true
+    var shotFormat: String = "png" // png | jpeg
+    var shotCleanUi: Bool = true
+    var shotX: Double = 93.0
+    var shotY: Double = 16.0
 
     var crosshair: NviryaCrosshairStyle = .off
     var crosshairSize: Double = 14
     var crosshairHex: UInt32 = 0x007AFF
     var crosshairOpacity: Double = 0.9
+    var crosshairX: Double = 0.0
+    var crosshairY: Double = 0.0
 
     var gyroAim: Bool = false
     var gyroSens: Double = 1.2
@@ -743,9 +1098,16 @@ struct NviryaConfig: Codable, Equatable {
     var gyroInvertY: Bool = false
 
     var macroEnabled: Bool = false
-    var macroHumanCadence: Bool = true
+    var macroHumanCadence: Bool = false
     var macroMicroBreakEvery: Int = 12
-    var btnEdgeSnap: Bool = true
+    var macroPauseMode: String = "never" // never | near | any
+    var macroPauseRadius: Double = 10.0
+    var macroPauseMs: Double = 600.0
+    var macroMaxMin: Int = 0
+    var macroRipple: Bool = false
+    var macroPixelGuard: Bool = false
+    var freeDragBtns: Bool = false
+    var btnEdgeSnap: Bool = false
     var btnAutoFade: Bool = false
     var macros: [NviryaMacro] = NviryaMacro.defaultMacros()
 
@@ -768,12 +1130,16 @@ struct NviryaConfig: Codable, Equatable {
     var lyreFavs: [String] = []
 
     private enum CodingKeys: String, CodingKey {
-        case lang, uiTheme, threeFingerToggleUI, keepMacrosWhenUiHidden, hideUiWhenCapturing
-        case quickBall, quickBallX, quickBallY, sessionTimer, sessionLimitMin, afkGuard, oledDim
-        case fxPresetId, fxContrast, fxSaturation, fxBrightness, fxHueDeg, fxGrayscale, fxTintAlpha, fxVignette
-        case crosshair, crosshairSize, crosshairHex, crosshairOpacity
+        case lang, uiTheme, uiScale, btnGlobalScale, threeFingerToggleUI, keepMacrosWhenUiHidden, hideUiWhenCapturing
+        case quickBall, quickBallX, quickBallY, sessionTimer, sessionLimitMin, afkGuard, batterySaver, autoEcoGuard, wakeLockOn, oledDim
+        case silent, audioBoost, audioEq, audioCompressor, streamLatencyMode, freezeGuard
+        case hudOn, hudDetail, hudCorner, hudX, hudY, hudOpacity
+        case viewZoom, viewX, viewY
+        case fxPresetId, fxContrast, fxSaturation, fxBrightness, fxHueDeg, fxSepia, fxGrayscale, fxTintId, fxTintAlpha, fxVignette, sharpen, sharpenEco, userPresets
+        case shotBtn, shotScale, shotSharpness, shotApplyFx, shotFormat, shotCleanUi, shotX, shotY
+        case crosshair, crosshairSize, crosshairHex, crosshairOpacity, crosshairX, crosshairY
         case gyroAim, gyroSens, gyroSmoothing, gyroDeadzone, gyroInvertY
-        case macroEnabled, macroHumanCadence, macroMicroBreakEvery, btnEdgeSnap, btnAutoFade, macros
+        case macroEnabled, macroHumanCadence, macroMicroBreakEvery, macroPauseMode, macroPauseRadius, macroPauseMs, macroMaxMin, macroRipple, macroPixelGuard, freeDragBtns, btnEdgeSnap, btnAutoFade, macros
         case lyreGrid, lyreSpeed, lyreTranspose, lyreHumanStyle, lyreTimingJitter, lyreRubato, lyreChordSpread
         case lyreTwoThumbCap, lyreSlipMode, lyreSlipRate, lyreBreathPause, lyreHandDrift
         case lyreQueueMode, lyreTouchMode, lyreSharpMode, lyreRowOrder, lyreFavs
@@ -786,6 +1152,8 @@ struct NviryaConfig: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         lang = try c.decodeIfPresent(NviryaLang.self, forKey: .lang) ?? lang
         uiTheme = try c.decodeIfPresent(NviryaUITheme.self, forKey: .uiTheme) ?? uiTheme
+        uiScale = try c.decodeIfPresent(Double.self, forKey: .uiScale) ?? uiScale
+        btnGlobalScale = try c.decodeIfPresent(Double.self, forKey: .btnGlobalScale) ?? btnGlobalScale
         threeFingerToggleUI = try c.decodeIfPresent(Bool.self, forKey: .threeFingerToggleUI) ?? threeFingerToggleUI
         keepMacrosWhenUiHidden = try c.decodeIfPresent(Bool.self, forKey: .keepMacrosWhenUiHidden) ?? keepMacrosWhenUiHidden
         hideUiWhenCapturing = try c.decodeIfPresent(Bool.self, forKey: .hideUiWhenCapturing) ?? hideUiWhenCapturing
@@ -795,19 +1163,52 @@ struct NviryaConfig: Codable, Equatable {
         sessionTimer = try c.decodeIfPresent(Bool.self, forKey: .sessionTimer) ?? sessionTimer
         sessionLimitMin = try c.decodeIfPresent(Int.self, forKey: .sessionLimitMin) ?? sessionLimitMin
         afkGuard = try c.decodeIfPresent(Bool.self, forKey: .afkGuard) ?? afkGuard
+        batterySaver = try c.decodeIfPresent(Bool.self, forKey: .batterySaver) ?? batterySaver
+        autoEcoGuard = try c.decodeIfPresent(Bool.self, forKey: .autoEcoGuard) ?? autoEcoGuard
+        wakeLockOn = try c.decodeIfPresent(Bool.self, forKey: .wakeLockOn) ?? wakeLockOn
         oledDim = try c.decodeIfPresent(Double.self, forKey: .oledDim) ?? oledDim
+        silent = try c.decodeIfPresent(Bool.self, forKey: .silent) ?? silent
+        audioBoost = try c.decodeIfPresent(Double.self, forKey: .audioBoost) ?? audioBoost
+        audioEq = try c.decodeIfPresent(String.self, forKey: .audioEq) ?? audioEq
+        audioCompressor = try c.decodeIfPresent(Bool.self, forKey: .audioCompressor) ?? audioCompressor
+        streamLatencyMode = try c.decodeIfPresent(String.self, forKey: .streamLatencyMode) ?? streamLatencyMode
+        freezeGuard = try c.decodeIfPresent(Bool.self, forKey: .freezeGuard) ?? freezeGuard
+        hudOn = try c.decodeIfPresent(Bool.self, forKey: .hudOn) ?? hudOn
+        hudDetail = try c.decodeIfPresent(String.self, forKey: .hudDetail) ?? hudDetail
+        hudCorner = try c.decodeIfPresent(String.self, forKey: .hudCorner) ?? hudCorner
+        hudX = try c.decodeIfPresent(Double.self, forKey: .hudX) ?? hudX
+        hudY = try c.decodeIfPresent(Double.self, forKey: .hudY) ?? hudY
+        hudOpacity = try c.decodeIfPresent(Double.self, forKey: .hudOpacity) ?? hudOpacity
+        viewZoom = try c.decodeIfPresent(Double.self, forKey: .viewZoom) ?? viewZoom
+        viewX = try c.decodeIfPresent(Double.self, forKey: .viewX) ?? viewX
+        viewY = try c.decodeIfPresent(Double.self, forKey: .viewY) ?? viewY
         fxPresetId = try c.decodeIfPresent(String.self, forKey: .fxPresetId) ?? fxPresetId
         fxContrast = try c.decodeIfPresent(Double.self, forKey: .fxContrast) ?? fxContrast
         fxSaturation = try c.decodeIfPresent(Double.self, forKey: .fxSaturation) ?? fxSaturation
         fxBrightness = try c.decodeIfPresent(Double.self, forKey: .fxBrightness) ?? fxBrightness
         fxHueDeg = try c.decodeIfPresent(Double.self, forKey: .fxHueDeg) ?? fxHueDeg
+        fxSepia = try c.decodeIfPresent(Double.self, forKey: .fxSepia) ?? fxSepia
         fxGrayscale = try c.decodeIfPresent(Double.self, forKey: .fxGrayscale) ?? fxGrayscale
+        fxTintId = try c.decodeIfPresent(String.self, forKey: .fxTintId) ?? fxTintId
         fxTintAlpha = try c.decodeIfPresent(Double.self, forKey: .fxTintAlpha) ?? fxTintAlpha
         fxVignette = try c.decodeIfPresent(Double.self, forKey: .fxVignette) ?? fxVignette
+        sharpen = try c.decodeIfPresent(Double.self, forKey: .sharpen) ?? sharpen
+        sharpenEco = try c.decodeIfPresent(Bool.self, forKey: .sharpenEco) ?? sharpenEco
+        userPresets = try c.decodeIfPresent([NviryaUserFilterPreset].self, forKey: .userPresets) ?? userPresets
+        shotBtn = try c.decodeIfPresent(Bool.self, forKey: .shotBtn) ?? shotBtn
+        shotScale = try c.decodeIfPresent(Double.self, forKey: .shotScale) ?? shotScale
+        shotSharpness = try c.decodeIfPresent(Double.self, forKey: .shotSharpness) ?? shotSharpness
+        shotApplyFx = try c.decodeIfPresent(Bool.self, forKey: .shotApplyFx) ?? shotApplyFx
+        shotFormat = try c.decodeIfPresent(String.self, forKey: .shotFormat) ?? shotFormat
+        shotCleanUi = try c.decodeIfPresent(Bool.self, forKey: .shotCleanUi) ?? shotCleanUi
+        shotX = try c.decodeIfPresent(Double.self, forKey: .shotX) ?? shotX
+        shotY = try c.decodeIfPresent(Double.self, forKey: .shotY) ?? shotY
         crosshair = try c.decodeIfPresent(NviryaCrosshairStyle.self, forKey: .crosshair) ?? crosshair
         crosshairSize = try c.decodeIfPresent(Double.self, forKey: .crosshairSize) ?? crosshairSize
         crosshairHex = try c.decodeIfPresent(UInt32.self, forKey: .crosshairHex) ?? crosshairHex
         crosshairOpacity = try c.decodeIfPresent(Double.self, forKey: .crosshairOpacity) ?? crosshairOpacity
+        crosshairX = try c.decodeIfPresent(Double.self, forKey: .crosshairX) ?? crosshairX
+        crosshairY = try c.decodeIfPresent(Double.self, forKey: .crosshairY) ?? crosshairY
         gyroAim = try c.decodeIfPresent(Bool.self, forKey: .gyroAim) ?? gyroAim
         gyroSens = try c.decodeIfPresent(Double.self, forKey: .gyroSens) ?? gyroSens
         gyroSmoothing = try c.decodeIfPresent(Double.self, forKey: .gyroSmoothing) ?? gyroSmoothing
@@ -816,6 +1217,13 @@ struct NviryaConfig: Codable, Equatable {
         macroEnabled = try c.decodeIfPresent(Bool.self, forKey: .macroEnabled) ?? macroEnabled
         macroHumanCadence = try c.decodeIfPresent(Bool.self, forKey: .macroHumanCadence) ?? macroHumanCadence
         macroMicroBreakEvery = try c.decodeIfPresent(Int.self, forKey: .macroMicroBreakEvery) ?? macroMicroBreakEvery
+        macroPauseMode = try c.decodeIfPresent(String.self, forKey: .macroPauseMode) ?? macroPauseMode
+        macroPauseRadius = try c.decodeIfPresent(Double.self, forKey: .macroPauseRadius) ?? macroPauseRadius
+        macroPauseMs = try c.decodeIfPresent(Double.self, forKey: .macroPauseMs) ?? macroPauseMs
+        macroMaxMin = try c.decodeIfPresent(Int.self, forKey: .macroMaxMin) ?? macroMaxMin
+        macroRipple = try c.decodeIfPresent(Bool.self, forKey: .macroRipple) ?? macroRipple
+        macroPixelGuard = try c.decodeIfPresent(Bool.self, forKey: .macroPixelGuard) ?? macroPixelGuard
+        freeDragBtns = try c.decodeIfPresent(Bool.self, forKey: .freeDragBtns) ?? freeDragBtns
         btnEdgeSnap = try c.decodeIfPresent(Bool.self, forKey: .btnEdgeSnap) ?? btnEdgeSnap
         btnAutoFade = try c.decodeIfPresent(Bool.self, forKey: .btnAutoFade) ?? btnAutoFade
         macros = try c.decodeIfPresent([NviryaMacro].self, forKey: .macros) ?? macros
@@ -843,7 +1251,217 @@ struct NviryaConfig: Codable, Equatable {
         abs(fxSaturation - 1.0) > 0.005 ||
         abs(fxBrightness) > 0.005 ||
         abs(fxHueDeg) > 0.2 ||
+        fxSepia > 0.005 ||
         fxGrayscale > 0.005
+    }
+
+    var isVideoNeutral: Bool {
+        fxPresetId == "off" &&
+        !hasVideoAdjustments &&
+        fxTintAlpha <= 0.005 &&
+        fxVignette <= 0.005 &&
+        sharpen <= 0.005 &&
+        abs(viewZoom - 1.0) <= 0.005 &&
+        abs(viewX) <= 0.1 &&
+        abs(viewY) <= 0.1
+    }
+
+    var activeTintHex: UInt32? {
+        if !fxTintId.isEmpty, let hex = NviryaFilters.tintHex(for: fxTintId) { return hex }
+        return NviryaFilters.all.first(where: { $0.id == fxPresetId })?.tintHex
+    }
+}
+
+// MARK: - Isolated 1Hz Telemetry HUD State (3-Graph Sparklines + Freeze Guard + 3-Level Auto Eco)
+
+@MainActor
+final class NviryaTelemetryState: ObservableObject {
+    @Published var fps: Double = 0
+    @Published var rttMs: Double = 0
+    @Published var lossPct: Double = 0
+    @Published var jitterMs: Double = 0
+    @Published var bitrateMbps: Double = 0
+    @Published var resolution: String = ""
+    @Published var fpsHistory: [Double] = []
+    @Published var pingHistory: [Double] = []
+    @Published var lagHistory: [Double] = []
+    @Published var isSpike: Bool = false
+    @Published var isFrozen: Bool = false
+    @Published var ecoLevel: Int = 0 // 0 normal, 1 warn (<26), 2 eco (<22 or battery<=20%), 3 ultra (<16)
+
+    private var lastFramesDecoded: Int = -1
+    private var lastFrameProgressAt: TimeInterval = ProcessInfo.processInfo.systemUptime
+    private var lowFpsStreak = 0
+    private var okFpsStreak = 0
+    private var lastFreezeRecoveryAt: TimeInterval = 0
+
+    func reset() {
+        lastFramesDecoded = -1
+        lastFrameProgressAt = ProcessInfo.processInfo.systemUptime
+        lowFpsStreak = 0
+        okFpsStreak = 0
+        isFrozen = false
+        isSpike = false
+        ecoLevel = 0
+    }
+
+    func observe(
+        fps newFps: Double,
+        rtt newRtt: Double,
+        loss newLoss: Double,
+        jitter newJitter: Double,
+        bitrate newBitrate: Double,
+        resolution newRes: String,
+        framesDecoded: Int?,
+        autoEcoEnabled: Bool,
+        freezeGuardEnabled: Bool,
+        onAutoRecover: (() -> Void)?
+    ) {
+        let now = ProcessInfo.processInfo.systemUptime
+        if let fd = framesDecoded {
+            if fd > lastFramesDecoded || lastFramesDecoded < 0 {
+                lastFramesDecoded = fd
+                lastFrameProgressAt = now
+                if isFrozen { isFrozen = false }
+            }
+        }
+        fps = max(0, newFps)
+        rttMs = max(0, newRtt)
+        lossPct = max(0, newLoss)
+        jitterMs = max(0, newJitter)
+        bitrateMbps = max(0, newBitrate)
+        if !newRes.isEmpty { resolution = newRes }
+
+        append(&fpsHistory, fps)
+        append(&pingHistory, rttMs)
+        append(&lagHistory, jitterMs + lossPct * 8.0)
+
+        isSpike = lossPct > 2.0 || jitterMs > 25.0 || rttMs > 110.0
+
+        // Freeze Guard (>3s without decoded frame progress)
+        if freezeGuardEnabled, lastFramesDecoded > 0, (now - lastFrameProgressAt) >= 3.0 {
+            if !isFrozen { isFrozen = true }
+            if (now - lastFreezeRecoveryAt) >= 5.0 {
+                lastFreezeRecoveryAt = now
+                onAutoRecover?()
+            }
+        }
+
+        // 3-Level Auto Eco Guard with hysteresis (3 ticks down, 6 ticks up)
+        if autoEcoEnabled {
+            let batteryLevel = UIDevice.current.batteryLevel
+            let batteryLow = batteryLevel >= 0 && batteryLevel <= 0.20
+            let target: Int
+            if fps > 0 && fps < 16 { target = 3 }
+            else if (fps > 0 && fps < 22) || batteryLow { target = 2 }
+            else if fps > 0 && fps < 26 { target = 1 }
+            else { target = 0 }
+
+            if target > ecoLevel {
+                lowFpsStreak += 1
+                okFpsStreak = 0
+                if lowFpsStreak >= 3 {
+                    ecoLevel = target
+                    lowFpsStreak = 0
+                }
+            } else if target < ecoLevel {
+                okFpsStreak += 1
+                lowFpsStreak = 0
+                if okFpsStreak >= 6 {
+                    ecoLevel = target
+                    okFpsStreak = 0
+                }
+            } else {
+                lowFpsStreak = 0
+                okFpsStreak = 0
+            }
+        } else if ecoLevel != 0 {
+            ecoLevel = 0
+            lowFpsStreak = 0
+            okFpsStreak = 0
+        }
+    }
+
+    private func append(_ arr: inout [Double], _ value: Double) {
+        arr.append(value)
+        if arr.count > 30 { arr.removeFirst(arr.count - 30) }
+    }
+}
+
+// MARK: - 2K Screenshot Studio (CoreImage Unsharp + Filter Bake)
+
+enum NviryaScreenshotStudio {
+    private static let ciContext = CIContext(options: [.useSoftwareRenderer: false])
+
+    static func renderProcessed(from source: UIImage, cfg: NviryaConfig) -> (image: UIImage, data: Data, ext: String)? {
+        guard let cg = source.cgImage else { return nil }
+        let maxSide = 2560.0
+        let rawW = Double(cg.width)
+        let rawH = Double(cg.height)
+        let requestedScale = nvClamp(cfg.shotScale, 1.0, 2.0)
+        let capScale = min(requestedScale, maxSide / max(1.0, max(rawW, rawH)))
+        let finalScale = max(0.5, capScale)
+
+        var ci = CIImage(cgImage: cg)
+        if abs(finalScale - 1.0) > 0.02,
+           let scaleFilter = CIFilter(name: "CILanczosScaleTransform") {
+            scaleFilter.setValue(ci, forKey: kCIInputImageKey)
+            scaleFilter.setValue(finalScale, forKey: kCIInputScaleKey)
+            scaleFilter.setValue(1.0, forKey: kCIInputAspectRatioKey)
+            if let out = scaleFilter.outputImage { ci = out }
+        }
+
+        if cfg.shotApplyFx {
+            if let cc = CIFilter(name: "CIColorControls") {
+                cc.setValue(ci, forKey: kCIInputImageKey)
+                cc.setValue(nvClamp(cfg.fxContrast, 0.5, 2.0), forKey: kCIInputContrastKey)
+                let sat = cfg.fxGrayscale >= 0.99 ? 0.0 : nvClamp(cfg.fxSaturation, 0.0, 2.2)
+                cc.setValue(sat, forKey: kCIInputSaturationKey)
+                cc.setValue(nvClamp(cfg.fxBrightness, -0.5, 0.5), forKey: kCIInputBrightnessKey)
+                if let out = cc.outputImage { ci = out }
+            }
+            if abs(cfg.fxHueDeg) > 0.2, let hue = CIFilter(name: "CIHueAdjust") {
+                hue.setValue(ci, forKey: kCIInputImageKey)
+                hue.setValue(cfg.fxHueDeg * .pi / 180.0, forKey: kCIInputAngleKey)
+                if let out = hue.outputImage { ci = out }
+            }
+            if cfg.fxSepia > 0.01, let sep = CIFilter(name: "CISepiaTone") {
+                sep.setValue(ci, forKey: kCIInputImageKey)
+                sep.setValue(nvClamp(cfg.fxSepia, 0, 1), forKey: kCIInputIntensityKey)
+                if let out = sep.outputImage { ci = out }
+            }
+            if cfg.fxTintAlpha > 0.005, let hex = cfg.activeTintHex {
+                let r = CGFloat((hex >> 16) & 0xFF) / 255.0
+                let g = CGFloat((hex >> 8) & 0xFF) / 255.0
+                let b = CGFloat(hex & 0xFF) / 255.0
+                let tintOverlay = CIImage(color: CIColor(red: r, green: g, blue: b, alpha: CGFloat(nvClamp(cfg.fxTintAlpha, 0, 0.6)))).cropped(to: ci.extent)
+                if let comp = CIFilter(name: "CISourceOverCompositing") {
+                    comp.setValue(tintOverlay, forKey: kCIInputImageKey)
+                    comp.setValue(ci, forKey: kCIInputBackgroundImageKey)
+                    if let out = comp.outputImage { ci = out }
+                }
+            }
+            if cfg.fxVignette > 0.01, let vig = CIFilter(name: "CIVignette") {
+                vig.setValue(ci, forKey: kCIInputImageKey)
+                vig.setValue(nvClamp(cfg.fxVignette * 2.2, 0, 2.0), forKey: kCIInputIntensityKey)
+                vig.setValue(1.5, forKey: kCIInputRadiusKey)
+                if let out = vig.outputImage { ci = out }
+            }
+        }
+
+        if cfg.shotSharpness > 0.02, let sharp = CIFilter(name: "CIUnsharpMask") {
+            sharp.setValue(ci, forKey: kCIInputImageKey)
+            sharp.setValue(1.6, forKey: kCIInputRadiusKey)
+            sharp.setValue(nvClamp(cfg.shotSharpness * 1.4, 0, 2.0), forKey: kCIInputIntensityKey)
+            if let out = sharp.outputImage { ci = out }
+        }
+
+        guard let outCG = ciContext.createCGImage(ci, from: ci.extent) else { return nil }
+        let outImg = UIImage(cgImage: outCG)
+        let isJpeg = cfg.shotFormat.lowercased() == "jpeg"
+        let data = isJpeg ? outImg.jpegData(compressionQuality: 0.98) : outImg.pngData()
+        guard let finalData = data else { return nil }
+        return (outImg, finalData, isJpeg ? "jpg" : "png")
     }
 }
 
@@ -947,18 +1565,37 @@ final class NviryaTouchEngine {
     }
 
     func releaseAll() {
-        guard let bridge = inputBridge else { return }
         lock.lock()
         let copy = activeSlots
         activeSlots.removeAll()
         ownerSlots.removeAll()
         slotOwner.removeAll()
         lock.unlock()
-        guard !copy.isEmpty else { return }
+        guard let bridge = inputBridge, !copy.isEmpty else { return }
         let records = copy.map { (slot, pos) in
             NativeTouchRecord(slot: slot, phase: NativeTouchPhase.up, x: pos.0, y: pos.1)
         }
         bridge.sendNativeTouch(records)
+    }
+
+    /// Input Guard: clears orphaned synthetic slots whose owner is no longer active.
+    func purgeOrphans(activeOwners: Set<String>) {
+        lock.lock()
+        var orphanRecords: [NativeTouchRecord] = []
+        let staleOwners = ownerSlots.keys.filter { !activeOwners.contains($0) }
+        for owner in staleOwners {
+            let slots = ownerSlots.removeValue(forKey: owner) ?? []
+            for slot in slots {
+                if slotOwner[slot] == owner { slotOwner.removeValue(forKey: slot) }
+                if let pos = activeSlots.removeValue(forKey: slot) {
+                    orphanRecords.append(NativeTouchRecord(slot: slot, phase: NativeTouchPhase.cancel, x: pos.0, y: pos.1))
+                }
+            }
+        }
+        lock.unlock()
+        if let bridge = inputBridge, !orphanRecords.isEmpty {
+            bridge.sendNativeTouch(orphanRecords)
+        }
     }
 }
 
@@ -1077,11 +1714,39 @@ final class NviryaToolkitStore: ObservableObject {
     }
     @Published var toastMessage: String?
     @Published var idleFaded = false
+    @Published var isComparingOriginal = false
+    @Published var quickMacrosDrawerOpen = false
+    @Published var assistSubTab: String = "general"
+    @Published var tipsFilterGroup: String = "all"
+    @Published var templates: [NviryaMacroTemplate] = []
+    @Published var isRecording1to1 = false
+    @Published var recordCountdown = 0
+    @Published var macroRipples: [NviryaMacroRipple] = []
+    @Published var lastScreenshot: UIImage?
+    @Published var lastScreenshotData: Data?
+    @Published var lastScreenshotExt: String = "png"
+    @Published var showingScreenshotPreview = false
+    @Published var isCapturingScreenshot = false
+    @Published var macrosPausedUntil: Date?
+
+    var allowsAssistToasts: () -> Bool = { false }
+    var allowsSessionTimerAlerts: () -> Bool = { false }
+    var onAudioDspChange: ((Bool, Float, String, Bool) -> Void)?
+    var onRecoverStream: (() -> Void)?
+    var onLatencyModeChange: ((String) -> Void)?
 
     private var macroUndoStack: [[NviryaMacro]] = []
     private var macroRedoStack: [[NviryaMacro]] = []
+    private var rawRecordStart: Double = 0
+    private var rawRecordEvents: [NviryaRawEvent] = []
+    private var rawCountdownTask: Task<Void, Never>?
+    private var rawKeepaliveTask: Task<Void, Never>?
+    private var activeRawHoldPos: (Double, Double, Int)?
+    private var templatesSaveWorkItem: DispatchWorkItem?
+    private let storageQueue = DispatchQueue(label: "nvirya.toolkit.storage", qos: .utility)
 
     let sessionClock = NviryaSessionClock()
+    let telemetry = NviryaTelemetryState()
     let touchEngine = NviryaTouchEngine()
     let gyroEngine = NviryaGyroEngine()
     let lyre = NviryaLyreEngine()
@@ -1100,6 +1765,14 @@ final class NviryaToolkitStore: ObservableObject {
     private var lastAfkPulse = Date()
     private var isStreamingActive = false
 
+    private static var templatesFileURL: URL {
+        let fm = FileManager.default
+        let base = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? fm.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? fm.createDirectory(at: base, withIntermediateDirectories: true)
+        return base.appendingPathComponent("nvirya_templates.json")
+    }
+
     init() {
         if let data = UserDefaults.standard.data(forKey: Self.storageKey),
            let decoded = try? JSONDecoder().decode(NviryaConfig.self, from: data) {
@@ -1111,7 +1784,19 @@ final class NviryaToolkitStore: ObservableObject {
             self.cfg = NviryaConfig()
         }
         self.lyre.attach(store: self)
+        loadTemplatesAsync()
         startSessionLoop()
+    }
+
+    func notifyDspAndPower() {
+        onAudioDspChange?(cfg.silent, Float(cfg.audioBoost), cfg.audioEq, cfg.audioCompressor)
+        onLatencyModeChange?(cfg.streamLatencyMode)
+        if isStreamingActive {
+            UIApplication.shared.isIdleTimerDisabled = cfg.wakeLockOn
+            if cfg.autoEcoGuard && !UIDevice.current.isBatteryMonitoringEnabled {
+                UIDevice.current.isBatteryMonitoringEnabled = true
+            }
+        }
     }
 
     func bind(inputBridge: NativeStreamInputBridge, isStreaming: Bool) {
@@ -1121,9 +1806,11 @@ final class NviryaToolkitStore: ObservableObject {
         if changed {
             if isStreaming {
                 resetSessionTimer(notify: false)
-                lyre.syncCloudIfNeeded()
+                telemetry.reset()
+                notifyDspAndPower()
             } else {
                 stopAllMacros()
+                cancel1to1Recording()
                 lyre.stop(keepBarVisible: false)
                 touchLocked = false
                 afkBlackout = false
@@ -1131,6 +1818,9 @@ final class NviryaToolkitStore: ObservableObject {
                 uiHiddenByGesture = false
                 captureHidden = false
                 captureTempReveal = false
+                quickMacrosDrawerOpen = false
+                isComparingOriginal = false
+                if cfg.wakeLockOn { UIApplication.shared.isIdleTimerDisabled = false }
             }
         }
         gyroEngine.update(enabled: cfg.gyroAim, config: cfg, touchEngine: touchEngine, isStreaming: isStreaming && !panelOpen && !editingLayout)
@@ -1141,7 +1831,7 @@ final class NviryaToolkitStore: ObservableObject {
     }
 
     func showToast(_ msg: String, seconds: Double = 2.0) {
-        if isCaptureHidingAllUI {
+        guard !isCaptureHidingAllUI, allowsAssistToasts() else {
             toastMessage = nil
             toastWorkItem?.cancel()
             return
@@ -1153,6 +1843,350 @@ final class NviryaToolkitStore: ObservableObject {
         }
         toastWorkItem = item
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
+    }
+
+    func openTips(for group: String) {
+        tipsFilterGroup = group
+        assistSubTab = "tips"
+    }
+
+    func emitRipple(xPct: Double, yPct: Double, colorHex: UInt32) {
+        guard cfg.macroRipple, !cfg.batterySaver, telemetry.ecoLevel < 2 else { return }
+        let ripple = NviryaMacroRipple(xPct: xPct, yPct: yPct, colorHex: colorHex, createdAt: ProcessInfo.processInfo.systemUptime)
+        macroRipples.append(ripple)
+        if macroRipples.count > 12 { macroRipples.removeFirst(macroRipples.count - 12) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+            self?.macroRipples.removeAll(where: { $0.id == ripple.id })
+        }
+    }
+
+    func notifyUserTouch(xPct: Double, yPct: Double) {
+        guard cfg.macroPauseMode != "never", !runningMacroIDs.isEmpty else { return }
+        var shouldPause = (cfg.macroPauseMode == "any")
+        if cfg.macroPauseMode == "near" {
+            let rad = nvClamp(cfg.macroPauseRadius, 4, 25)
+            for m in cfg.macros where runningMacroIDs.contains(m.id) {
+                for s in m.steps where hypot(s.x - xPct, s.y - yPct) <= rad {
+                    shouldPause = true
+                    break
+                }
+                if shouldPause { break }
+            }
+        }
+        if shouldPause {
+            let pauseSec = nvClamp(cfg.macroPauseMs, 150, 3000) / 1000.0
+            macrosPausedUntil = Date().addingTimeInterval(pauseSec)
+        }
+    }
+
+    func findFreeBtnSlot() -> (Double, Double) {
+        let candidatesX: [Double] = [93, 84, 7, 16]
+        let candidatesY: [Double] = [24, 38, 52, 66, 80]
+        for cx in candidatesX {
+            for cy in candidatesY {
+                let busy = cfg.macros.contains { hypot($0.btnX - cx, $0.btnY - cy) < 10.5 }
+                if !busy { return (cx, cy) }
+            }
+        }
+        return (93, nvClamp(24 + Double(cfg.macros.count % 5) * 13, 14, 82))
+    }
+
+    func autoArrangeAllButtons() {
+        pushMacroUndo()
+        let cols: [Double] = [93, 83, 7, 17]
+        let rows: [Double] = [22, 36, 50, 64, 78]
+        for idx in cfg.macros.indices {
+            let col = (idx / rows.count) % cols.count
+            let row = idx % rows.count
+            cfg.macros[idx].btnX = cols[col]
+            cfg.macros[idx].btnY = rows[row]
+        }
+        showToast(tr("Auto-Arrange"))
+    }
+
+    func saveUserPreset(name: String) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p = NviryaUserFilterPreset(
+            name: clean.isEmpty ? "Preset \(cfg.userPresets.count + 1)" : String(clean.prefix(24)),
+            contrast: cfg.fxContrast,
+            saturation: cfg.fxSaturation,
+            brightness: cfg.fxBrightness,
+            hueDeg: cfg.fxHueDeg,
+            sepia: cfg.fxSepia,
+            grayscale: cfg.fxGrayscale,
+            tintId: cfg.fxTintId,
+            tintAlpha: cfg.fxTintAlpha,
+            vignette: cfg.fxVignette,
+            sharpen: cfg.sharpen
+        )
+        cfg.userPresets.insert(p, at: 0)
+        if cfg.userPresets.count > 20 { cfg.userPresets.removeLast() }
+        showToast("\(tr("Save Preset")): \(p.name)")
+    }
+
+    func applyUserPreset(_ p: NviryaUserFilterPreset) {
+        cfg.fxPresetId = "custom"
+        cfg.fxContrast = p.contrast
+        cfg.fxSaturation = p.saturation
+        cfg.fxBrightness = p.brightness
+        cfg.fxHueDeg = p.hueDeg
+        cfg.fxSepia = p.sepia
+        cfg.fxGrayscale = p.grayscale
+        cfg.fxTintId = p.tintId
+        cfg.fxTintAlpha = p.tintAlpha
+        cfg.fxVignette = p.vignette
+        cfg.sharpen = p.sharpen
+    }
+
+    func deleteUserPreset(id: String) {
+        cfg.userPresets.removeAll(where: { $0.id == id })
+    }
+
+    // MARK: 1:1 Active-Hold Recorder & Template Library (Separate File)
+
+    private func loadTemplatesAsync() {
+        let url = Self.templatesFileURL
+        storageQueue.async { [weak self] in
+            guard let data = try? Data(contentsOf: url),
+                  let decoded = try? JSONDecoder().decode([NviryaMacroTemplate].self, from: data) else { return }
+            DispatchQueue.main.async {
+                self?.templates = decoded
+            }
+        }
+    }
+
+    private func scheduleSaveTemplates() {
+        templatesSaveWorkItem?.cancel()
+        let copy = Array(templates.prefix(40))
+        let url = Self.templatesFileURL
+        let item = DispatchWorkItem { [weak self] in
+            self?.storageQueue.async {
+                if let data = try? JSONEncoder().encode(copy) {
+                    try? data.write(to: url, options: .atomic)
+                }
+            }
+        }
+        templatesSaveWorkItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.30, execute: item)
+    }
+
+    func start1to1Recording() {
+        guard !isRecording1to1, rawCountdownTask == nil else { return }
+        rawRecordEvents.removeAll()
+        rawKeepaliveTask?.cancel()
+        rawCountdownTask = Task { [weak self] in
+            guard let self else { return }
+            defer { self.rawCountdownTask = nil }
+            for s in stride(from: 3, through: 1, by: -1) {
+                guard !Task.isCancelled else { self.recordCountdown = 0; return }
+                self.recordCountdown = s
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+            guard !Task.isCancelled else { self.recordCountdown = 0; return }
+            self.recordCountdown = 0
+            self.isRecording1to1 = true
+            self.rawRecordStart = ProcessInfo.processInfo.systemUptime * 1000.0
+            self.rawKeepaliveTask = Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 33_000_000) // 30Hz hold keepalive
+                    guard let self, self.isRecording1to1 else { break }
+                    if let pos = self.activeRawHoldPos, self.rawRecordEvents.count < 3490 {
+                        let t = ProcessInfo.processInfo.systemUptime * 1000.0 - self.rawRecordStart
+                        self.rawRecordEvents.append(NviryaRawEvent(t: t, phase: 1, x: pos.0, y: pos.1, slot: pos.2))
+                    }
+                }
+            }
+        }
+    }
+
+    func recordRawEvent(phase: UInt8, xPct: Double, yPct: Double, slot: Int = 0) {
+        guard isRecording1to1, rawRecordEvents.count < 3500 else { return }
+        let t = max(0, ProcessInfo.processInfo.systemUptime * 1000.0 - rawRecordStart)
+        rawRecordEvents.append(NviryaRawEvent(t: t, phase: phase, x: nvClamp(xPct, 0.5, 99.5), y: nvClamp(yPct, 0.5, 99.5), slot: slot))
+        if phase == 0 || phase == 1 {
+            activeRawHoldPos = (xPct, yPct, slot)
+        } else {
+            activeRawHoldPos = nil
+        }
+    }
+
+    func cancel1to1Recording() {
+        rawCountdownTask?.cancel()
+        rawCountdownTask = nil
+        recordCountdown = 0
+        isRecording1to1 = false
+        rawKeepaliveTask?.cancel()
+        rawKeepaliveTask = nil
+        activeRawHoldPos = nil
+        rawRecordEvents.removeAll()
+    }
+
+    @discardableResult
+    func stop1to1Recording(saveName: String = "") -> NviryaMacroTemplate? {
+        guard isRecording1to1 else { return nil }
+        isRecording1to1 = false
+        rawKeepaliveTask?.cancel()
+        rawKeepaliveTask = nil
+        activeRawHoldPos = nil
+        guard !rawRecordEvents.isEmpty else { return nil }
+        let dur = max(50, rawRecordEvents.last?.t ?? 0)
+        let title = saveName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tpl = NviryaMacroTemplate(
+            name: title.isEmpty ? "Rec \(templates.count + 1)" : String(title.prefix(32)),
+            gameProfile: "all",
+            createdAt: Date().timeIntervalSince1970,
+            durationMs: dur,
+            ev: Array(rawRecordEvents.prefix(3500))
+        )
+        rawRecordEvents.removeAll()
+        templates.insert(tpl, at: 0)
+        if templates.count > 40 { templates.removeLast() }
+        scheduleSaveTemplates()
+        showToast("\(tr("Save Template")): \(tpl.name)")
+        return tpl
+    }
+
+    func renameTemplate(id: String, name: String) {
+        guard let idx = templates.firstIndex(where: { $0.id == id }) else { return }
+        templates[idx].name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(32))
+        scheduleSaveTemplates()
+    }
+
+    func duplicateTemplate(id: String) {
+        guard let tpl = templates.first(where: { $0.id == id }) else { return }
+        var copy = tpl
+        copy.id = UUID().uuidString
+        copy.name = "\(tpl.name) 2"
+        templates.insert(copy, at: 0)
+        if templates.count > 40 { templates.removeLast() }
+        scheduleSaveTemplates()
+    }
+
+    func deleteTemplate(id: String) {
+        templates.removeAll(where: { $0.id == id })
+        scheduleSaveTemplates()
+    }
+
+    func createMacroButton(fromTemplate tpl: NviryaMacroTemplate) {
+        pushMacroUndo()
+        let pos = findFreeBtnSlot()
+        let m = NviryaMacro(
+            name: String(tpl.name.prefix(12)),
+            on: true,
+            mode: .toggle,
+            interval: 120,
+            loops: 1,
+            speed: 1.0,
+            templateId: tpl.id,
+            btnX: pos.0,
+            btnY: pos.1,
+            steps: []
+        )
+        cfg.macros.append(m)
+        cfg.macroEnabled = true
+        showToast("\(tr("Create Button")): \(m.name)")
+    }
+
+    func exportTemplateJSON(_ tpl: NviryaMacroTemplate) -> String {
+        let enc = JSONEncoder()
+        enc.outputFormatting = [.prettyPrinted]
+        guard let data = try? enc.encode(tpl), let s = String(data: data, encoding: .utf8) else { return "{}" }
+        return s
+    }
+
+    @discardableResult
+    func importTemplateJSON(_ raw: String) -> Bool {
+        guard let data = raw.trimmingCharacters(in: .whitespacesAndNewlines).data(using: .utf8),
+              var tpl = try? JSONDecoder().decode(NviryaMacroTemplate.self, from: data) else {
+            showToast("Invalid Template JSON")
+            return false
+        }
+        tpl.id = UUID().uuidString
+        tpl.ev = Array(tpl.ev.prefix(3500))
+        templates.insert(tpl, at: 0)
+        if templates.count > 40 { templates.removeLast() }
+        scheduleSaveTemplates()
+        showToast("Imported: \(tpl.name)")
+        return true
+    }
+
+    func testPlayTemplate(_ tpl: NviryaMacroTemplate) {
+        guard isStreamingActive, !tpl.ev.isEmpty else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            let slot = self.touchEngine.acquireSlot(owner: "tpl_\(tpl.id)")
+            defer { self.touchEngine.releaseOwner("tpl_\(tpl.id)") }
+            await self.playRawEvents(tpl.ev, speed: 1.0, owner: "tpl_\(tpl.id)", slot: slot)
+        }
+    }
+
+    private func playRawEvents(_ evs: [NviryaRawEvent], speed: Double, owner: String, slot: Int) async {
+        let spd = nvClamp(speed, 0.5, 2.5)
+        var prevT = 0.0
+        for ev in evs {
+            if Task.isCancelled || !isStreamingActive { break }
+            let dt = max(0, (ev.t - prevT) / spd)
+            prevT = ev.t
+            if dt >= 1.0 {
+                try? await Task.sleep(nanoseconds: UInt64(dt * 1_000_000))
+            }
+            while let until = macrosPausedUntil, until > Date(), !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000)
+            }
+            touchEngine.send(phase: ev.phase, xPct: ev.x, yPct: ev.y, slot: slot, owner: owner)
+            if ev.phase == NativeTouchPhase.down {
+                emitRipple(xPct: ev.x, yPct: ev.y, colorHex: 0x22D37D)
+            }
+        }
+    }
+
+    // MARK: 2K Screenshot Capture
+
+    func captureScreenshot() {
+        guard !isCapturingScreenshot else { return }
+        isCapturingScreenshot = true
+        let clean = cfg.shotCleanUi
+        let prevPanel = panelOpen
+        let prevHidden = captureHidden
+        if clean {
+            panelOpen = false
+            captureHidden = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (clean ? 0.14 : 0.03)) { [weak self] in
+            guard let self else { return }
+            defer {
+                if clean {
+                    self.captureHidden = prevHidden
+                    self.panelOpen = prevPanel
+                }
+                self.isCapturingScreenshot = false
+            }
+            guard let window = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .flatMap({ $0.windows })
+                .first(where: { $0.isKeyWindow }) else {
+                self.showToast("Capture failed")
+                return
+            }
+            let renderer = UIGraphicsImageRenderer(bounds: window.bounds)
+            let raw = renderer.image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let cfgSnapshot = self.cfg
+            self.storageQueue.async { [weak self] in
+                guard let result = NviryaScreenshotStudio.renderProcessed(from: raw, cfg: cfgSnapshot) else {
+                    DispatchQueue.main.async { self?.showToast("Capture failed") }
+                    return
+                }
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    self.lastScreenshot = result.image
+                    self.lastScreenshotData = result.data
+                    self.lastScreenshotExt = result.ext
+                    self.showingScreenshotPreview = true
+                }
+            }
+        }
     }
 
     func enterCleanCaptureMode() {
@@ -1246,7 +2280,16 @@ final class NviryaToolkitStore: ObservableObject {
 
     func resetPictureSettings() {
         applyFilterPreset("off")
+        cfg.fxSepia = 0
+        cfg.fxTintId = ""
+        cfg.sharpen = 0
         cfg.oledDim = 0
+    }
+
+    func resetViewTransform() {
+        cfg.viewZoom = 1.0
+        cfg.viewX = 0.0
+        cfg.viewY = 0.0
     }
 
     func resetSessionTimer(notify: Bool) {
@@ -1515,37 +2558,64 @@ final class NviryaToolkitStore: ObservableObject {
     }
 
     func startMacro(_ m: NviryaMacro, once: Bool = false) {
-        guard isStreamingActive, !m.steps.isEmpty else { return }
+        let linkedTpl = !m.templateId.isEmpty ? templates.first(where: { $0.id == m.templateId }) : nil
+        guard isStreamingActive, (!m.steps.isEmpty || (linkedTpl?.ev.isEmpty == false)) else { return }
         if macroTasks[m.id] != nil { return }
         runningMacroIDs.insert(m.id)
-        let deadline: Date? = (!once && m.autoStopMin > 0)
-            ? Date().addingTimeInterval(Double(nvClamp(m.autoStopMin, 1, 240)) * 60.0) : nil
+        let effectiveMaxMin = (m.autoStopMin > 0) ? m.autoStopMin : cfg.macroMaxMin
+        let deadline: Date? = (!once && effectiveMaxMin > 0)
+            ? Date().addingTimeInterval(Double(nvClamp(effectiveMaxMin, 1, 240)) * 60.0) : nil
         let task = Task { [weak self] in
             guard let self else { return }
+            var completedNaturally = false
             defer {
                 self.touchEngine.releaseOwner(m.id)
                 self.macroTasks.removeValue(forKey: m.id)
                 self.runningMacroIDs.remove(m.id)
                 self.runningStepIndex.removeValue(forKey: m.id)
+                if completedNaturally && !once && !m.chainId.isEmpty,
+                   let next = self.cfg.macros.first(where: { $0.id == m.chainId && $0.id != m.id }) {
+                    self.startMacro(next)
+                }
+            }
+            if m.delayMs > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(nvClamp(m.delayMs, 0, 5000) * 1_000_000))
             }
             var cycle = 0
             let maxLoops = once ? 1 : m.loops
             var nextBreak = (self.cfg.macroHumanCadence && self.cfg.macroMicroBreakEvery > 0)
                 ? max(3, self.cfg.macroMicroBreakEvery + Int.random(in: -2...2)) : 0
             while !Task.isCancelled && self.isStreamingActive {
-                if let deadline, Date() >= deadline { break }
-                for (sIdx, step) in m.steps.enumerated() {
-                    if Task.isCancelled || !self.isStreamingActive { break }
-                    self.runningStepIndex[m.id] = sIdx
+                if let deadline, Date() >= deadline {
+                    completedNaturally = true
+                    break
+                }
+                while let until = self.macrosPausedUntil, until > Date(), !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 60_000_000)
+                }
+                if let tpl = linkedTpl, !tpl.ev.isEmpty {
                     let slot = self.touchEngine.acquireSlot(owner: m.id)
-                    let reps = max(1, step.rep)
-                    for _ in 0..<reps {
-                        if Task.isCancelled { break }
-                        await self.runStep(step, owner: m.id, slot: slot, speed: nvClamp(m.speed, 0.5, 2.5))
+                    await self.playRawEvents(tpl.ev, speed: nvClamp(m.speed, 0.5, 2.5), owner: m.id, slot: slot)
+                } else {
+                    for (sIdx, step) in m.steps.enumerated() {
+                        if Task.isCancelled || !self.isStreamingActive { break }
+                        while let until = self.macrosPausedUntil, until > Date(), !Task.isCancelled {
+                            try? await Task.sleep(nanoseconds: 60_000_000)
+                        }
+                        self.runningStepIndex[m.id] = sIdx
+                        let slot = self.touchEngine.acquireSlot(owner: m.id)
+                        let reps = max(1, step.rep)
+                        for _ in 0..<reps {
+                            if Task.isCancelled { break }
+                            await self.runStep(step, owner: m.id, slot: slot, speed: nvClamp(m.speed, 0.5, 2.5))
+                        }
                     }
                 }
                 cycle += 1
-                if maxLoops > 0 && cycle >= maxLoops { break }
+                if maxLoops > 0 && cycle >= maxLoops {
+                    completedNaturally = true
+                    break
+                }
                 var gap = nvJitterTime(max(15, m.interval))
                 if self.cfg.macroHumanCadence {
                     gap = max(12, gap * (1.0 + nvRandGauss() * 0.14))
@@ -1659,6 +2729,10 @@ final class NviryaToolkitStore: ObservableObject {
         let jy = nvRandGauss() * 2.0
         let holdMs = max(10, nvJitterTime(hold) / speed)
         touchEngine.send(phase: NativeTouchPhase.down, xPct: x, yPct: y, slot: slot, jitterPx: jx, owner: owner)
+        if cfg.macroRipple {
+            let color = cfg.macros.first(where: { $0.id == owner })?.btnColorHex ?? 0x22D37D
+            emitRipple(xPct: x, yPct: y, colorHex: color)
+        }
         try? await Task.sleep(nanoseconds: UInt64(holdMs * 1_000_000))
         touchEngine.send(phase: NativeTouchPhase.up, xPct: x, yPct: y, slot: slot, jitterPx: jy, owner: owner)
     }
@@ -1709,14 +2783,18 @@ final class NviryaToolkitStore: ObservableObject {
         }
     }
 
-    // MARK: Persistence & Session Timer
+    // MARK: Persistence & Session Timer (Off-Main Utility Queue)
 
     private func scheduleSave() {
+        notifyDspAndPower()
         saveWorkItem?.cancel()
         let copy = cfg
-        let item = DispatchWorkItem {
-            if let data = try? JSONEncoder().encode(copy) {
-                UserDefaults.standard.set(data, forKey: Self.storageKey)
+        let key = Self.storageKey
+        let item = DispatchWorkItem { [weak self] in
+            self?.storageQueue.async {
+                if let data = try? JSONEncoder().encode(copy) {
+                    UserDefaults.standard.set(data, forKey: key)
+                }
             }
         }
         saveWorkItem = item
@@ -1726,10 +2804,23 @@ final class NviryaToolkitStore: ObservableObject {
     private func startSessionLoop() {
         sessionTimerTask?.cancel()
         sessionTimerTask = Task { [weak self] in
+            var tick = 0
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
                 guard let self else { break }
+                tick &+= 1
                 self.updateSessionText()
+                // Input Guard: sweep orphaned synthetic slots every 4s
+                if tick % 4 == 0 {
+                    var owners = self.runningMacroIDs
+                    if self.lyre.playing { owners.insert("lyre") }
+                    if self.cfg.gyroAim { owners.insert("gyro") }
+                    self.touchEngine.purgeOrphans(activeOwners: owners)
+                }
+                // Optional Pixel Guard (beta): stop macros if screen fades completely black
+                if tick % 2 == 0 && self.isStreamingActive && self.cfg.macroPixelGuard && !self.runningMacroIDs.isEmpty {
+                    self.checkPixelGuardBlackScreen()
+                }
                 if self.isStreamingActive && self.cfg.afkGuard && self.runningMacroIDs.isEmpty && !self.lyre.playing {
                     if Date().timeIntervalSince(self.lastAfkPulse) >= 210 {
                         self.lastAfkPulse = Date()
@@ -1740,6 +2831,37 @@ final class NviryaToolkitStore: ObservableObject {
                     }
                 }
             }
+        }
+    }
+
+    private func checkPixelGuardBlackScreen() {
+        guard !afkBlackout,
+              let window = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .flatMap({ $0.windows })
+                .first(where: { $0.isKeyWindow }) else { return }
+        let sampleSize = CGSize(width: 8, height: 8)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1.0
+        let img = UIGraphicsImageRenderer(size: sampleSize, format: format).image { _ in
+            window.drawHierarchy(in: CGRect(origin: .zero, size: sampleSize), afterScreenUpdates: false)
+        }
+        guard let cg = img.cgImage,
+              let data = cg.dataProvider?.data,
+              let ptr = CFDataGetBytePtr(data) else { return }
+        let len = CFDataGetLength(data)
+        let bpp = max(4, cg.bitsPerPixel / 8)
+        var sum = 0.0
+        var count = 0
+        var idx = 0
+        while idx + 2 < len {
+            sum += Double(ptr[idx]) + Double(ptr[idx + 1]) + Double(ptr[idx + 2])
+            count += 3
+            idx += bpp
+        }
+        if count > 0 && (sum / Double(count)) < 6.0 {
+            stopAllMacros()
+            showToast("Pixel Guard stopped macros (black screen)")
         }
     }
 
@@ -1761,7 +2883,7 @@ final class NviryaToolkitStore: ObservableObject {
         if sessionClock.warningLevel != lvl {
             sessionClock.warningLevel = lvl
         }
-        if isStreamingActive && cfg.sessionTimer {
+        if isStreamingActive && cfg.sessionTimer && allowsSessionTimerAlerts() {
             if remMin <= 10 && remMin > 9.5 && !warned10 {
                 warned10 = true
                 showToast("10 minutes remaining in session", seconds: 3.5)

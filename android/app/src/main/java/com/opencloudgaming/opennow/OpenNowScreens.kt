@@ -51,7 +51,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -727,11 +726,12 @@ private fun OpenNowAppContent(
         state.diagnosticShare.pasteUrl != null
     val showCompletedSessionBugReport = completedSessionBugReportOpen && !diagnosticDialogVisible
     val showSessionReport = state.sessionReport != null &&
-        state.settings.showSessionReportAfterStream &&
+        state.settings.allowsSessionReport &&
         !diagnosticDialogVisible &&
         !showCompletedSessionBugReport
     val showUpdatePrompt = updatePromptKey != null &&
         updatePromptKey != hiddenUpdatePromptKey &&
+        state.settings.allowsUpdateAndChangelog &&
         !showSetupFlow &&
         !state.partner.signingIn &&
         !showSessionReport &&
@@ -739,6 +739,7 @@ private fun OpenNowAppContent(
         !diagnosticDialogVisible &&
         state.androidUpdate.status in setOf(AndroidUpdateStatus.Available, AndroidUpdateStatus.Downloaded)
     val canShowChangelog = pendingChangelogs.isNotEmpty() &&
+        state.settings.allowsUpdateAndChangelog &&
         !streamActive &&
         !state.initializing &&
         !showSetupFlow &&
@@ -1114,7 +1115,7 @@ private fun OpenNowAppContent(
                             !spaceUiEnableConfirmationPending && !state.awaitingLaunchInputModeChoice
                         ) {
                             SupportNoticeDialog(onDismiss = viewModel::dismissSupportNotice)
-                        } else if (!showSetupFlow) state.appMessage?.let { message ->
+                        } else if (!showSetupFlow && state.settings.allowsStreamNotices) state.appMessage?.let { message ->
                             AlertDialog(
                                 onDismissRequest = {},
                                 title = { Text(message.title) },
@@ -1377,7 +1378,7 @@ internal fun MainShell(
                             backdrop = tabBackdrop,
                             page = state.page,
                             browseActive = browseTabActive,
-                            hasMessage = state.appMessage != null,
+                            hasMessage = state.appMessage != null && state.settings.allowsStreamNotices,
                             onBrowse = {
                                 visibleSearchTarget = null
                                 browseTabActive = true
@@ -1681,6 +1682,11 @@ internal fun MainShell(
                                             bottomSearch = bottomSearch,
                                             searchRequested = visibleSearchTarget == SearchTarget.Library,
                                             catalogAdAccess = catalogAdAccess,
+                                            onOpenBrowse = {
+                                                visibleSearchTarget = null
+                                                browseTabActive = true
+                                                viewModel.setPage(AppPage.Home)
+                                            },
                                             onSearchDismissed = {
                                                 if (visibleSearchTarget == SearchTarget.Library) {
                                                     visibleSearchTarget = null
@@ -2040,7 +2046,7 @@ private fun AppNavigationRail(
                     iconRes = R.drawable.ic_tab_settings,
                     label = stringResource(R.string.nav_settings),
                     iconSize = if (largeIcons) 30.dp else 24.dp,
-                    showNotificationDot = state.appMessage != null,
+                    showNotificationDot = state.appMessage != null && state.settings.allowsStreamNotices,
                     showConnectionDot = shouldShowLocalTvConnectionDot(
                         tvProfile = state.androidTvProfile,
                         pairedDeviceName = state.localTvConnector.pairedDeviceName,

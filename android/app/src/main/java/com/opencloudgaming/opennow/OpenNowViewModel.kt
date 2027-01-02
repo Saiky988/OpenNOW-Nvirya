@@ -781,7 +781,9 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
     }
 
     suspend fun checkAppMessage() {
+        if (!state.value.settings.allowsUpdateAndChangelog) return
         if (state.value.isAndroidUpdateCheckBlockedByStream()) return
+        if (state.value.streamStatus in setOf("connecting", "starting", "queue")) return
         if (!appMessageMutex.tryLock()) return
         try {
             val now = android.os.SystemClock.elapsedRealtime()
@@ -2690,10 +2692,10 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
 
     private suspend fun runAutomaticAndroidUpdateCheck() {
         if (!state.value.androidUpdate.updateChecksSupported) return
-        if (!state.value.settings.autoCheckForUpdates) return
+        if (!state.value.settings.allowsUpdateAndChangelog || !state.value.settings.autoCheckForUpdates) return
         waitForAndroidUpdateCheckWindow()
         val snapshot = state.value
-        if (!snapshot.settings.autoCheckForUpdates || !snapshot.androidUpdate.shouldRunAutomaticCheck()) return
+        if (!snapshot.settings.allowsUpdateAndChangelog || !snapshot.settings.autoCheckForUpdates || !snapshot.androidUpdate.shouldRunAutomaticCheck()) return
         startAndroidUpdateCheck(automatic = true)?.join()
     }
 
@@ -3695,7 +3697,7 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
         streamSessionRecoveryTracker.reset()
         nvstAttachmentResumeGate.reset()
         val completedSessionReport = finishSessionReport()
-        val shouldShowCompletedSessionReport = beforeStop.settings.showSessionReportAfterStream
+        val shouldShowCompletedSessionReport = beforeStop.settings.allowsSessionReport
         recordDebugEvent(
             "stream",
             "Stop requested origin=$origin status=${beforeStop.streamStatus} session=${beforeStop.streamSession?.shortDebugId().orEmpty()} game=${beforeStop.streamGame?.title.orEmpty()} recoveryJobActive=${launchJob?.isActive == true}",
@@ -5081,6 +5083,7 @@ class OpenNowViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun refreshAfterAuth(session: AuthSession, keepRefreshVisibleWithCache: Boolean = false) {
+        if (state.value.streamStatus in setOf("connecting", "starting", "queue")) return
         catalogLoadAttempted = true
         catalogLoadFailed = false
         _state.update { it.copy(loadingGames = true, error = null) }

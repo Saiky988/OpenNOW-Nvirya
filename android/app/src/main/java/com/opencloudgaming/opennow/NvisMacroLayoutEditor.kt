@@ -100,6 +100,9 @@ internal fun NvisMacroLayoutStudioOverlay(
     var buttonSelected by remember { mutableStateOf(false) }
     var showGrid by remember { mutableStateOf(false) }
     var recordingMode by remember { mutableStateOf(false) }
+    var rawFrames by remember { mutableStateOf<List<NvisRawEvFrame>>(emptyList()) }
+    var rawRecStartMs by remember { mutableLongStateOf(0L) }
+    var recCountdown by remember { mutableIntStateOf(0) }
     var recordedCount by remember { mutableIntStateOf(0) }
     var lastRecordedUpMs by remember { mutableLongStateOf(0L) }
     var dragReadout by remember { mutableStateOf<String?>(null) }
@@ -122,6 +125,19 @@ internal fun NvisMacroLayoutStudioOverlay(
     val studioFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         runCatching { studioFocusRequester.requestFocus() }
+    }
+    LaunchedEffect(recCountdown) {
+        if (recCountdown > 0) {
+            kotlinx.coroutines.delay(1000L)
+            recCountdown -= 1
+            if (recCountdown == 0) {
+                rawFrames = emptyList()
+                rawRecStartMs = SystemClock.uptimeMillis()
+                recordedCount = 0
+                lastRecordedUpMs = 0L
+                recordingMode = true
+            }
+        }
     }
 
     fun nudgeSelected(dx: Float, dy: Float) {
@@ -296,7 +312,14 @@ internal fun NvisMacroLayoutStudioOverlay(
             }
         }
 
-        // 2. Live Touch Recorder full-screen capture surface (Safe Record mode)
+        // 2. Live 1:1 Active-Hold Touch Recorder full-screen capture surface
+        if (recCountdown > 0) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                Surface(shape = CircleShape, color = Color(0xCC0A0E14), border = BorderStroke(2.dp, OpenNowPalette.AccentDefault)) {
+                    Text("$recCountdown", color = OpenNowPalette.AccentDefault, fontSize = 42.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 28.dp, vertical = 14.dp))
+                }
+            }
+        }
         if (recordingMode && activeMacro != null) {
             Box(
                 Modifier
@@ -307,24 +330,43 @@ internal fun NvisMacroLayoutStudioOverlay(
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val downPos = down.position
                             val downMs = SystemClock.uptimeMillis()
+                            if (rawRecStartMs == 0L) rawRecStartMs = downMs
                             var lastPos = downPos
                             var maxDist = 0f
+                            val startX = (downPos.x / fullW * 100.0).coerceIn(1.0, 99.0)
+                            val startY = (downPos.y / fullH * 100.0).coerceIn(2.0, 98.0)
+                            val localFrames = ArrayList<NvisRawEvFrame>(16)
+                            localFrames.add(NvisRawEvFrame(t = (downMs - rawRecStartMs).toInt().coerceAtLeast(0), x = startX, y = startY, d = 0, p = 0))
+                            var lastMoveMs = downMs
                             while (true) {
                                 val ev = awaitPointerEvent()
                                 val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
                                 lastPos = ch.position
+                                val nowEv = SystemClock.uptimeMillis()
                                 val d = (lastPos - downPos).getDistance()
                                 if (d > maxDist) maxDist = d
                                 if (!ch.pressed) {
                                     ch.consume()
+                                    val ux = (lastPos.x / fullW * 100.0).coerceIn(1.0, 99.0)
+                                    val uy = (lastPos.y / fullH * 100.0).coerceIn(2.0, 98.0)
+                                    localFrames.add(NvisRawEvFrame(t = (nowEv - rawRecStartMs).toInt().coerceAtLeast(0), x = ux, y = uy, d = (nowEv - downMs).toInt(), p = 2))
                                     break
+                                }
+                                if (nowEv - lastMoveMs >= 28L) {
+                                    val mx = (lastPos.x / fullW * 100.0).coerceIn(1.0, 99.0)
+                                    val my = (lastPos.y / fullH * 100.0).coerceIn(2.0, 98.0)
+                                    localFrames.add(NvisRawEvFrame(t = (nowEv - rawRecStartMs).toInt().coerceAtLeast(0), x = mx, y = my, d = (nowEv - downMs).toInt(), p = 1))
+                                    lastMoveMs = nowEv
                                 }
                                 ch.consume()
                             }
+                            if (rawFrames.size < NVIS_MAX_RAW_EV_FRAMES) {
+                                rawFrames = (rawFrames + localFrames).take(NVIS_MAX_RAW_EV_FRAMES)
+                            }
                             val upMs = SystemClock.uptimeMillis()
                             val durMs = (upMs - downMs).coerceIn(18L, 3500L).toDouble()
-                            val x1 = (downPos.x / fullW * 100.0).coerceIn(1.0, 99.0)
-                            val y1 = (downPos.y / fullH * 100.0).coerceIn(2.0, 98.0)
+                            val x1 = startX
+                            val y1 = startY
                             val x2 = (lastPos.x / fullW * 100.0).coerceIn(1.0, 99.0)
                             val y2 = (lastPos.y / fullH * 100.0).coerceIn(2.0, 98.0)
                             val distPct = hypot(x2 - x1, y2 - y1)
@@ -343,10 +385,10 @@ internal fun NvisMacroLayoutStudioOverlay(
                                     updated[updated.lastIndex] = last.copy(wait = gapMs)
                                 }
                                 updated.add(newStep)
-                                m.copy(steps = updated)
+                                m.copy(steps = updated, rawEv = rawFrames, rawDurMs = (upMs - rawRecStartMs).toInt().coerceAtLeast(0))
                             }
                             recordedCount += 1
-                            dragReadout = "${newStep.t.shortLabel} (${x1.toInt()}%, ${y1.toInt()}%)"
+                            dragReadout = "${newStep.t.shortLabel} · ${rawFrames.size}f (${x1.toInt()}%, ${y1.toInt()}%)"
                         }
                     },
             )
@@ -357,9 +399,9 @@ internal fun NvisMacroLayoutStudioOverlay(
             ) {
                 Text(
                     tr(
-                        "Recording ($recordedCount) — Tap, Hold or Swipe anywhere",
-                        "Đang ghi ($recordedCount) — Chạm, Giữ hoặc Vuốt trên màn hình",
-                        "录制中 ($recordedCount) — 点击、长按或滑动",
+                        "1:1 Rec ($recordedCount · ${rawFrames.size}f) — Tap, Hold or Swipe",
+                        "Ghi 1:1 ($recordedCount · ${rawFrames.size}f) — Chạm, Giữ hoặc Vuốt",
+                        "1:1 录制 ($recordedCount · ${rawFrames.size}f) — 点击/长按/滑动",
                     ),
                     color = Color.White,
                     fontSize = 11.5.sp,
@@ -808,23 +850,52 @@ internal fun NvisMacroLayoutStudioOverlay(
                         }
                     }
 
-                    // Live Touch Recorder Toggle
+                    // Live 1:1 Touch Recorder Toggle (supports 3s countdown & saves to nvis_templates.json)
                     if (activeMacro != null) {
                         NvisStudioPillButton(
                             icon = if (recordingMode) Icons.Rounded.Stop else Icons.Rounded.FiberManualRecord,
-                            label = if (recordingMode) tr("Stop", "Dừng", "停止") else tr("Rec", "Ghi", "录制"),
+                            label = if (recordingMode) tr("Save", "Lưu", "保存") else if (recCountdown > 0) "${recCountdown}s" else tr("Rec", "Ghi", "录制"),
                             bg = if (recordingMode) Color(0xFFD32F2F) else Color(0xFFFF453A).copy(alpha = 0.18f),
                             fg = if (recordingMode) Color.White else Color(0xFFFF6B72),
                         ) {
-                            recordingMode = !recordingMode
                             if (recordingMode) {
-                                recordedCount = 0
-                                lastRecordedUpMs = 0L
+                                recordingMode = false
+                                if (rawFrames.isNotEmpty()) {
+                                    val tpl = NvisMacroTemplate(
+                                        name = "${activeMacro.name} #${NvisAssistStore.templates.size + 1}",
+                                        mode = activeMacro.mode,
+                                        gameProfile = activeMacro.gameProfile,
+                                        btnColorHex = activeMacro.btnColorHex,
+                                        durMs = (SystemClock.uptimeMillis() - rawRecStartMs).toInt().coerceAtLeast(0),
+                                        steps = activeMacro.steps,
+                                        ev = rawFrames,
+                                    )
+                                    NvisAssistStore.saveTemplate(context, tpl)
+                                }
+                                rawFrames = emptyList()
+                                dragReadout = null
+                            } else if (recCountdown == 0) {
                                 selectedStepIdx = null
                                 buttonSelected = false
+                                if (cfg.recCountdown) {
+                                    recCountdown = 3
+                                } else {
+                                    rawFrames = emptyList()
+                                    rawRecStartMs = SystemClock.uptimeMillis()
+                                    recordedCount = 0
+                                    lastRecordedUpMs = 0L
+                                    recordingMode = true
+                                }
                             } else {
-                                dragReadout = null
+                                recCountdown = 0
                             }
+                        }
+                    }
+
+                    // Auto-Arrange Buttons
+                    if (!recordingMode) {
+                        NvisStudioPillButton(Icons.Rounded.Refresh, tr("Tidy", "Sắp", "整理"), OpenNowPalette.PanelRowRest, Color.White) {
+                            NvisAssistStore.autoArrangeButtons(context)
                         }
                     }
 

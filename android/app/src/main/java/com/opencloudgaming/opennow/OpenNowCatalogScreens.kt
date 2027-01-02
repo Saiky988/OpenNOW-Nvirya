@@ -26,8 +26,8 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -68,6 +68,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
@@ -92,13 +93,23 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Cast
 import androidx.compose.material.icons.outlined.Lock
@@ -189,14 +200,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -211,6 +225,140 @@ import com.opencloudgaming.opennow.ui.theme.OpenNowRadius
 import com.opencloudgaming.opennow.ui.theme.OpenNowSpacing
 import com.opencloudgaming.opennow.ui.theme.tint
 import kotlin.math.abs
+import kotlin.math.roundToInt
+
+private enum class BrowseQuickFilter(@StringRes val labelRes: Int) {
+    All(R.string.browse_filter_all),
+    Touch(R.string.browse_filter_touch),
+    Favorites(R.string.browse_filter_favorites),
+    Steam(R.string.browse_filter_steam),
+    Epic(R.string.browse_filter_epic),
+    Xbox(R.string.browse_filter_xbox),
+}
+
+private fun filterBrowseQuick(
+    games: List<GameInfo>,
+    quickFilter: BrowseQuickFilter,
+    favoriteIdSet: Set<String>,
+    demoMode: Boolean,
+): List<GameInfo> = when (quickFilter) {
+    BrowseQuickFilter.All -> games
+    BrowseQuickFilter.Touch -> games.filter(::catalogClaimsTouchSupport)
+    BrowseQuickFilter.Favorites -> games.filter { it.id in favoriteIdSet }
+    BrowseQuickFilter.Steam -> games.filter { game ->
+        game.variants.any { gameStoreDisplayName(it.store).contains("steam", ignoreCase = true) } ||
+            presentedOwnedStores(game, demoMode).any { it.contains("steam", ignoreCase = true) }
+    }
+    BrowseQuickFilter.Epic -> games.filter { game ->
+        game.variants.any { gameStoreDisplayName(it.store).contains("epic", ignoreCase = true) } ||
+            presentedOwnedStores(game, demoMode).any { it.contains("epic", ignoreCase = true) }
+    }
+    BrowseQuickFilter.Xbox -> games.filter { game ->
+        game.variants.any { gameStoreDisplayName(it.store).contains("xbox", ignoreCase = true) } ||
+            presentedOwnedStores(game, demoMode).any { it.contains("xbox", ignoreCase = true) }
+    }
+}
+
+@Composable
+private fun BrowseQuickFilterStrip(
+    selected: BrowseQuickFilter,
+    onSelect: (BrowseQuickFilter) -> Unit,
+    onSurpriseMe: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val reduce = LocalReduceMotion.current
+    val haptics = LocalOpenNowHaptics.current
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = OpenNowSpacing.ScreenEdge),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(BrowseQuickFilter.entries, key = { it.name }) { filter ->
+            val active = selected == filter
+            val bg by animateColorAsState(
+                targetValue = if (active) colors.primary else colors.surfaceVariant,
+                animationSpec = if (reduce) snap() else tween(OpenNowMotion.DurationFast),
+                label = "browse-pill-bg",
+            )
+            val fg by animateColorAsState(
+                targetValue = if (active) colors.onPrimary else colors.onSurface,
+                animationSpec = if (reduce) snap() else tween(OpenNowMotion.DurationFast),
+                label = "browse-pill-fg",
+            )
+            val source = remember { MutableInteractionSource() }
+            val pressed by source.collectIsPressedAsState()
+            val scale by animateFloatAsState(
+                targetValue = if (pressed && !reduce) 0.95f else 1f,
+                animationSpec = if (reduce) snap() else spring(dampingRatio = 0.72f, stiffness = 620f),
+                label = "browse-pill-scale",
+            )
+            Surface(
+                shape = CircleShape,
+                color = bg,
+                border = if (active) null else BorderStroke(1.dp, colors.outlineVariant),
+                modifier = Modifier
+                    .graphicsLayer { scaleX = scale; scaleY = scale }
+                    .clickable(interactionSource = source, indication = null) {
+                        haptics?.play(HapticCue.Activate)
+                        onSelect(filter)
+                    },
+            ) {
+                Text(
+                    stringResource(filter.labelRes),
+                    color = fg,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                )
+            }
+        }
+        if (onSurpriseMe != null) {
+            item(key = "browse-surprise-me") {
+                val source = remember { MutableInteractionSource() }
+                val pressed by source.collectIsPressedAsState()
+                val scale by animateFloatAsState(
+                    targetValue = if (pressed && !reduce) 0.95f else 1f,
+                    animationSpec = if (reduce) snap() else spring(dampingRatio = 0.72f, stiffness = 620f),
+                    label = "browse-surprise-scale",
+                )
+                Surface(
+                    shape = CircleShape,
+                    color = colors.surface,
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.45f)),
+                    modifier = Modifier
+                        .graphicsLayer { scaleX = scale; scaleY = scale }
+                        .clickable(interactionSource = source, indication = null) {
+                            haptics?.play(HapticCue.Activate)
+                            onSurpriseMe()
+                        },
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.Casino,
+                            contentDescription = null,
+                            tint = colors.primary,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Text(
+                            stringResource(R.string.surprise_me),
+                            color = colors.primary,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @OptIn(ExperimentalComposeUiApi::class, ExperimentalFoundationApi::class)
 @Composable
@@ -231,11 +379,17 @@ internal fun HomeScreen(
     onOpenSearch: () -> Unit = {},
 ) {
     val landscapeLayout = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var browseQuickFilter by rememberSaveable { mutableStateOf(BrowseQuickFilter.All) }
+    val favoriteIdSet = remember(state.settings.favoriteGameIds) { state.settings.favoriteGameIds.toHashSet() }
     val catalogGames = state.games.ifEmpty { state.catalogResult.games }
-    val visibleGames = remember(IdentityKey(catalogGames), state.catalogFilterIds) {
+    val localFilteredGames = remember(IdentityKey(catalogGames), state.catalogFilterIds) {
         filterCatalogGamesForLocalControls(catalogGames, state.catalogFilterIds)
     }
-    val filterActive = state.catalogFilterIds.isNotEmpty()
+    val visibleGames = remember(IdentityKey(localFilteredGames), browseMode, browseQuickFilter, favoriteIdSet, state.settings.demoMode) {
+        if (!browseMode || browseQuickFilter == BrowseQuickFilter.All) localFilteredGames
+        else filterBrowseQuick(localFilteredGames, browseQuickFilter, favoriteIdSet, state.settings.demoMode)
+    }
+    val filterActive = state.catalogFilterIds.isNotEmpty() || (browseMode && browseQuickFilter != BrowseQuickFilter.All)
     val searchingCatalog = state.catalogQueryLoading && state.catalogSearch.isNotBlank()
     // A 120 Hz panel has only 8.3 ms per frame. Keep its speculative composition window leaner
     // than 60/90 Hz instead of spending that tighter frame budget on a full extra viewport.
@@ -325,7 +479,7 @@ internal fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 if (!tvProfile) StoreOfflineNotice()
-                AnimatedVisibility(visible = showSearch && !bottomSearch) {
+                AnimatedVisibility(visible = (showSearch || browseMode) && !bottomSearch) {
                     NativeSearchField(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -342,6 +496,22 @@ internal fun HomeScreen(
                         onOpen = {
                             if (gridState.firstVisibleItemIndex > 0 || gridState.firstVisibleItemScrollOffset > 0) {
                                 scope.launch { gridState.animateScrollToItem(0) }
+                            }
+                        },
+                    )
+                }
+                if (browseMode && !tvProfile) {
+                    BrowseQuickFilterStrip(
+                        selected = browseQuickFilter,
+                        onSelect = { next ->
+                            browseQuickFilter = next
+                            scope.launch { gridState.scrollToItem(0) }
+                        },
+                        onSurpriseMe = visibleGames.takeIf { it.isNotEmpty() }?.let { pool ->
+                            {
+                                val pick = pool.random()
+                                haptics?.play(HapticCue.Activate)
+                                viewModel.selectGame(pick)
                             }
                         },
                     )
@@ -439,11 +609,14 @@ internal fun HomeScreen(
                                 viewModel.setCatalogSearch("")
                                 onSearchDismissed()
                             },
-                            onClearFilters = viewModel::clearCatalogFilters,
+                            onClearFilters = {
+                                browseQuickFilter = BrowseQuickFilter.All
+                                viewModel.clearCatalogFilters()
+                            },
                             gridState = gridState,
                             showToolbar = !controlsInTopBar && !editorialHome,
                             topFocusRequester = topBarFocusRequester,
-                            resultsOnly = resultsOnly,
+                            resultsOnly = resultsOnly || browseMode,
                             catalogAdAccess = catalogAdAccess,
                             editorialHome = editorialHome,
                             onOpenBrowse = onOpenBrowse,
@@ -664,6 +837,9 @@ internal fun LibraryScreen(
         viewModel.selectGame(game)
         haptics?.play(HapticCue.Activate)
     }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
+    var listLayout by rememberSaveable { mutableStateOf(false) }
+    val favoriteIdSet = remember(state.settings.favoriteGameIds) { state.settings.favoriteGameIds.toHashSet() }
     val orderedGames = remember(IdentityKey(state.libraryGames), state.settings.favoriteGameIds, state.librarySortId) {
         sortLibraryGames(
             favoriteOrderedGames(state.libraryGames, state.settings.favoriteGameIds),
@@ -674,13 +850,20 @@ internal fun LibraryScreen(
     val filterOptions = remember(IdentityKey(orderedGames), touchFilterLabel, state.settings.demoMode) {
         libraryStoreFilterOptions(orderedGames, touchFilterLabel, state.settings.demoMode)
     }
-    val games = remember(IdentityKey(orderedGames), state.librarySearch, state.libraryFilterIds, state.settings.demoMode) {
+    val games = remember(IdentityKey(orderedGames), state.librarySearch, state.libraryFilterIds, state.settings.demoMode, favoritesOnly, favoriteIdSet) {
         val searchTerms = searchTermsFor(state.librarySearch)
         orderedGames.filter { game ->
-            gameMatchesSearch(game, searchTerms) && gameMatchesLibraryFilters(game, state.libraryFilterIds, state.settings.demoMode)
+            (!favoritesOnly || game.id in favoriteIdSet) &&
+                gameMatchesSearch(game, searchTerms) &&
+                gameMatchesLibraryFilters(game, state.libraryFilterIds, state.settings.demoMode)
         }
     }
+    val favoriteCount = remember(IdentityKey(orderedGames), favoriteIdSet) {
+        orderedGames.count { it.id in favoriteIdSet }
+    }
     val gridState = rememberLazyGridState()
+    val listState = rememberLazyListState()
+    val reduceMotion = LocalReduceMotion.current
     val searchFocusRequester = remember { FocusRequester() }
     val localAppsFocusRequester = remember { FocusRequester() }
     val localAppsHeaderFocusRequester = remember { FocusRequester() }
@@ -754,15 +937,43 @@ internal fun LibraryScreen(
                         topFocusRequester = topBarFocusRequester,
                     )
                 }
-                LibraryFilterControls(
-                    gameCount = games.size,
-                    totalCount = state.libraryGames.size,
-                    options = filterOptions,
-                    selectedIds = state.libraryFilterIds,
-                    onToggle = viewModel::toggleLibraryFilter,
-                    showToolbar = !controlsInTopBar,
-                    modifier = Modifier.padding(horizontal = OpenNowSpacing.ScreenEdge),
-                )
+                if (state.activeSession != null && !tvProfile) {
+                    ActiveSessionResumeCard(
+                        state = state,
+                        onResumeActiveSession = viewModel::resumeActiveSession,
+                        modifier = Modifier.padding(horizontal = OpenNowSpacing.ScreenEdge),
+                    )
+                }
+                if (!tvProfile) {
+                    LibrarySegmentedControls(
+                        favoritesOnly = favoritesOnly,
+                        onFavoritesOnlyChange = { favoritesOnly = it },
+                        allCount = games.size,
+                        favoriteCount = favoriteCount,
+                        listLayout = listLayout,
+                        onToggleLayout = { listLayout = !listLayout },
+                        filterOptions = filterOptions,
+                        selectedFilterIds = state.libraryFilterIds,
+                        onFilterToggle = viewModel::toggleLibraryFilter,
+                        onAddGame = onOpenBrowse,
+                        modifier = Modifier.padding(horizontal = OpenNowSpacing.ScreenEdge),
+                    )
+                } else {
+                    LibraryFilterControls(
+                        gameCount = games.size,
+                        totalCount = state.libraryGames.size,
+                        options = filterOptions,
+                        selectedIds = state.libraryFilterIds,
+                        onToggle = viewModel::toggleLibraryFilter,
+                        showToolbar = !controlsInTopBar,
+                        modifier = Modifier.padding(horizontal = OpenNowSpacing.ScreenEdge),
+                    )
+                }
+                if (!tvProfile && state.libraryFilterIds.isNotEmpty()) {
+                    Box(Modifier.padding(horizontal = OpenNowSpacing.ScreenEdge)) {
+                        SelectedFilterChips(options = filterOptions, selectedIds = state.libraryFilterIds, onToggle = viewModel::toggleLibraryFilter)
+                    }
+                }
                 CatalogAdPrivacyOptions(catalogAdAccess)
                 if (state.loadingGames && state.libraryGames.isEmpty()) {
                     if (!showSearch && state.libraryFilterIds.isEmpty()) {
@@ -775,59 +986,96 @@ internal fun LibraryScreen(
                         modifier = Modifier.weight(1f),
                     )
                 } else {
-                    GameGrid(
-                        games,
-                        state.settings.favoriteGameIds,
-                        state.settings,
-                        tvProfile,
-                        selectGameWithHaptic,
-                        viewModel::updateFavorites,
-                        viewModel::play,
-                        viewModel::chooseStore,
-                        topFocusRequester = libraryGridUpFocusRequester(
-                            shelfVisible = localAppsShelfVisible,
-                            shelfCollapsed = localAppsCollapsed,
-                            shelfTile = localAppsFocusRequester,
-                            shelfHeader = localAppsHeaderFocusRequester,
-                            topBar = topBarFocusRequester,
-                        ),
-                        modifier = Modifier.weight(1f),
-                        gridState = gridState,
-                        // Everything above already ends on the Column's 8dp gap, so the grid adds a
-                        // hairline rather than its full 12dp inset: those two stacked were the
-                        // paragraph-sized hole between the filter row and the first row of posters.
-                        topContentPadding = OpenNowSpacing.xs,
-                        catalogAdAccess = catalogAdAccess.takeIf { !showSearch && state.libraryFilterIds.isEmpty() },
-                        emptyContent = {
-                            val hasSearch = state.librarySearch.isNotBlank()
-                            val hasFilters = state.libraryFilterIds.isNotEmpty()
-                            if ((hasSearch || hasFilters) && state.libraryGames.isNotEmpty()) {
-                                SearchEmptyState(
-                                    title = stringResource(R.string.library_empty_search_title),
-                                    message = when {
-                                        hasSearch && hasFilters -> stringResource(R.string.library_empty_search_filters_body)
-                                        hasSearch -> stringResource(R.string.library_empty_search_body)
-                                        else -> stringResource(R.string.library_empty_filters_body)
-                                    },
-                                    onClearSearch = if (hasSearch) {
-                                        {
-                                            viewModel.setLibrarySearch("")
-                                            onSearchDismissed()
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                    onClearFilters = if (hasFilters) {
-                                        { viewModel.clearLibraryFilters() }
-                                    } else {
-                                        null
-                                    },
-                                )
-                            } else {
-                                Text(stringResource(R.string.no_games_loaded), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+                    AnimatedContent(
+                        targetState = listLayout && !tvProfile,
+                        transitionSpec = {
+                            if (reduceMotion) fadeIn(snap()) togetherWith fadeOut(snap())
+                            else fadeIn(tween(OpenNowMotion.DurationFast)) togetherWith fadeOut(tween(OpenNowMotion.DurationFast))
                         },
-                    )
+                        modifier = Modifier.weight(1f),
+                        label = "library-layout-crossfade",
+                    ) { asList ->
+                        if (asList) {
+                            LibraryGameList(
+                                games = games,
+                                favoriteIds = favoriteIdSet,
+                                demoMode = state.settings.demoMode,
+                                listState = listState,
+                                onSelect = selectGameWithHaptic,
+                                onFavorite = viewModel::updateFavorites,
+                                onPlay = viewModel::play,
+                                emptyContent = {
+                                    Text(
+                                        stringResource(
+                                            if (favoritesOnly) R.string.library_empty_favorites
+                                            else R.string.no_games_loaded,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                },
+                            )
+                        } else {
+                            GameGrid(
+                                games,
+                                state.settings.favoriteGameIds,
+                                state.settings,
+                                tvProfile,
+                                selectGameWithHaptic,
+                                viewModel::updateFavorites,
+                                viewModel::play,
+                                viewModel::chooseStore,
+                                topFocusRequester = libraryGridUpFocusRequester(
+                                    shelfVisible = localAppsShelfVisible,
+                                    shelfCollapsed = localAppsCollapsed,
+                                    shelfTile = localAppsFocusRequester,
+                                    shelfHeader = localAppsHeaderFocusRequester,
+                                    topBar = topBarFocusRequester,
+                                ),
+                                modifier = Modifier.fillMaxSize(),
+                                gridState = gridState,
+                                // Everything above already ends on the Column's 8dp gap, so the grid adds a
+                                // hairline rather than its full 12dp inset: those two stacked were the
+                                // paragraph-sized hole between the filter row and the first row of posters.
+                                topContentPadding = OpenNowSpacing.xs,
+                                catalogAdAccess = catalogAdAccess.takeIf { !showSearch && state.libraryFilterIds.isEmpty() },
+                                emptyContent = {
+                                    val hasSearch = state.librarySearch.isNotBlank()
+                                    val hasFilters = state.libraryFilterIds.isNotEmpty()
+                                    if ((hasSearch || hasFilters) && state.libraryGames.isNotEmpty()) {
+                                        SearchEmptyState(
+                                            title = stringResource(R.string.library_empty_search_title),
+                                            message = when {
+                                                hasSearch && hasFilters -> stringResource(R.string.library_empty_search_filters_body)
+                                                hasSearch -> stringResource(R.string.library_empty_search_body)
+                                                else -> stringResource(R.string.library_empty_filters_body)
+                                            },
+                                            onClearSearch = if (hasSearch) {
+                                                {
+                                                    viewModel.setLibrarySearch("")
+                                                    onSearchDismissed()
+                                                }
+                                            } else {
+                                                null
+                                            },
+                                            onClearFilters = if (hasFilters) {
+                                                { viewModel.clearLibraryFilters() }
+                                            } else {
+                                                null
+                                            },
+                                        )
+                                    } else {
+                                        Text(
+                                            stringResource(
+                                                if (favoritesOnly) R.string.library_empty_favorites
+                                                else R.string.no_games_loaded,
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1005,6 +1253,290 @@ private fun libraryStoreFilterIds(game: GameInfo, demoMode: Boolean): List<Pair<
 private const val LIBRARY_STORE_FILTER_PREFIX = "library_store:"
 
 @Composable
+private fun LibrarySegmentedControls(
+    favoritesOnly: Boolean,
+    onFavoritesOnlyChange: (Boolean) -> Unit,
+    allCount: Int,
+    favoriteCount: Int,
+    listLayout: Boolean,
+    onToggleLayout: () -> Unit,
+    filterOptions: List<CatalogFilterOption>,
+    selectedFilterIds: List<String>,
+    onFilterToggle: (String) -> Unit,
+    onAddGame: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val reduce = LocalReduceMotion.current
+    val haptics = LocalOpenNowHaptics.current
+    val indicator by animateFloatAsState(
+        targetValue = if (favoritesOnly) 1f else 0f,
+        animationSpec = if (reduce) snap() else spring(dampingRatio = 0.80f, stiffness = 560f),
+        label = "library-seg-indicator",
+    )
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Surface(
+                modifier = Modifier.weight(1f).height(40.dp),
+                shape = RoundedCornerShape(12.dp),
+                color = colors.surfaceVariant,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                BoxWithConstraints(Modifier.fillMaxSize().padding(3.dp)) {
+                    val slotW = maxWidth / 2f
+                    val slotPx = constraints.maxWidth / 2f
+                    Box(
+                        Modifier
+                            .width(slotW)
+                            .fillMaxHeight()
+                            .offset { IntOffset((slotPx * indicator).roundToInt(), 0) }
+                            .clip(RoundedCornerShape(9.dp))
+                            .background(colors.surface),
+                    )
+                    Row(Modifier.fillMaxSize()) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    haptics?.play(HapticCue.Activate)
+                                    onFavoritesOnlyChange(false)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.library_tab_all),
+                                color = if (!favoritesOnly) colors.onSurface else colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (!favoritesOnly) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    haptics?.play(HapticCue.Activate)
+                                    onFavoritesOnlyChange(true)
+                                },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                stringResource(R.string.library_tab_favorites),
+                                color = if (favoritesOnly) colors.onSurface else colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (favoritesOnly) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+            Surface(
+                onClick = {
+                    haptics?.play(HapticCue.Activate)
+                    onToggleLayout()
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = colors.surfaceVariant,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        if (listLayout) Icons.Outlined.GridView else Icons.Outlined.FormatListBulleted,
+                        contentDescription = stringResource(
+                            if (listLayout) R.string.library_view_grid else R.string.library_view_list,
+                        ),
+                        tint = colors.onSurface,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+            }
+            Surface(
+                onClick = {
+                    haptics?.play(HapticCue.Activate)
+                    onAddGame()
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = colors.primary.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.42f)),
+                modifier = Modifier.height(40.dp),
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.Add,
+                        contentDescription = null,
+                        tint = colors.primary,
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Text(
+                        stringResource(R.string.library_add_game),
+                        color = colors.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = if (favoritesOnly) {
+                    stringResource(R.string.library_count, favoriteCount)
+                } else {
+                    stringResource(R.string.library_count, allCount)
+                },
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = FontFamily.Monospace,
+                    fontFeatureSettings = "tnum",
+                ),
+            )
+            if (filterOptions.isNotEmpty()) {
+                FilterMenu(
+                    options = filterOptions,
+                    selectedIds = selectedFilterIds,
+                    onToggle = onFilterToggle,
+                    compact = true,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryGameList(
+    games: List<GameInfo>,
+    favoriteIds: Set<String>,
+    demoMode: Boolean,
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    onSelect: (GameInfo) -> Unit,
+    onFavorite: (String) -> Unit,
+    onPlay: (GameInfo) -> Unit,
+    emptyContent: @Composable () -> Unit,
+) {
+    if (games.isEmpty()) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+            emptyContent()
+        }
+        return
+    }
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val haptics = LocalOpenNowHaptics.current
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = OpenNowSpacing.ScreenEdge,
+            end = OpenNowSpacing.ScreenEdge,
+            top = OpenNowSpacing.xs,
+            bottom = AppScrollEndSpacing,
+        ),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(games, key = { it.id }) { game ->
+            val favorite = game.id in favoriteIds
+            val stores = remember(game.id, demoMode) {
+                presentedOwnedStores(game, demoMode).take(2).joinToString(" · ")
+            }
+            Surface(
+                onClick = { onSelect(game) },
+                shape = RoundedCornerShape(14.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    UrlImage(
+                        catalogCardImageUrl(game, tvProfile = false, requestWidth = 220),
+                        Modifier
+                            .width(48.dp)
+                            .aspectRatio(GAME_BOX_ART_ASPECT_RATIO)
+                            .clip(RoundedCornerShape(8.dp)),
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            game.title,
+                            color = colors.onSurface,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (stores.isNotBlank()) {
+                            Text(
+                                stores,
+                                color = colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = {
+                            haptics?.play(HapticCue.Activate)
+                            onFavorite(game.id)
+                        },
+                        modifier = Modifier.size(38.dp),
+                    ) {
+                        Icon(
+                            if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = null,
+                            tint = if (favorite) colors.primary else colors.onSurfaceVariant,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    Surface(
+                        onClick = {
+                            haptics?.play(HapticCue.Activate)
+                            playOrUpgrade(game, context, onPlay)
+                        },
+                        shape = CircleShape,
+                        color = colors.primary,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Outlined.PlayArrow,
+                                contentDescription = stringResource(R.string.home_hero_play),
+                                tint = colors.onPrimary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun ActiveSessionResumeCard(
     state: OpenNowUiState,
     onResumeActiveSession: () -> Unit,
@@ -1012,12 +1544,13 @@ private fun ActiveSessionResumeCard(
 ) {
     val active = state.activeSession ?: return
     val game = activeSessionGame(state, active)
-    val shape = RoundedCornerShape(if (glassEnabled) 24.dp else 18.dp)
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(16.dp)
     Surface(
-        modifier = modifier.fillMaxWidth().glassSurface(shape),
+        modifier = modifier.fillMaxWidth(),
         shape = shape,
-        color = if (glassEnabled) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f),
-        tonalElevation = 3.dp,
+        color = colors.primary.copy(alpha = 0.10f),
+        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.35f)),
     ) {
         Row(
             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1886,35 +2419,7 @@ private fun StoreGameGrid(
                     verticalArrangement = Arrangement.spacedBy(gridSpec.verticalSpacing),
                 ) {
                     if (editorialHome) {
-                        item(key = "home-search-pill", span = { GridItemSpan(maxLineSpan) }) {
-                            val colors = MaterialTheme.colorScheme
-                            Surface(
-                                onClick = onOpenSearch,
-                                shape = RoundedCornerShape(12.dp),
-                                color = colors.surfaceVariant,
-                                modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    Icon(
-                                        painterResource(R.drawable.ic_search),
-                                        contentDescription = null,
-                                        tint = colors.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                    Text(
-                                        stringResource(R.string.search_games),
-                                        color = colors.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                            }
-                        }
+                        // Top bar already houses Search — keep Home crisp with zero duplicate search bloat.
                     } else if (showControlsHeader) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             StoreScrollableControls(state, onSortChange, onFilterToggle, showToolbar, catalogAdAccess)
@@ -2608,19 +3113,18 @@ private fun StoreComingNextCarousel(
                         Column(
                             Modifier
                                 .align(Alignment.BottomStart)
-                                .fillMaxWidth(0.74f)
-                                .padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                                .fillMaxWidth(if (iosStyle) 0.92f else 0.74f)
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
                                 featured.title,
                                 color = Color.White,
+                                fontWeight = FontWeight.Bold,
                                 style = when {
-                                    // Across a room the hero title is the only thing readable at a
-                                    // glance, so TV gets the display scale.
                                     tvProfile -> MaterialTheme.typography.displaySmall
                                     landscape -> MaterialTheme.typography.headlineSmall
-                                    else -> MaterialTheme.typography.headlineSmall
+                                    else -> MaterialTheme.typography.titleLarge
                                 },
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -2628,11 +3132,92 @@ private fun StoreComingNextCarousel(
                             storeHeroSubtitle(featured)?.let { subtitle ->
                                 Text(
                                     subtitle,
-                                    color = Color.White.copy(alpha = 0.72f),
+                                    color = Color.White.copy(alpha = 0.78f),
                                     style = MaterialTheme.typography.labelMedium,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
+                            }
+                            if (iosStyle) {
+                                Row(
+                                    Modifier.padding(top = 4.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    val playSource = remember { MutableInteractionSource() }
+                                    val playPressed by playSource.collectIsPressedAsState()
+                                    val playScale by animateFloatAsState(
+                                        targetValue = if (playPressed && !reduceMotion) 0.95f else 1f,
+                                        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.75f, stiffness = 620f),
+                                        label = "hero-play-scale",
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = OpenNowPalette.AccentDefault,
+                                        modifier = Modifier
+                                            .graphicsLayer { scaleX = playScale; scaleY = playScale }
+                                            .clickable(interactionSource = playSource, indication = null) {
+                                                haptics?.play(HapticCue.Activate)
+                                                playOrUpgrade(featured, context, onPlay)
+                                            },
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.PlayArrow,
+                                                contentDescription = null,
+                                                tint = OpenNowPalette.OnAccent,
+                                                modifier = Modifier.size(17.dp),
+                                            )
+                                            Text(
+                                                stringResource(R.string.home_hero_play),
+                                                color = OpenNowPalette.OnAccent,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                            )
+                                        }
+                                    }
+                                    val detSource = remember { MutableInteractionSource() }
+                                    val detPressed by detSource.collectIsPressedAsState()
+                                    val detScale by animateFloatAsState(
+                                        targetValue = if (detPressed && !reduceMotion) 0.95f else 1f,
+                                        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.75f, stiffness = 620f),
+                                        label = "hero-details-scale",
+                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color(0xFF13161C).copy(alpha = 0.80f),
+                                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                                        modifier = Modifier
+                                            .graphicsLayer { scaleX = detScale; scaleY = detScale }
+                                            .clickable(interactionSource = detSource, indication = null) {
+                                                haptics?.play(HapticCue.Activate)
+                                                selectFromHero()
+                                            },
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                Icons.Outlined.Info,
+                                                contentDescription = null,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(16.dp),
+                                            )
+                                            Text(
+                                                stringResource(R.string.home_hero_details),
+                                                color = Color.White,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                         if (shouldShowCatalogFavoriteIcon(settings)) {
@@ -2868,18 +3453,15 @@ private fun StoreRailGameCard(
     val reduceMotion = LocalReduceMotion.current
     val cardScale = animateFloatAsState(
         targetValue = when {
-            pressed -> 0.965f
+            pressed -> 0.97f
             focused || hovered -> when {
-                tvProfile -> 1.08f
+                tvProfile -> 1.06f
                 controllerActionMode -> 1f
-                else -> 1.035f
+                else -> 1.03f
             }
             else -> 1f
         },
-        animationSpec = tween(
-            durationMillis = if (reduceMotion) 0 else OpenNowMotion.DurationStandard,
-            easing = OpenNowMotion.EasingStandard,
-        ),
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.76f, stiffness = 560f),
         label = "rail-card-scale",
     )
     val dimAlpha = rememberCatalogCardAlpha(focused = focused, tvProfile = tvProfile)
@@ -3112,7 +3694,7 @@ private const val HERO_CAROUSEL_ADVANCE_MS = 6_000L
 private fun heroAspectRatio(tvProfile: Boolean, landscape: Boolean): Float = when {
     tvProfile -> 16f / 6f
     landscape -> 16f / 5f
-    else -> 16f / 8f
+    else -> 16f / 9f
 }
 
 /** The New games added hero keeps a white structural edge when game borders are enabled. */

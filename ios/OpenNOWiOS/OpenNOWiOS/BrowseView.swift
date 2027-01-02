@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BrowseView: View {
     @EnvironmentObject private var store: OpenNOWStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var criteria = BrowseCatalogCriteria()
     @State private var snapshot: BrowseCatalogSnapshot?
     @State private var pendingLaunchRequest: GameLaunchRequest?
@@ -103,26 +104,27 @@ struct BrowseView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 NvisFilterPill(title: String(localized: "All"), isSelected: !criteria.hasFilters) {
-                    clearFilters()
+                    if reduceMotion { clearFilters() } else { withAnimation(OpenNOWMotion.standard) { clearFilters() } }
                 }
                 NvisFilterPill(
                     title: String(localized: "Touch"),
                     isSelected: criteria.touchControlsOnly,
                     systemImage: "hand.tap"
                 ) {
-                    criteria.touchControlsOnly.toggle()
+                    if reduceMotion { criteria.touchControlsOnly.toggle() } else { withAnimation(OpenNOWMotion.standard) { criteria.touchControlsOnly.toggle() } }
                 }
                 NvisFilterPill(
                     title: String(localized: "Favorites"),
                     isSelected: criteria.favoritesOnly,
                     systemImage: "heart"
                 ) {
-                    criteria.favoritesOnly.toggle()
+                    if reduceMotion { criteria.favoritesOnly.toggle() } else { withAnimation(OpenNOWMotion.standard) { criteria.favoritesOnly.toggle() } }
                 }
                 ForEach(Array((index?.stores ?? []).prefix(5)), id: \.self) { storeName in
                     if let display = NvisStoreFormatter.displayName(storeName) {
                         NvisFilterPill(title: display, isSelected: criteria.store == storeName) {
-                            criteria.store = criteria.store == storeName ? nil : storeName
+                            let next = criteria.store == storeName ? nil : storeName
+                            if reduceMotion { criteria.store = next } else { withAnimation(OpenNOWMotion.standard) { criteria.store = next } }
                         }
                     }
                 }

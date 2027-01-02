@@ -3286,6 +3286,25 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
             controllerRumbleStrength: settings.controllerRumbleStrength
         )
         inputBridge.setControllerShortcuts(settings.controllerShortcuts)
+        let toolkit = NviryaToolkitStore.shared
+        toolkit.allowsAssistToasts = { [weak self] in
+            self?.liveSettings.allowsAssistToasts ?? false
+        }
+        toolkit.allowsSessionTimerAlerts = { [weak self] in
+            self?.liveSettings.allowsSessionTimerAlerts ?? false
+        }
+        toolkit.onAudioDspChange = { [weak self] silent, boost, eq, compressor in
+            guard let self else { return }
+            self.playbackAudioDevice?.applyAudioDsp(silent: silent, boost: boost, eq: eq, compressor: compressor)
+        }
+        toolkit.onRecoverStream = { [weak self] in
+            guard let self else { return }
+            self.requestKeyframe(reason: "manual_recover", attempt: 1)
+            self.playbackAudioDevice?.recoverAudioOutput()
+        }
+        toolkit.onLatencyModeChange = { mode in
+            NativeStreamWebRTCPolicy.preferredLatencyMode = mode
+        }
         inputBridge.onControllerShortcut = { [weak self] action in
             Task { @MainActor in
                 guard let self else { return }
@@ -3899,6 +3918,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
     }
 
     private func showPictureInPictureNotice() {
+        guard liveSettings.allowsStreamNotices else { return }
         pictureInPictureNoticeDismissTask?.cancel()
         pictureInPictureStartUnavailable = true
         pictureInPictureNoticeDismissTask = Task { @MainActor [weak self] in
@@ -4128,7 +4148,8 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
     }
 
     fileprivate func presentPendingInputModePromptIfPossible() {
-        guard inputModePrompt == nil,
+        guard liveSettings.allowsInputModePrompt,
+              inputModePrompt == nil,
               videoActive,
               latestScenePhase == .active,
               !controlsPanelVisible,
@@ -4182,12 +4203,14 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
         }
         presentPendingInputModePromptIfPossible()
         guard inputModePrompt == nil else { return }
-        if physicalControllerConnected, streamerPreferences.touchControllerVisible,
+        if liveSettings.allowsControllerPrompt,
+           physicalControllerConnected, streamerPreferences.touchControllerVisible,
            !controllerTouchPromptDismissed, !controllerTouchPromptHandledThisSession {
             presentedGuidanceSheet = .controllerTouchPrompt
             return
         }
-        guard !streamTutorialCompleted, !streamControlsTipVisible else { return }
+        guard liveSettings.allowsFirstLaunchGuide,
+              !streamTutorialCompleted, !streamControlsTipVisible else { return }
         streamControlsTipVisible = true
         streamControlsTipDismissTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 10_000_000_000)
@@ -4656,6 +4679,13 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
                 onEvent: { [weak self] message in
                     Task { @MainActor [weak self] in self?.log(message) }
                 }
+            )
+            let nCfg = NviryaToolkitStore.shared.cfg
+            audioDevice.applyAudioDsp(
+                silent: nCfg.silent,
+                boost: Float(nCfg.audioBoost),
+                eq: nCfg.audioEq,
+                compressor: nCfg.audioCompressor
             )
             playbackAudioDevice = audioDevice
             factory = RTCPeerConnectionFactory(
@@ -5231,6 +5261,23 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
             targetFps: streamProfile.fps
         ))
 
+        let toolkitCfg = NviryaToolkitStore.shared.cfg
+        NviryaToolkitStore.shared.telemetry.observe(
+            fps: derivedFPS ?? 0,
+            rtt: rttMs ?? 0,
+            loss: packetLossPercent ?? 0,
+            jitter: jitterMs ?? 0,
+            bitrate: Double(derivedBitrate ?? 0) / 1000.0,
+            resolution: resolution,
+            framesDecoded: framesDecoded,
+            autoEcoEnabled: toolkitCfg.autoEcoGuard,
+            freezeGuardEnabled: toolkitCfg.freezeGuard,
+            onAutoRecover: { [weak self] in
+                self?.requestKeyframe(reason: "freeze_guard", attempt: 1)
+                self?.log("Freeze Guard triggered recovery keyframe")
+            }
+        )
+
         // A decoded frame is authoritative. CloudMatch can publish an intermediate monitor profile
         // before video arrives, and turning that provisional value into a user-facing notice is
         // how the Android build learned to gate this on real frames.
@@ -5268,6 +5315,7 @@ final class NativeStreamCoordinator: NSObject, ObservableObject {
     }
 
     private func raiseModeChangeNoticeIfNeeded(deliveredResolution: String) {
+        guard liveSettings.allowsStreamNotices else { return }
         guard let notice = StreamModeChangeNotice.between(
             requested: requestedProfile,
             deliveredResolution: deliveredResolution,

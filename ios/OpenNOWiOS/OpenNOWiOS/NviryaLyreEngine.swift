@@ -87,6 +87,8 @@ final class NviryaLyreEngine: ObservableObject {
     @Published var searchQuery: String = ""
     @Published var activeTag: String = "All"
     @Published var litKeys: Set<Int> = []
+    @Published var slippedKeys: Set<Int> = []
+    @Published var countdownSec: Int = 0
 
     private weak var store: NviryaToolkitStore?
     private var cloudSongs: [NviryaLyreSong] = []
@@ -97,9 +99,13 @@ final class NviryaLyreEngine: ObservableObject {
     private var events: [NviryaLyreEvent] = []
     private var eventIndex = 0
     private var playbackTask: Task<Void, Never>?
+    private var countdownTask: Task<Void, Never>?
     private var startMonotonic: Double = 0
     private var lastStruckPct: (Double, Double)?
     private var loadSeq = 0
+    private var lastSyncStartedAt: Date?
+    private var prefetchedNextId: String?
+    private var pendingReleases: [(releaseMs: Double, slot: Int, x: Double, y: Double, keyIdx: Int)] = []
 
     init() {
         rebuildCatalog()
@@ -124,17 +130,33 @@ final class NviryaLyreEngine: ObservableObject {
     }
 
     func syncCloud(force: Bool, notify: Bool) async {
-        if syncing { return }
+        // Stall-recovery: allow restarting if a previous sync hung > 10s
+        if syncing {
+            if let started = lastSyncStartedAt, Date().timeIntervalSince(started) > 10.0 {
+                syncing = false
+                lastSyncStartedAt = nil
+            } else {
+                return
+            }
+        }
         syncing = true
+        lastSyncStartedAt = Date()
         syncError = nil
         defer {
             syncing = false
+            lastSyncStartedAt = nil
             rebuildCatalog()
         }
         guard let url = URL(string: Self.apiBase + "/api/gfn/lyre/index") else { return }
-        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8.0)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 9.0)
         req.httpMethod = "GET"
         do {
+            // Non-blocking lightweight manifest check
+            if let manifestURL = URL(string: Self.apiBase + "/api/gfn/manifest") {
+                var mReq = URLRequest(url: manifestURL, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4.0)
+                mReq.httpMethod = "GET"
+                _ = try? await URLSession.shared.data(for: mReq)
+            }
             let (data, resp) = try await URLSession.shared.data(for: req)
             guard let http = resp as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
                 throw URLError(.badServerResponse)
@@ -275,7 +297,7 @@ final class NviryaLyreEngine: ObservableObject {
 
     // MARK: Playback
 
-    func playSong(_ song: NviryaLyreSong) {
+    func playSong(_ song: NviryaLyreSong, withCountdown: Bool = false) {
         stop(keepBarVisible: true)
         loadSeq += 1
         let seq = loadSeq
@@ -287,6 +309,7 @@ final class NviryaLyreEngine: ObservableObject {
         elapsedMs = 0
         loopAMs = nil
         loopBMs = nil
+        prefetchedNextId = nil
 
         Task { [weak self] in
             guard let self else { return }
@@ -315,10 +338,36 @@ final class NviryaLyreEngine: ObservableObject {
             self.totalDurMs = max(full.durMs, (self.events.last?.strikeTimeMs ?? 0) + 200)
             self.eventIndex = 0
             self.elapsedMs = 0
+            if withCountdown {
+                for s in stride(from: 3, through: 1, by: -1) {
+                    guard seq == self.loadSeq else { return }
+                    self.countdownSec = s
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                }
+                self.countdownSec = 0
+                guard seq == self.loadSeq else { return }
+            }
             self.paused = false
             self.playing = true
             self.startPlaybackLoop(fromMs: 0)
         }
+    }
+
+    func playWithCountdown() {
+        if let cur = songs.first(where: { $0.id == activeSongId }) ?? songs.first {
+            playSong(cur, withCountdown: true)
+        }
+    }
+
+    func skipSeconds(_ delta: Double) {
+        let target = nvClamp(elapsedMs + delta * 1000.0, 0, max(1, totalDurMs - 100))
+        seek(toRatio: target / max(1, totalDurMs))
+    }
+
+    var activeNoteDensity: Double {
+        let active = rawActiveSong ?? songs.first(where: { $0.id == activeSongId })
+        guard let active, active.durMs > 500 else { return 0 }
+        return Double(active.noteCount) / (active.durMs / 1000.0)
     }
 
     func togglePlayPause() {
@@ -341,14 +390,19 @@ final class NviryaLyreEngine: ObservableObject {
 
     func stop(keepBarVisible: Bool = true) {
         loadSeq += 1
+        countdownTask?.cancel()
+        countdownTask = nil
+        countdownSec = 0
         playbackTask?.cancel()
         playbackTask = nil
+        pendingReleases.removeAll()
         playing = false
         paused = false
         loadingSongId = nil
         elapsedMs = 0
         eventIndex = 0
         litKeys.removeAll()
+        slippedKeys.removeAll()
         if !keepBarVisible {
             barOpen = false
             drawerOpen = false
@@ -407,7 +461,7 @@ final class NviryaLyreEngine: ObservableObject {
         eventIndex = idx
     }
 
-    func strikeKey(_ keyIdx: Int, holdMs: Double = 36, isSlip: Bool = false) {
+    func strikeKey(_ keyIdx: Int, holdMs: Double = 36, isSlip: Bool = false, scheduledFromLoop: Bool = false) {
         guard let store else { return }
         let g = store.cfg.lyreGrid
         let row = keyIdx / 7
@@ -436,16 +490,55 @@ final class NviryaLyreEngine: ObservableObject {
         }
 
         litKeys.insert(keyIdx)
-        store.touchEngine.send(phase: NativeTouchPhase.down, xPct: fx, yPct: fy, slot: slot, jitterPx: nvRandGauss() * driftAmp)
-        Task { [weak self, weak store] in
-            try? await Task.sleep(nanoseconds: UInt64(actualHold * 1_000_000))
-            store?.touchEngine.send(phase: NativeTouchPhase.up, xPct: fx, yPct: fy, slot: slot)
-            self?.litKeys.remove(keyIdx)
+        if isSlip { slippedKeys.insert(keyIdx) }
+        store.touchEngine.send(phase: NativeTouchPhase.down, xPct: fx, yPct: fy, slot: slot, jitterPx: nvRandGauss() * driftAmp, owner: "lyre")
+        if scheduledFromLoop {
+            let nowMs = ProcessInfo.processInfo.systemUptime * 1000.0
+            pendingReleases.append((releaseMs: nowMs + actualHold, slot: slot, x: fx, y: fy, keyIdx: keyIdx))
+        } else {
+            Task { [weak self, weak store] in
+                try? await Task.sleep(nanoseconds: UInt64(actualHold * 1_000_000))
+                store?.touchEngine.send(phase: NativeTouchPhase.up, xPct: fx, yPct: fy, slot: slot, owner: "lyre")
+                self?.litKeys.remove(keyIdx)
+                self?.slippedKeys.remove(keyIdx)
+            }
+        }
+    }
+
+    private func flushPendingReleases(nowMs: Double) {
+        guard !pendingReleases.isEmpty else { return }
+        var remaining: [(releaseMs: Double, slot: Int, x: Double, y: Double, keyIdx: Int)] = []
+        remaining.reserveCapacity(pendingReleases.count)
+        for item in pendingReleases {
+            if nowMs >= item.releaseMs {
+                store?.touchEngine.send(phase: NativeTouchPhase.up, xPct: item.x, yPct: item.y, slot: item.slot, owner: "lyre")
+                litKeys.remove(item.keyIdx)
+                slippedKeys.remove(item.keyIdx)
+            } else {
+                remaining.append(item)
+            }
+        }
+        pendingReleases = remaining
+    }
+
+    private func prefetchNextSongIfNeeded() {
+        let mode = store?.cfg.lyreQueueMode ?? "loopAll"
+        guard mode == "loopAll" || mode == "shuffle" else { return }
+        let list = filteredSongs()
+        let pool = list.isEmpty ? songs : list
+        guard pool.count > 1 else { return }
+        let curIdx = pool.firstIndex(where: { $0.id == activeSongId }) ?? 0
+        let next = pool[(curIdx + 1) % pool.count]
+        guard prefetchedNextId != next.id, next.notes == nil else { return }
+        prefetchedNextId = next.id
+        Task { [weak self] in
+            _ = await self?.fetchSongNotes(next)
         }
     }
 
     private func startPlaybackLoop(fromMs: Double) {
         playbackTask?.cancel()
+        pendingReleases.removeAll()
         let speed = nvClamp(store?.cfg.lyreSpeed ?? 1.0, 0.5, 1.5)
         startMonotonic = ProcessInfo.processInfo.systemUptime * 1000.0 - (fromMs / speed)
         var lastUiPublish: Double = 0
@@ -455,6 +548,7 @@ final class NviryaLyreEngine: ObservableObject {
                 guard let self, self.playing, !self.paused else { break }
                 let spd = nvClamp(self.store?.cfg.lyreSpeed ?? 1.0, 0.5, 1.5)
                 let nowMs = ProcessInfo.processInfo.systemUptime * 1000.0
+                self.flushPendingReleases(nowMs: nowMs)
                 let baseElapsed = max(0, (nowMs - self.startMonotonic) * spd)
                 let rubatoPct = (self.store?.cfg.lyreHumanStyle != "off") ? nvClamp(self.store?.cfg.lyreRubato ?? 0, 0, 12) : 0
                 let rubato = rubatoPct > 0
@@ -464,6 +558,9 @@ final class NviryaLyreEngine: ObservableObject {
                 if nowMs - lastUiPublish >= 110.0 {
                     lastUiPublish = nowMs
                     self.elapsedMs = min(songElapsed, self.totalDurMs)
+                    if self.totalDurMs > 3000 && songElapsed >= self.totalDurMs * 0.80 {
+                        self.prefetchNextSongIfNeeded()
+                    }
                 }
 
                 if let a = self.loopAMs, let b = self.loopBMs, b > a, songElapsed >= b {
@@ -477,12 +574,13 @@ final class NviryaLyreEngine: ObservableObject {
                     let ev = self.events[self.eventIndex]
                     self.eventIndex += 1
                     if songElapsed - ev.strikeTimeMs <= 120 && fired < maxPerTick {
-                        self.strikeKey(ev.keyIdx, holdMs: ev.holdMs, isSlip: ev.isSlip)
+                        self.strikeKey(ev.keyIdx, holdMs: ev.holdMs, isSlip: ev.isSlip, scheduledFromLoop: true)
                         fired += 1
                     }
                 }
 
                 if self.eventIndex >= self.events.count && songElapsed >= self.totalDurMs + 80 {
+                    self.flushPendingReleases(nowMs: .infinity)
                     let mode = self.store?.cfg.lyreQueueMode ?? "loopAll"
                     if mode == "loopOne" {
                         self.seek(toRatio: 0)
@@ -647,6 +745,93 @@ final class NviryaLyreEngine: ObservableObject {
             source: "builtin",
             notes: notes
         )
+    }
+
+    @discardableResult
+    func importSheetData(_ data: Data, fallbackName: String) -> Bool {
+        // Support UTF-8 (with/without BOM) and UTF-16 LE/BE BOM JSON files
+        let decodedString: String?
+        if data.starts(with: [0xFF, 0xFE]) {
+            decodedString = String(data: data, encoding: .utf16LittleEndian)
+        } else if data.starts(with: [0xFE, 0xFF]) {
+            decodedString = String(data: data, encoding: .utf16BigEndian)
+        } else if data.starts(with: [0xEF, 0xBB, 0xBF]) {
+            decodedString = String(data: data.dropFirst(3), encoding: .utf8)
+        } else {
+            decodedString = String(data: data, encoding: .utf8)
+                ?? String(data: data, encoding: .utf16)
+        }
+        guard let raw = decodedString?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            store?.showToast("Unreadable song file")
+            return false
+        }
+        if raw.hasPrefix("{") || raw.hasPrefix("["),
+           let jsonData = raw.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: jsonData) {
+            return importJSONObject(obj, fallbackName: fallbackName)
+        }
+        return importCustomSheet(name: fallbackName, bpm: 120, rawText: raw)
+    }
+
+    private func importJSONObject(_ obj: Any, fallbackName: String) -> Bool {
+        let dict: [String: Any]?
+        if let arr = obj as? [[String: Any]] {
+            dict = arr.first
+        } else {
+            dict = obj as? [String: Any]
+        }
+        guard let d = dict else {
+            store?.showToast("Invalid JSON song format")
+            return false
+        }
+        let name = (d["name"] as? String) ?? fallbackName
+        let bpm = nvClamp((d["bpm"] as? Int) ?? Int((d["bpm"] as? Double) ?? 120), 30, 480)
+        var parsedNotes: [NviryaLyreNote] = []
+        if let songNotes = d["songNotes"] as? [[String: Any]] {
+            // Genshin Sky / Specy JSON format: { time, key: "1Key0" }
+            for n in songNotes {
+                let t = (n["time"] as? Double) ?? Double((n["time"] as? Int) ?? 0)
+                if let keyStr = n["key"] as? String,
+                   let range = keyStr.range(of: #"\d+$"#, options: .regularExpression),
+                   let k = Int(keyStr[range]) {
+                    let row = k / 7
+                    let col = k % 7
+                    let mappedRow = nvClamp(2 - row, 0, 2)
+                    parsedNotes.append(NviryaLyreNote(value: mappedRow * 7 + col, timeMs: max(0, t), holdMs: 42, isKeyIndex: true))
+                }
+            }
+        } else if let rawNotes = d["notes"] as? [[Any]] {
+            for arr in rawNotes where arr.count >= 2 {
+                let v = (arr[0] as? Int) ?? Int((arr[0] as? Double) ?? 60)
+                let t = (arr[1] as? Double) ?? Double((arr[1] as? Int) ?? 0)
+                let h = arr.count >= 3 ? ((arr[2] as? Double) ?? Double((arr[2] as? Int) ?? 35)) : 35
+                let isK = arr.count >= 4 ? (((arr[3] as? Int) ?? 0) == 1) : false
+                parsedNotes.append(NviryaLyreNote(value: v, timeMs: max(0, t), holdMs: nvClamp(h, 10, 10000), isKeyIndex: isK))
+            }
+        }
+        guard !parsedNotes.isEmpty else {
+            store?.showToast("No playable notes found in JSON")
+            return false
+        }
+        let dur = max(1000, (parsedNotes.map { $0.timeMs + $0.holdMs }.max() ?? 0) + 200)
+        let song = NviryaLyreSong(
+            id: "local_\(UUID().uuidString.prefix(8))",
+            name: String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48)),
+            bpm: bpm,
+            durMs: dur,
+            noteCount: parsedNotes.count,
+            tag: "Custom",
+            updatedAt: Date().timeIntervalSince1970,
+            source: "local",
+            notes: parsedNotes
+        )
+        localSongs.insert(song, at: 0)
+        rebuildCatalog()
+        activeSongId = song.id
+        activeSongName = song.name
+        totalDurMs = dur
+        store?.showToast("Imported \(song.name) (\(parsedNotes.count) notes)")
+        return true
     }
 
     @discardableResult

@@ -5,10 +5,14 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.RenderEffect as AndroidRenderEffect
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.PointerIcon
+import android.view.SurfaceView
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -57,7 +61,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -611,8 +617,10 @@ internal fun StreamScreen(
         NativeStreamInputRouter.setTouchControllerVisible(touchControlsVisible)
     }
 
-    LaunchedEffect(streamReady, state.settings.androidStreamGuideDismissed, session?.sessionId) {
-        val shouldOpenGuide = streamReady && !state.settings.androidStreamGuideDismissed
+    LaunchedEffect(streamReady, state.settings.androidStreamGuideDismissed, state.settings.allowsFirstLaunchGuide, session?.sessionId) {
+        val shouldOpenGuide = streamReady &&
+            state.settings.allowsFirstLaunchGuide &&
+            !state.settings.androidStreamGuideDismissed
         streamGuideOpen = shouldOpenGuide
         if (shouldOpenGuide) {
             streamGuideStep = StreamGuideStep.OpenControls
@@ -643,6 +651,7 @@ internal fun StreamScreen(
         if (
             !tvProfile &&
             touchControlsSuppressedByPhysicalController &&
+            state.settings.allowsControllerPrompt &&
             !state.settings.androidPhysicalControllerPromptDismissed &&
             !physicalControllerPromptHandled &&
             !streamGuideOpen &&
@@ -710,7 +719,7 @@ internal fun StreamScreen(
             !touchLayoutEditing &&
             !statusBarDragging
         ) {
-            if (inputModePromptGate.shouldPresent(prompt)) {
+            if (state.settings.allowsInputModePrompt && inputModePromptGate.shouldPresent(prompt)) {
                 inputModePromptOpen = prompt
             }
             pendingInputModePrompt = null
@@ -726,7 +735,7 @@ internal fun StreamScreen(
             if (state.settings.sessionCounterEnabled) {
                 val remainingSeconds = sessionRemainingSeconds(smartSessionLimit, sessionStartedAtMs, nowMs)
                 sessionWarningThresholdCrossed(previousRemainingSeconds, remainingSeconds)?.let { thresholdSeconds ->
-                    if (sentSessionWarnings.add(thresholdSeconds)) {
+                    if (state.settings.allowsSessionTimerAlerts && sentSessionWarnings.add(thresholdSeconds)) {
                         Toast.makeText(
                             context,
                             "${formatSessionWarningThreshold(thresholdSeconds)} left in this session",
@@ -874,8 +883,10 @@ internal fun StreamScreen(
     val toggleControllerMouse by rememberUpdatedState<() -> Unit> {
         val enabled = !controllerMouseEmulationEnabled
         setControllerMouseEmulation(enabled, updateTvPreference = false)
-        val message = if (enabled) R.string.stream_controller_mouse_on else R.string.stream_controller_mouse_off
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        if (state.settings.allowsStreamNotices) {
+            val message = if (enabled) R.string.stream_controller_mouse_on else R.string.stream_controller_mouse_off
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
     }
     DisposableEffect(client, streamReady, state.settings.holdSelectForMouseMode) {
         if (streamReady && state.settings.holdSelectForMouseMode) {
@@ -916,15 +927,17 @@ internal fun StreamScreen(
             viewModel.recordActiveStreamMode(activeStreamMode, videoTransportFallbackReason)
         }
     }
-    LaunchedEffect(streamReady, networkWarningGate) {
+    LaunchedEffect(streamReady, networkWarningGate, state.settings.allowsStreamNotices) {
         if (!streamReady) {
             networkWarningGate.update(null)
             return@LaunchedEffect
         }
         snapshotFlow { streamStats }.collect { sample ->
-            networkWarningGate.update(streamNetworkWarning(sample))?.let { warning ->
-                networkNotice = warning
-                networkNoticeSequence += 1
+            if (state.settings.allowsStreamNotices) {
+                networkWarningGate.update(streamNetworkWarning(sample))?.let { warning ->
+                    networkNotice = warning
+                    networkNoticeSequence += 1
+                }
             }
         }
     }
@@ -986,16 +999,108 @@ internal fun StreamScreen(
                 hudHidden = controlsOpen,
                 touchSender = stableTouchSender,
             )
-            DisposableEffect(streamReady, state.settings.hideStreamButtons, gameLayoutKey) {
+            val assistScope = rememberCoroutineScope()
+            val assistCfg = NvisAssistStore.config
+            LaunchedEffect(
+                state.settings.suppressAllPopups,
+                state.settings.showAssistToasts,
+                state.settings.showSessionTimerAlerts,
+            ) {
+                NvisAssistStore.suppressAllPopups = state.settings.suppressAllPopups
+                NvisAssistStore.allowAssistToasts = state.settings.allowsAssistToasts
+                NvisAssistStore.allowSessionTimerAlerts = state.settings.allowsSessionTimerAlerts
+            }
+            DisposableEffect(streamReady, client, activity) {
                 NvisAssistStore.isStreamActive = streamReady
                 NvisAssistStore.hideStreamButtonsActive = state.settings.hideStreamButtons
                 NvisAssistStore.activeGameKey = gameLayoutKey ?: game?.title ?: "global"
+                NvisAssistStore.onRecoverStream = { client.recoverStream() }
+                NvisAssistStore.onLatencyModeChanged = { mode -> client.setStreamLatencyMode(mode) }
+                NvisAssistStore.onAudioChanged = { cfg ->
+                    client.setGameAudioSilent(cfg.silent)
+                    NvisAudioController.apply(cfg)
+                }
+                NvisAssistStore.onCaptureScreenshot = {
+                    assistScope.launch {
+                        NvisScreenshotStudio.captureAndProcess(context) {
+                            client.captureStreamScreenshot()
+                        }
+                    }
+                }
+                if (streamReady) {
+                    client.setStreamLatencyMode(NvisAssistStore.config.streamLatencyMode)
+                    client.setGameAudioSilent(NvisAssistStore.config.silent)
+                    NvisAudioController.apply(NvisAssistStore.config)
+                }
                 onDispose {
                     NvisAssistStore.isStreamActive = false
                     NvisAssistStore.hideStreamButtonsActive = false
                     NvisAssistStore.isRecordingActive = false
                     NvisAssistStore.captureCleanMode = false
                     NvisAssistStore.captureTempReveal = false
+                    NvisAssistStore.onRecoverStream = null
+                    NvisAssistStore.onLatencyModeChanged = null
+                    NvisAssistStore.onAudioChanged = null
+                    NvisAssistStore.onCaptureScreenshot = null
+                    NvisAudioController.release()
+                    NvisAutoEcoController.reset()
+                    NvisPixelGuard.reset()
+                    NvisTelemetryBuffer.reset()
+                }
+            }
+            DisposableEffect(activity, assistCfg.wakeLockOn, streamReady) {
+                val win = activity?.window
+                if (streamReady && assistCfg.wakeLockOn) {
+                    win?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                onDispose {
+                    if (assistCfg.wakeLockOn) {
+                        win?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+            }
+            // Isolated 1Hz telemetry push + Auto Eco Guard + Freeze Guard (>3s) + optional Pixel Guard
+            LaunchedEffect(streamReady, session?.sessionId) {
+                if (!streamReady) return@LaunchedEffect
+                var lastProgressAtMs = android.os.SystemClock.elapsedRealtime()
+                var lastObservedFps = -1
+                var lastFreezeRecoverAtMs = 0L
+                while (true) {
+                    delay(1000L)
+                    val sample = streamStats
+                    NvisTelemetryBuffer.push(sample)
+                    val curCfg = NvisAssistStore.config
+                    if (curCfg.autoEcoGuard) {
+                        val bm = context.getSystemService(android.os.BatteryManager::class.java)
+                        val batPct = bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY)
+                            ?.takeIf { it in 1..100 }
+                        NvisAutoEcoController.observe(true, sample.decodedFps ?: sample.fps, batPct)
+                    }
+                    if (curCfg.freezeGuard) {
+                        val now = android.os.SystemClock.elapsedRealtime()
+                        val fps = sample.decodedFps ?: sample.fps ?: 0
+                        if (fps > 0) {
+                            lastProgressAtMs = now
+                            lastObservedFps = fps
+                        } else if (lastObservedFps >= 0 && now - lastProgressAtMs > 3000L && now - lastFreezeRecoverAtMs > 6000L) {
+                            lastFreezeRecoverAtMs = now
+                            client.recoverStream()
+                        }
+                    }
+                    if (curCfg.macroPixelGuard && NvisMacroEngine.runningIds.isNotEmpty()) {
+                        val root = inputLayout.renderer
+                        var sv: SurfaceView? = null
+                        if (root != null) {
+                            for (i in 0 until root.childCount) {
+                                val child = root.getChildAt(i)
+                                if (child is SurfaceView && child.visibility == android.view.View.VISIBLE) {
+                                    sv = child
+                                    break
+                                }
+                            }
+                        }
+                        NvisPixelGuard.sample(sv)
+                    }
                 }
             }
             LaunchedEffect(NvisAssistStore.menuToggleToken) {
@@ -1785,17 +1890,35 @@ private fun StreamVideoSurface(
         zoomScale = 1f
         zoomOffset = Offset.Zero
     }
+    val assistCfg = NvisAssistStore.config
+    val compareRaw = NvisAssistStore.holdingCompareOriginal
+    val effectiveSharpenEnabled = settings.streamSharpeningEnabled || (!compareRaw && assistCfg.fxSharpen > 0.01f)
+    val effectiveSharpenAmount = when {
+        compareRaw -> 0f
+        assistCfg.fxSharpen > 0.01f -> {
+            val base = maxOf(if (settings.streamSharpeningEnabled) settings.streamSharpeningAmount else 0f, assistCfg.fxSharpen)
+            if (assistCfg.fxSharpenEco || assistCfg.batterySaver) base * 0.55f else base
+        }
+        else -> settings.streamSharpeningAmount
+    }
     LaunchedEffect(
         settings.mouseSensitivity,
         settings.touchMouseSensitivity,
         settings.mouseScrollSensitivity,
         settings.mouseAcceleration,
-        settings.streamSharpeningEnabled,
-        settings.streamSharpeningAmount,
+        effectiveSharpenEnabled,
+        effectiveSharpenAmount,
         vibrationEnabled,
         hapticsOutput,
     ) {
-        client.applyLiveSettings(settings, vibrationEnabled, hapticsOutput)
+        client.applyLiveSettings(
+            settings.copy(
+                streamSharpeningEnabled = effectiveSharpenEnabled,
+                streamSharpeningAmount = effectiveSharpenAmount,
+            ),
+            vibrationEnabled,
+            hapticsOutput,
+        )
     }
     // The host cursor is already in the stream. Hiding Android's duplicate is independent of
     // pointer capture; menus and disposal restore the local pointer even when Mouse Lock is off.
@@ -1827,14 +1950,33 @@ private fun StreamVideoSurface(
             .clipToBounds(),
         contentAlignment = Alignment.Center,
     ) {
+        val colorMatrixNeutral = compareRaw || isNvisColorMatrixNeutral(assistCfg)
+        val viewZoomVal = if (compareRaw) 1f else assistCfg.viewZoom.coerceIn(1f, 2f)
+        val viewPanX = if (compareRaw) 0f else (assistCfg.viewX.coerceIn(-30f, 30f) / 100f * viewportSize.width)
+        val viewPanY = if (compareRaw) 0f else (assistCfg.viewY.coerceIn(-30f, 30f) / 100f * viewportSize.height)
+        val videoRenderEffect = remember(
+            colorMatrixNeutral,
+            assistCfg.fxContrast,
+            assistCfg.fxSaturation,
+            assistCfg.fxBrightness,
+            assistCfg.fxHueDeg,
+            assistCfg.fxSepia,
+            assistCfg.fxGrayscale,
+        ) {
+            if (colorMatrixNeutral || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) null
+            else AndroidRenderEffect.createColorFilterEffect(
+                ColorMatrixColorFilter(buildNvisVideoColorMatrix(assistCfg)),
+            ).asComposeRenderEffect()
+        }
         Box(
             Modifier
                 .matchParentSize()
                 .graphicsLayer {
-                    scaleX = zoomScale
-                    scaleY = zoomScale
-                    translationX = zoomOffset.x
-                    translationY = zoomOffset.y
+                    scaleX = zoomScale * viewZoomVal
+                    scaleY = zoomScale * viewZoomVal
+                    translationX = zoomOffset.x + viewPanX
+                    translationY = zoomOffset.y + viewPanY
+                    renderEffect = videoRenderEffect
                 },
             contentAlignment = Alignment.Center,
         ) {

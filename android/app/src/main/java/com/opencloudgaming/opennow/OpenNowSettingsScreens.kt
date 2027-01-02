@@ -7,31 +7,62 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.DisplaySettings
+import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.NotificationsOff
+import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -70,8 +101,12 @@ import com.opencloudgaming.opennow.ui.controls.LocalControlRowStyle
 import com.opencloudgaming.opennow.ui.controls.LocalControlSectionStyle
 import com.opencloudgaming.opennow.ui.controls.controlRowStyle
 import com.opencloudgaming.opennow.ui.controls.controlSectionStyle
+import com.opencloudgaming.opennow.ui.theme.AppAppearanceMode
+import com.opencloudgaming.opennow.ui.theme.LocalAppAppearanceMode
+import com.opencloudgaming.opennow.ui.theme.LocalAppAppearanceSetter
 import com.opencloudgaming.opennow.ui.theme.LocalReduceMotion
 import com.opencloudgaming.opennow.ui.theme.OpenNowPalette
+import com.opencloudgaming.opennow.ui.theme.statusNoticeColor
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -261,6 +296,7 @@ internal fun SettingsScreen(
     val compact = landscape && maxHeight < 500.dp
     val railWidth = (maxWidth * 0.28f).coerceIn(176.dp, 260.dp)
     var showSessionProxyWarning by remember { mutableStateOf(false) }
+    var notificationsOpen by rememberSaveable { mutableStateOf(false) }
     var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
     // The default pane is implicit so rotating the landing page back restores the list.
     val displayedCategory = selectedCategory ?: SettingsCategory.Stream.takeIf { split }
@@ -320,6 +356,7 @@ internal fun SettingsScreen(
     }
     val selectCategory = rememberSettingsSelection<SettingsCategory>(Triple(selectedCategory, showSearch, backRequestToken)) {
         onSearchQueryChange("")
+        notificationsOpen = false
         selectedCategory = it
     }
     LaunchedEffect(searchRequested, bottomSearch) {
@@ -351,15 +388,19 @@ internal fun SettingsScreen(
         }
         viewModel.consumeSettingsRouteTarget(routeTarget)
     }
-    BackHandler(enabled = selectedCategory != null && !(split && selectedCategory == SettingsCategory.Stream)) {
-        selectedCategory = settingsCategoryParent(selectedCategory)
+    BackHandler(enabled = notificationsOpen || (selectedCategory != null && !(split && selectedCategory == SettingsCategory.Stream))) {
+        if (notificationsOpen) notificationsOpen = false
+        else selectedCategory = settingsCategoryParent(selectedCategory)
     }
     BackHandler(enabled = showSearch && !spacePresentation) { onSearchQueryChange("") }
     LaunchedEffect(searchQuery) {
-        if (searchQuery.isNotBlank()) searchScroll.scrollTo(0)
+        if (searchQuery.isNotBlank()) {
+            notificationsOpen = false
+            searchScroll.scrollTo(0)
+        }
     }
-    LaunchedEffect(selectedCategory, split, showSearch) {
-        onDetailRouteChange(showSearch || (selectedCategory != null &&
+    LaunchedEffect(selectedCategory, split, showSearch, notificationsOpen) {
+        onDetailRouteChange(showSearch || notificationsOpen || (selectedCategory != null &&
             (!split || settingsCategoryParent(selectedCategory) != null || selectedCategory == SettingsCategory.OnScreenControls)))
     }
     LaunchedEffect(selectedCategory, controllerNavigationEnabled) {
@@ -381,7 +422,9 @@ internal fun SettingsScreen(
     }
     LaunchedEffect(backRequestToken) {
         if (backRequestToken > 0) {
-            if (showSearch) onSearchQueryChange("") else selectedCategory = settingsCategoryParent(selectedCategory)
+            if (showSearch) onSearchQueryChange("")
+            else if (notificationsOpen) notificationsOpen = false
+            else selectedCategory = settingsCategoryParent(selectedCategory)
         }
     }
     DisposableEffect(Unit) {
@@ -464,32 +507,55 @@ internal fun SettingsScreen(
                         )
                     }
                     SettingsControlStyle(compact, grouped = !tvProfile) {
-                        if (displayedCategory == SettingsCategory.OnScreenControls && searchQuery.isBlank()) {
+                        if (displayedCategory == SettingsCategory.OnScreenControls && searchQuery.isBlank() && !notificationsOpen) {
                             touchControls()
                         } else {
                             SettingsScrollPane(
                                 scrollState, tvProfile, compact, split, state.settingsRefreshing, viewModel::refreshSettings,
                             ) {
-                                SettingsRouteContent(
-                                    targetState = displayedCategory,
-                                    reduceMotion = reduceMotion,
-                                    depth = ::settingsRouteDepth,
-                                ) { category ->
-                                    SettingsBody(
-                                        state = state,
-                                        viewModel = viewModel,
-                                        tvProfile = tvProfile,
-                                        controllerFamily = controllerFamily,
-                                        searchQuery = searchQuery,
-                                        selectedCategory = category,
-                                        categories = categories,
-                                        detailFocusRequester = detailFocusRequester,
-                                        onSelectCategory = selectCategory,
-                                        onBack = { selectedCategory = settingsCategoryParent(selectedCategory) },
-                                        onOpenSearch = onOpenSearch,
-                                        split = split,
-                                        showSessionProxyWarning = { showSessionProxyWarning = true },
-                                    )
+                                if (notificationsOpen && searchQuery.isBlank()) {
+                                    Column(
+                                        Modifier.fillMaxWidth().focusGroup(),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        SettingsDetailHeader(
+                                            title = stringResource(R.string.settings_section_notifications_popups),
+                                            summary = stringResource(R.string.settings_notifications_popups_summary),
+                                            tvProfile = tvProfile,
+                                            controllerFamily = controllerFamily,
+                                            onBack = { notificationsOpen = false },
+                                        )
+                                        NotificationsPopupsSettingsContent(
+                                            settings = state.settings,
+                                            onUpdate = viewModel::updateSettings,
+                                        )
+                                    }
+                                } else {
+                                    SettingsRouteContent(
+                                        targetState = displayedCategory,
+                                        reduceMotion = reduceMotion,
+                                        depth = ::settingsRouteDepth,
+                                    ) { category ->
+                                        SettingsBody(
+                                            state = state,
+                                            viewModel = viewModel,
+                                            tvProfile = tvProfile,
+                                            controllerFamily = controllerFamily,
+                                            searchQuery = searchQuery,
+                                            selectedCategory = category,
+                                            categories = categories,
+                                            detailFocusRequester = detailFocusRequester,
+                                            onSelectCategory = selectCategory,
+                                            onOpenNotifications = {
+                                                onSearchQueryChange("")
+                                                notificationsOpen = true
+                                            },
+                                            onBack = { selectedCategory = settingsCategoryParent(selectedCategory) },
+                                            onOpenSearch = onOpenSearch,
+                                            split = split,
+                                            showSessionProxyWarning = { showSessionProxyWarning = true },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -554,6 +620,29 @@ private fun SettingsControlStyle(compact: Boolean, grouped: Boolean, content: @C
     )
 }
 
+private val UNIFIED_SETTINGS_ORDER = listOf(
+    SettingsCategory.General,
+    SettingsCategory.Stream,
+    SettingsCategory.Input,
+    SettingsCategory.Interface,
+    SettingsCategory.GameAssist,
+    SettingsCategory.OnScreenControls,
+    SettingsCategory.Overlay,
+    SettingsCategory.Recording,
+    SettingsCategory.Advanced,
+    SettingsCategory.TestNetwork,
+    SettingsCategory.RequestGame,
+    SettingsCategory.Account,
+    SettingsCategory.About,
+    SettingsCategory.Changelogs,
+    SettingsCategory.Developer,
+)
+
+private fun orderedSettingsCategories(categories: List<SettingsCategory>): List<SettingsCategory> {
+    val rank = UNIFIED_SETTINGS_ORDER.withIndex().associate { (i, c) -> c to i }
+    return categories.sortedBy { rank[it] ?: UNIFIED_SETTINGS_ORDER.size }
+}
+
 /** Console settings keep the section rail visible beside the live controls. */
 @Composable
 private fun SpaceSettingsLayout(
@@ -566,7 +655,7 @@ private fun SpaceSettingsLayout(
     onSelectCategory: (SettingsCategory) -> Unit,
     showSessionProxyWarning: () -> Unit,
 ) {
-    val sections = categories.map { category ->
+    val sections = orderedSettingsCategories(categories).map { category ->
         SpaceSettingsSection(category.name, stringResource(category.titleRes), stringResource(category.summaryRes), category.icon)
     }
     val stream = state.settings.stream
@@ -623,6 +712,7 @@ private fun SettingsBody(
     categories: List<SettingsCategory>,
     detailFocusRequester: FocusRequester,
     onSelectCategory: (SettingsCategory) -> Unit,
+    onOpenNotifications: () -> Unit,
     onBack: () -> Unit,
     onOpenSearch: () -> Unit,
     split: Boolean,
@@ -639,9 +729,18 @@ private fun SettingsBody(
                 showSessionProxyWarning = showSessionProxyWarning,
             )
         }
+        selectedCategory == null && !tvProfile -> {
+            UnifiedSettingsLanding(
+                state = state,
+                categories = orderedSettingsCategories(categories),
+                onSelectCategory = onSelectCategory,
+                onOpenNotifications = onOpenNotifications,
+                onOpenSearch = onOpenSearch,
+            )
+        }
         selectedCategory == null -> {
             SettingsNavigation(
-                state, categories, onSelectCategory, onOpenSearch,
+                state, orderedSettingsCategories(categories), onSelectCategory, onOpenSearch,
                 tvProfile = tvProfile,
             )
         }
@@ -1431,7 +1530,7 @@ private fun SettingsContent(
                 ) { enabled ->
                     viewModel.updateSettings(settings.copy(externalMousePointerLock = enabled))
                 }
-                NumberSlider("Mouse sensitivity", settings.stream.mouseSensitivity, 0.25f, 3f, 0.05f, valueFormatter = { "%.2fx".format(it) }) {
+                NumberSlider(stringResource(R.string.settings_mouse_sensitivity), settings.stream.mouseSensitivity, 0.25f, 3f, 0.05f, valueFormatter = { "%.2fx".format(it) }) {
                     viewModel.updateStreamSettings { s -> s.copy(mouseSensitivity = it) }
                 }
                 SettingSwitch(
@@ -1446,17 +1545,17 @@ private fun SettingsContent(
                 ) { enabled ->
                     viewModel.updateSettings(settings.copy(physicalInput = settings.physicalInput.copy(invertMouseY = enabled)))
                 }
-                NumberSlider("Mouse acceleration", settings.stream.mouseAcceleration.toFloat(), 1f, 150f, 1f) {
+                NumberSlider(stringResource(R.string.settings_mouse_acceleration), settings.stream.mouseAcceleration.toFloat(), 1f, 150f, 1f) {
                     viewModel.updateStreamSettings { s -> s.copy(mouseAcceleration = it.roundToInt()) }
                 }
                 val scrollHint = when {
-                    settings.stream.mouseScrollSensitivity <= 20 -> "Very fast"
-                    settings.stream.mouseScrollSensitivity <= 40 -> "Standard"
-                    settings.stream.mouseScrollSensitivity <= 60 -> "Precise"
-                    else -> "Slow"
+                    settings.stream.mouseScrollSensitivity <= 20 -> stringResource(R.string.settings_scroll_very_fast)
+                    settings.stream.mouseScrollSensitivity <= 40 -> stringResource(R.string.settings_scroll_standard)
+                    settings.stream.mouseScrollSensitivity <= 60 -> stringResource(R.string.settings_scroll_precise)
+                    else -> stringResource(R.string.settings_scroll_slow)
                 }
                 NumberSlider(
-                    label = "Mouse scroll sensitivity",
+                    label = stringResource(R.string.settings_mouse_scroll_sensitivity),
                     value = settings.stream.mouseScrollSensitivity.toFloat(),
                     min = 10f,
                     max = 100f,
@@ -1468,7 +1567,7 @@ private fun SettingsContent(
                 SettingSwitch(
                     label = stringResource(R.string.stream_panel_mouse_mode),
                     checked = settings.controllerMouseEmulation,
-                    description = "Toggle in Stream Controls per session. Left stick moves the cursor, right stick scrolls, A button clicks, B button right-clicks.",
+                    description = stringResource(R.string.settings_mouse_mode_desc),
                 ) { enabled ->
                     viewModel.updateSettings(settings.copy(controllerMouseEmulation = enabled))
                 }
@@ -1484,7 +1583,7 @@ private fun SettingsContent(
                     // to it themselves. Auto is limited to catalog variants that advertise touch.
                     val effectiveNativeTouchMode = settings.androidTouch.effectiveNativeTouchMode()
                     ChoiceMenuRow(
-                        label = "Native touch",
+                        label = stringResource(R.string.settings_native_touch_label),
                         options = NativeTouchMode.entries.map { mode ->
                             ChoiceMenuOption(value = mode.name, label = nativeTouchModeLabel(mode))
                         },
@@ -1763,6 +1862,19 @@ private fun SettingsContent(
     if (selectedCategory == SettingsCategory.Overlay || searchQuery.isNotBlank()) {
         OverlaySettings(settings, searchQuery, viewModel::updateSettings)
     }
+    CategorySettingsSection(
+        selectedCategory,
+        SettingsCategory.Interface,
+        searchQuery,
+        stringResource(R.string.settings_section_notifications_popups),
+        "notification", "notifications", "popup", "pop-up", "popups", "toast", "toasts", "alert", "alerts",
+        "prompt", "guide", "changelog", "update", "session report", "suppress", "mute", "quiet",
+    ) {
+        NotificationsPopupsSettingsContent(
+            settings = settings,
+            onUpdate = viewModel::updateSettings,
+        )
+    }
     CategorySettingsSection(selectedCategory, SettingsCategory.Interface, searchQuery, stringResource(R.string.settings_section_sounds_sessions), "interface", "controller", "sounds", "button", "tone", "session counter", "session report", "quality summary", "intro", "music", "queue") {
                 SettingSwitch(
                     label = stringResource(R.string.settings_button_press_tones),
@@ -1771,13 +1883,6 @@ private fun SettingsContent(
                     viewModel.updateSettings(settings.copy(controllerUiSounds = enabled))
                 }
                 SettingSwitch(stringResource(R.string.settings_session_counter), settings.sessionCounterEnabled) { viewModel.updateSettings(settings.copy(sessionCounterEnabled = it)) }
-                SettingSwitch(
-                    label = stringResource(R.string.settings_show_session_report),
-                    checked = settings.showSessionReportAfterStream,
-                    description = stringResource(R.string.settings_show_session_report_desc),
-                ) { enabled ->
-                    viewModel.updateSettings(settings.copy(showSessionReportAfterStream = enabled))
-                }
                 SettingSwitch(stringResource(R.string.settings_stream_intro_music), settings.streamIntroMusic) { enabled ->
                     viewModel.updateSettings(settings.copy(streamIntroMusic = enabled))
                 }
@@ -1808,7 +1913,7 @@ private fun SettingsContent(
                     onClick = { viewModel.updateSettings(settings.restartingSetupFlow()) },
                 )
             }
-    CategorySettingsSection(selectedCategory, SettingsCategory.General, searchQuery, "App Data", "app data", "data", "cache", "clear", "reset", "settings", "backup", "restore", "controller layout", "tutorial", "guide", "wipe", "relaunch", "fresh install", generalIcon = Icons.Rounded.Storage) {
+    CategorySettingsSection(selectedCategory, SettingsCategory.General, searchQuery, stringResource(R.string.settings_section_app_data), "app data", "data", "cache", "clear", "reset", "settings", "backup", "restore", "controller layout", "tutorial", "guide", "wipe", "relaunch", "fresh install", generalIcon = Icons.Rounded.Storage) {
                 AppDataSettingsPanel(viewModel = viewModel)
             }
     CategorySettingsSection(selectedCategory, SettingsCategory.Account, searchQuery, stringResource(R.string.settings_category_account), "account", "login", "logout", "sign in", "saved", "provider", "membership", "subscription", "tv", "pair", "phone", "qr") {
@@ -1867,9 +1972,9 @@ private fun SettingsContent(
                     viewModel.updateSettings(settings.copy(androidTouch = settings.androidTouch.copy(experimentalSlideDirectClick = enabled)))
                 }
                 SettingSwitch(
-                    label = "NVST Transport",
+                    label = stringResource(R.string.settings_nvst_transport),
                     checked = settings.stream.experimentalNvst,
-                    description = "Try native NVST streaming for new sessions. Off by default while compatibility and stability issues are investigated.",
+                    description = stringResource(R.string.settings_nvst_transport_desc),
                 ) {
                     viewModel.updateStreamSettings { s -> s.copy(experimentalNvst = it) }
                 }
@@ -1916,10 +2021,10 @@ private fun SettingsContent(
                     BatteryOptimizationPanel()
                 }
             }
-    CategorySettingsSection(selectedCategory, SettingsCategory.Advanced, searchQuery, "Codec Diagnostics", "codec", "diagnostics", "probe", "av1", "h264", "h265", "hevc", "decode") {
+    CategorySettingsSection(selectedCategory, SettingsCategory.Advanced, searchQuery, stringResource(R.string.settings_section_codec_diagnostics), "codec", "diagnostics", "probe", "av1", "h264", "h265", "hevc", "decode") {
                     CodecDiagnosticsPanel(state.codecReport)
                 }
-    CategorySettingsSection(selectedCategory, SettingsCategory.Advanced, searchQuery, "Debug Logs", "debug", "logs", "logcat", "events", "export", "json", "cloudmatch", "queue", "stream") {
+    CategorySettingsSection(selectedCategory, SettingsCategory.Advanced, searchQuery, stringResource(R.string.settings_section_debug_logs), "debug", "logs", "logcat", "events", "export", "json", "cloudmatch", "queue", "stream") {
                     DebugLogsPanel(state = state, viewModel = viewModel)
                 }
     CategorySettingsSection(selectedCategory, SettingsCategory.GameAssist, searchQuery, stringResource(R.string.settings_category_game_assist), "assist", "filter", "color", "crosshair", "lyre", "oled", "afk", "3-finger", "nvisnow") {
@@ -1978,6 +2083,600 @@ private fun SettingsContent(
                     DeveloperOptionsPanel(state = state, viewModel = viewModel)
                 }
     }
+    }
+}
+
+@Composable
+private fun NotificationsPopupsSettingsContent(
+    settings: AppSettings,
+    onUpdate: (AppSettings) -> Unit,
+) {
+    val suppressed = settings.suppressAllPopups
+    val noticeColor = statusNoticeColor()
+    val enabledCount = listOf(
+        settings.showAssistToasts,
+        settings.showSessionTimerAlerts,
+        settings.showControllerTouchPrompt,
+        settings.showInputModePrompts,
+        settings.showStreamNotices,
+        settings.showUpdateAndChangelogPopups,
+        settings.showFirstLaunchStreamGuide,
+        settings.showSessionReportAfterStream,
+        settings.autoCheckForUpdates,
+    ).count { it }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = if (suppressed) noticeColor.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant,
+        border = BorderStroke(
+            1.dp,
+            if (suppressed) noticeColor.copy(alpha = 0.35f) else MaterialTheme.colorScheme.outlineVariant,
+        ),
+    ) {
+        Text(
+            text = if (suppressed) {
+                stringResource(R.string.settings_popups_suppressed_hint)
+            } else {
+                stringResource(R.string.settings_popups_active_summary, enabledCount, 9)
+            },
+            color = if (suppressed) noticeColor else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_suppress_all_popups),
+        checked = settings.suppressAllPopups,
+        description = stringResource(R.string.settings_suppress_all_popups_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(suppressAllPopups = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_assist_toasts),
+        checked = settings.showAssistToasts,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_assist_toasts_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showAssistToasts = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_session_timer_alerts),
+        checked = settings.showSessionTimerAlerts,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_session_timer_alerts_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showSessionTimerAlerts = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_controller_touch_prompt),
+        checked = settings.showControllerTouchPrompt,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_controller_touch_prompt_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showControllerTouchPrompt = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_input_mode_prompts),
+        checked = settings.showInputModePrompts,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_input_mode_prompts_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showInputModePrompts = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_stream_notices),
+        checked = settings.showStreamNotices,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_stream_notices_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showStreamNotices = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_update_changelog_popups),
+        checked = settings.showUpdateAndChangelogPopups,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_update_changelog_popups_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showUpdateAndChangelogPopups = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_first_launch_guide),
+        checked = settings.showFirstLaunchStreamGuide,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_first_launch_guide_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showFirstLaunchStreamGuide = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_show_session_report),
+        checked = settings.showSessionReportAfterStream,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_show_session_report_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(showSessionReportAfterStream = enabled))
+    }
+    SettingSwitch(
+        label = stringResource(R.string.settings_auto_check_updates),
+        checked = settings.autoCheckForUpdates,
+        enabled = !suppressed,
+        description = stringResource(R.string.settings_auto_check_updates_desc),
+    ) { enabled ->
+        onUpdate(settings.copy(autoCheckForUpdates = enabled))
+    }
+}
+
+@Composable
+private fun UnifiedSettingsLanding(
+    state: OpenNowUiState,
+    categories: List<SettingsCategory>,
+    onSelectCategory: (SettingsCategory) -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenSearch: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val reduce = LocalReduceMotion.current
+    val haptics = LocalOpenNowHaptics.current
+    val account = state.activeCloudAccount ?: state.savedAccounts.firstOrNull()
+    val displayName = account?.displayName?.takeIf { it.isNotBlank() }
+        ?: account?.email?.takeIf { it.isNotBlank() }
+        ?: stringResource(R.string.settings_category_account)
+    val email = account?.email?.takeIf { it.isNotBlank() && it != displayName }
+    val tier = (state.subscriptionInfo?.membershipTier?.takeUnless { state.partner.active || it.isBlank() }
+        ?: account?.membershipTier?.takeIf { it.isNotBlank() })?.uppercase()
+    val paid = tier?.let { it.contains("ULTIMATE") || it.contains("PRIORITY") || it.contains("PERFORMANCE") } == true
+    val streamCfg = state.activeStreamSettings ?: state.settings.stream
+    val streamLiveValue = remember(streamCfg.resolution, streamCfg.fps) {
+        val h = streamCfg.resolution.substringAfter('x', streamCfg.resolution)
+        "${h}p · ${streamCfg.fps}"
+    }
+    val popupBadge = if (state.settings.suppressAllPopups) {
+        stringResource(R.string.settings_popups_badge_muted)
+    } else null
+
+    val primaryOrder = listOf(
+        SettingsCategory.General,
+        SettingsCategory.Stream,
+        SettingsCategory.Input,
+        SettingsCategory.Interface,
+        SettingsCategory.GameAssist,
+        SettingsCategory.Advanced,
+        SettingsCategory.Account,
+        SettingsCategory.About,
+    ).filter { it in categories }
+    val secondaryCategories = categories.filter { it !in primaryOrder }
+
+    Column(
+        Modifier.fillMaxWidth().padding(top = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            stringResource(R.string.nav_settings),
+            modifier = Modifier.padding(start = 4.dp).semantics { heading() },
+            color = colors.onBackground,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+        )
+        Surface(
+            onClick = onOpenSearch,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.surfaceVariant,
+        ) {
+            Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_search),
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Text(
+                    stringResource(R.string.search_settings),
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        // Profile / Tier Card
+        Surface(
+            onClick = {
+                haptics?.play(HapticCue.Activate)
+                onSelectCategory(SettingsCategory.Account)
+            },
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surface,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (account != null) {
+                    AccountProfileBadge(account, 48.dp)
+                } else {
+                    ExpressiveBadge(48.dp, profile = true) {
+                        Icon(SettingsCategory.Account.icon, null, modifier = Modifier.size(24.dp))
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            displayName,
+                            color = colors.onSurface,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (tier != null) {
+                            Box(
+                                Modifier
+                                    .clip(CircleShape)
+                                    .background(if (paid) colors.primary else colors.surfaceVariant)
+                                    .padding(horizontal = 8.dp, vertical = 2.dp),
+                            ) {
+                                Text(
+                                    tier,
+                                    color = if (paid) colors.onPrimary else colors.onSurfaceVariant,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+                    Text(
+                        email ?: stringResource(R.string.settings_category_account_summary),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        // Quick Settings 2x2 Grid
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(R.string.settings_quick_settings).uppercase(),
+                Modifier.padding(start = 6.dp).semantics { heading() },
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.8.sp,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickSettingTile(
+                    icon = Icons.Outlined.Speed,
+                    title = stringResource(R.string.settings_quick_stream_quality),
+                    subtitle = streamLiveValue,
+                    onClick = { onSelectCategory(SettingsCategory.Stream) },
+                    modifier = Modifier.weight(1f),
+                )
+                QuickSettingTile(
+                    icon = Icons.Outlined.DisplaySettings,
+                    title = stringResource(R.string.settings_quick_video_display),
+                    subtitle = streamCfg.codec.name,
+                    onClick = { onSelectCategory(SettingsCategory.Stream) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                QuickSettingTile(
+                    icon = Icons.Outlined.NotificationsOff,
+                    title = stringResource(R.string.settings_quick_popups),
+                    subtitle = popupBadge ?: stringResource(R.string.settings_notifications_popups_short),
+                    accentTint = state.settings.suppressAllPopups,
+                    onClick = onOpenNotifications,
+                    modifier = Modifier.weight(1f),
+                )
+                QuickSettingTile(
+                    icon = Icons.Outlined.AutoAwesome,
+                    title = stringResource(R.string.settings_quick_game_assist),
+                    subtitle = stringResource(R.string.settings_quick_game_assist_sub),
+                    onClick = { onSelectCategory(SettingsCategory.GameAssist) },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        // Animated Appearance Switcher
+        UnifiedAppearanceSwitcher(reduceMotion = reduce)
+        // Main Unified Order Group
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    primaryOrder.forEachIndexed { idx, category ->
+                        if (idx > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 54.dp, end = 16.dp),
+                                thickness = 0.5.dp,
+                                color = colors.outlineVariant,
+                            )
+                        }
+                        UnifiedSettingsRow(
+                            category = category,
+                            trailingValue = when (category) {
+                                SettingsCategory.Stream -> streamLiveValue
+                                SettingsCategory.Interface -> popupBadge
+                                else -> null
+                            },
+                            onClick = {
+                                haptics?.play(HapticCue.Activate)
+                                onSelectCategory(category)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        // Secondary tools (Touch Controls, Overlay, Recording, Network Test, Developer, etc.)
+        if (secondaryCategories.isNotEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                color = colors.surface,
+                border = BorderStroke(1.dp, colors.outlineVariant),
+            ) {
+                Column(Modifier.fillMaxWidth()) {
+                    secondaryCategories.forEachIndexed { idx, category ->
+                        if (idx > 0) {
+                            HorizontalDivider(
+                                Modifier.padding(start = 54.dp, end = 16.dp),
+                                thickness = 0.5.dp,
+                                color = colors.outlineVariant,
+                            )
+                        }
+                        UnifiedSettingsRow(
+                            category = category,
+                            trailingValue = null,
+                            onClick = {
+                                haptics?.play(HapticCue.Activate)
+                                onSelectCategory(category)
+                            },
+                        )
+                    }
+                }
+            }
+        }
+        SettingsVersion(Modifier.align(Alignment.CenterHorizontally))
+    }
+}
+
+@Composable
+private fun QuickSettingTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    accentTint: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val reduce = LocalReduceMotion.current
+    val haptics = LocalOpenNowHaptics.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && !reduce) 0.96f else 1f,
+        animationSpec = if (reduce) snap() else spring(dampingRatio = 0.76f, stiffness = 620f),
+        label = "quick-tile-scale",
+    )
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = if (accentTint) colors.primary.copy(alpha = 0.12f) else colors.surface,
+        border = BorderStroke(
+            1.dp,
+            if (accentTint) colors.primary.copy(alpha = 0.42f) else colors.outlineVariant,
+        ),
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clickable(interactionSource = source, indication = null) {
+                haptics?.play(HapticCue.Activate)
+                onClick()
+            },
+    ) {
+        Column(
+            Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier
+                    .size(32.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(if (accentTint) colors.primary else colors.surfaceVariant),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = if (accentTint) colors.onPrimary else colors.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    title,
+                    color = colors.onSurface,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    subtitle,
+                    color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnifiedAppearanceSwitcher(reduceMotion: Boolean) {
+    val current = LocalAppAppearanceMode.current
+    val setMode = LocalAppAppearanceSetter.current
+    val colors = MaterialTheme.colorScheme
+    val haptics = LocalOpenNowHaptics.current
+    val options = listOf(
+        Triple(AppAppearanceMode.System, Icons.Outlined.BrightnessAuto, R.string.theme_system),
+        Triple(AppAppearanceMode.Light, Icons.Outlined.LightMode, R.string.theme_light),
+        Triple(AppAppearanceMode.Dark, Icons.Outlined.DarkMode, R.string.theme_dark),
+    )
+    val selectedIndex = options.indexOfFirst { it.first == current }.coerceAtLeast(0)
+    val indicator by animateFloatAsState(
+        targetValue = selectedIndex.toFloat(),
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.80f, stiffness = 560f),
+        label = "appearance-seg-indicator",
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            stringResource(R.string.theme_mode).uppercase(),
+            Modifier.padding(start = 6.dp).semantics { heading() },
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp,
+        )
+        Surface(
+            modifier = Modifier.fillMaxWidth().height(44.dp),
+            shape = RoundedCornerShape(14.dp),
+            color = colors.surfaceVariant,
+            border = BorderStroke(1.dp, colors.outlineVariant),
+        ) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(3.dp)) {
+                val slotW = maxWidth / 3f
+                val slotPx = constraints.maxWidth / 3f
+                Box(
+                    Modifier
+                        .width(slotW)
+                        .fillMaxHeight()
+                        .offset { IntOffset((slotPx * indicator).roundToInt(), 0) }
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(colors.surface),
+                )
+                Row(Modifier.fillMaxSize()) {
+                    options.forEach { (mode, icon, labelRes) ->
+                        val selected = mode == current
+                        Row(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) {
+                                    haptics?.play(HapticCue.Activate)
+                                    setMode(mode)
+                                },
+                            horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = if (selected) colors.primary else colors.onSurfaceVariant,
+                            )
+                            Text(
+                                stringResource(labelRes),
+                                color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UnifiedSettingsRow(
+    category: SettingsCategory,
+    trailingValue: String?,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colors.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                category.icon,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(17.dp),
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(
+                stringResource(category.titleRes),
+                color = colors.onSurface,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                stringResource(category.summaryRes),
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (trailingValue != null) {
+            Text(
+                trailingValue,
+                color = colors.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+                maxLines = 1,
+            )
+        }
+        Icon(
+            Icons.Outlined.ChevronRight,
+            contentDescription = null,
+            tint = colors.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.size(17.dp),
+        )
     }
 }
 

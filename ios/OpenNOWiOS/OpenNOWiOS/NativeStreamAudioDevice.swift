@@ -1,3 +1,4 @@
+import AudioToolbox
 import AVFoundation
 import Foundation
 
@@ -87,15 +88,26 @@ final class NativeStreamPlaybackAudioDevice: NSObject, RTCAudioDevice {
     private var delegate: RTCAudioDeviceDelegate?
     private var engine: AVAudioEngine?
     private var sourceNode: AVAudioSourceNode?
+    private var eqNode: AVAudioUnitEQ?
+    private var dynamicsNode: AVAudioUnitEffect?
+    private var dspAttached = false
     private var initialized = false
     private var playoutInitialized = false
     private var recordingInitialized = false
     private var playoutRequested = false
     private var recordingRequested = false
     private var playbackEnabled: Bool
+    private var dspSilent = false
+    private var dspBoost: Float = 1.0
+    private var dspEqMode: String = "flat"
+    private var dspCompressor = false
     private var outputSampleRate = 48_000.0
     private var outputChannelCount = 2
     private let onEvent: @Sendable (String) -> Void
+
+    private var needsDspNodes: Bool {
+        dspBoost > 1.01 || dspEqMode != "flat" || dspCompressor
+    }
 
     init(
         playbackEnabled: Bool,
@@ -194,8 +206,45 @@ final class NativeStreamPlaybackAudioDevice: NSObject, RTCAudioDevice {
             self.playbackEnabled = enabled
             if enabled, self.playoutRequested {
                 _ = self.startEngine()
+                self.updateOutputGainAndSession()
             } else if !enabled {
                 self.stopEngine(deactivateSession: true)
+            }
+        }
+    }
+
+    /// Configures real-time stream audio DSP (silent mute, gain boost 1.0–2.5x, 5-band EQ, anti-clip limiter).
+    /// When `boost <= 1.01`, `eq == "flat"`, and `!compressor`, DSP nodes stay detached (zero DSP CPU).
+    func applyAudioDsp(silent: Bool, boost: Float, eq: String, compressor: Bool) {
+        let clampedBoost = max(1.0, min(2.5, boost.isFinite ? boost : 1.0))
+        let normalizedEq: String = ["flat", "voice", "bass", "crisp"].contains(eq) ? eq : "flat"
+        guard let delegate else {
+            dspSilent = silent
+            dspBoost = clampedBoost
+            dspEqMode = normalizedEq
+            dspCompressor = compressor
+            return
+        }
+        delegate.dispatchAsync { [weak self] in
+            guard let self else { return }
+            let prevSilent = self.dspSilent
+            let wasNeeded = self.needsDspNodes
+            self.dspSilent = silent
+            self.dspBoost = clampedBoost
+            self.dspEqMode = normalizedEq
+            self.dspCompressor = compressor
+            if self.engine?.isRunning == true {
+                if wasNeeded != self.needsDspNodes {
+                    self.stopEngine(deactivateSession: false)
+                    if self.playbackEnabled, self.playoutRequested {
+                        _ = self.startEngine()
+                    }
+                } else {
+                    self.configureDspParameters()
+                    self.updateOutputGainAndSession(updateSessionCategory: prevSilent != silent)
+                }
+            } else if prevSilent != silent && self.playbackEnabled && self.playoutRequested {
+                self.updateOutputGainAndSession(updateSessionCategory: true)
             }
         }
     }
@@ -219,10 +268,13 @@ final class NativeStreamPlaybackAudioDevice: NSObject, RTCAudioDevice {
         stopEngine(deactivateSession: false)
         let session = AVAudioSession.sharedInstance()
         do {
+            let options: AVAudioSession.CategoryOptions = dspSilent
+                ? [.mixWithOthers]
+                : NativeStreamAudioSessionPolicy.options(enableMic: false)
             try session.setCategory(
                 NativeStreamAudioSessionPolicy.category(enableMic: false),
                 mode: NativeStreamAudioSessionPolicy.mode(enableMic: false),
-                options: NativeStreamAudioSessionPolicy.options(enableMic: false)
+                options: options
             )
             try? session.setPreferredSampleRate(48_000)
             try? session.setPreferredIOBufferDuration(0.01)
@@ -280,11 +332,35 @@ final class NativeStreamPlaybackAudioDevice: NSObject, RTCAudioDevice {
         engine.attach(sourceNode)
         // AVAudioEngine's output graph must use the route's native format. The source node still
         // asks WebRTC for interleaved Int16 PCM, while the engine performs the conversion into the
-        // hardware format. Connecting Int16 directly to the mixer can fail to start, or start with
-        // silence, on routes whose mixer is float/non-interleaved (including common speakers and
-        // Bluetooth outputs).
+        // hardware format. Only insert EQ/Dynamics nodes when DSP is actively requested so default
+        // playback costs zero DSP CPU.
         engine.connect(engine.mainMixerNode, to: engine.outputNode, format: hardwareFormat)
-        engine.connect(sourceNode, to: engine.mainMixerNode, format: hardwareFormat)
+        if needsDspNodes {
+            let eq = AVAudioUnitEQ(numberOfBands: 4)
+            let dynDesc = AudioComponentDescription(
+                componentType: kAudioUnitType_Effect,
+                componentSubType: kAudioUnitSubType_DynamicsProcessor,
+                componentManufacturer: kAudioUnitManufacturer_Apple,
+                componentFlags: 0,
+                componentFlagsMask: 0
+            )
+            let dyn = AVAudioUnitEffect(audioComponentDescription: dynDesc)
+            engine.attach(eq)
+            engine.attach(dyn)
+            engine.connect(sourceNode, to: eq, format: hardwareFormat)
+            engine.connect(eq, to: dyn, format: hardwareFormat)
+            engine.connect(dyn, to: engine.mainMixerNode, format: hardwareFormat)
+            eqNode = eq
+            dynamicsNode = dyn
+            dspAttached = true
+            configureDspParameters()
+        } else {
+            engine.connect(sourceNode, to: engine.mainMixerNode, format: hardwareFormat)
+            eqNode = nil
+            dynamicsNode = nil
+            dspAttached = false
+        }
+        engine.mainMixerNode.outputVolume = dspSilent ? 0.0 : dspBoost
         engine.prepare()
         // The device properties now reflect the active route. WebRTC must see those values before
         // the source node begins requesting PCM, especially when A2DP changes 48 kHz stereo to a
@@ -293,6 +369,11 @@ final class NativeStreamPlaybackAudioDevice: NSObject, RTCAudioDevice {
         do {
             try engine.start()
         } catch {
+            if let eq = eqNode { engine.detach(eq) }
+            if let dyn = dynamicsNode { engine.detach(dyn) }
+            eqNode = nil
+            dynamicsNode = nil
+            dspAttached = false
             engine.detach(sourceNode)
             onEvent("Media audio engine failed: \(error.localizedDescription)")
             return false
@@ -301,18 +382,108 @@ final class NativeStreamPlaybackAudioDevice: NSObject, RTCAudioDevice {
         self.sourceNode = sourceNode
         onEvent(
             "Media audio output started sampleRate=\(Int(outputSampleRate)) "
-                + "channels=\(outputChannelCount) route=\(session.currentRoute.outputs.map(\.portType.rawValue).joined(separator: ","))"
+                + "channels=\(outputChannelCount) dsp=\(dspAttached) route=\(session.currentRoute.outputs.map(\.portType.rawValue).joined(separator: ","))"
         )
         return true
     }
 
+    private func configureDspParameters() {
+        guard dspAttached else { return }
+        if let eq = eqNode, eq.bands.count >= 4 {
+            eq.globalGain = 0
+            // 4-band parametric curve: low shelf, low-mid, presence, air
+            let specs: [(AVAudioUnitEQFilterType, Float, Float, Float)]
+            switch dspEqMode {
+            case "voice":
+                specs = [
+                    (.lowShelf, 140, 0.7, -3.5),
+                    (.parametric, 1200, 1.1, 4.0),
+                    (.parametric, 3200, 1.0, 5.0),
+                    (.highShelf, 8500, 0.7, -1.5)
+                ]
+            case "bass":
+                specs = [
+                    (.lowShelf, 110, 0.8, 6.5),
+                    (.parametric, 320, 1.0, 2.0),
+                    (.parametric, 2400, 1.2, -1.5),
+                    (.highShelf, 9000, 0.7, 0.5)
+                ]
+            case "crisp":
+                specs = [
+                    (.lowShelf, 120, 0.8, 1.5),
+                    (.parametric, 900, 1.0, -1.0),
+                    (.parametric, 4200, 1.0, 4.5),
+                    (.highShelf, 10000, 0.7, 5.0)
+                ]
+            default:
+                specs = [
+                    (.lowShelf, 120, 0.7, 0),
+                    (.parametric, 1000, 1.0, 0),
+                    (.parametric, 3500, 1.0, 0),
+                    (.highShelf, 9000, 0.7, 0)
+                ]
+            }
+            for (idx, spec) in specs.enumerated() {
+                let b = eq.bands[idx]
+                b.filterType = spec.0
+                b.frequency = spec.1
+                b.bandwidth = spec.2
+                b.gain = spec.3
+                b.bypass = (dspEqMode == "flat")
+            }
+            eq.bypass = (dspEqMode == "flat")
+        }
+        if let dyn = dynamicsNode {
+            let active = dspCompressor || dspBoost > 1.08
+            dyn.bypass = !active
+            let threshold: AudioUnitParameterValue = dspBoost > 1.4 ? -8.0 : -4.0
+            let headRoom: AudioUnitParameterValue = 3.0
+            let expansionRatio: AudioUnitParameterValue = 1.0
+            let attackTime: AudioUnitParameterValue = 0.004
+            let releaseTime: AudioUnitParameterValue = 0.08
+            AudioUnitSetParameter(dyn.audioUnit, kDynamicsProcessorParam_Threshold, kAudioUnitScope_Global, 0, threshold, 0)
+            AudioUnitSetParameter(dyn.audioUnit, kDynamicsProcessorParam_HeadRoom, kAudioUnitScope_Global, 0, headRoom, 0)
+            AudioUnitSetParameter(dyn.audioUnit, kDynamicsProcessorParam_ExpansionRatio, kAudioUnitScope_Global, 0, expansionRatio, 0)
+            AudioUnitSetParameter(dyn.audioUnit, kDynamicsProcessorParam_AttackTime, kAudioUnitScope_Global, 0, attackTime, 0)
+            AudioUnitSetParameter(dyn.audioUnit, kDynamicsProcessorParam_ReleaseTime, kAudioUnitScope_Global, 0, releaseTime, 0)
+        }
+    }
+
+    private func updateOutputGainAndSession(updateSessionCategory: Bool = false) {
+        engine?.mainMixerNode.outputVolume = dspSilent ? 0.0 : dspBoost
+        guard updateSessionCategory else { return }
+        let session = AVAudioSession.sharedInstance()
+        let options: AVAudioSession.CategoryOptions = dspSilent
+            ? [.mixWithOthers]
+            : NativeStreamAudioSessionPolicy.options(enableMic: false)
+        try? session.setCategory(
+            NativeStreamAudioSessionPolicy.category(enableMic: false),
+            mode: NativeStreamAudioSessionPolicy.mode(enableMic: false),
+            options: options
+        )
+        try? session.setActive(true)
+    }
+
     private func stopEngine(deactivateSession: Bool) {
         engine?.stop()
-        if let engine, let sourceNode {
-            engine.disconnectNodeOutput(sourceNode)
-            engine.detach(sourceNode)
+        if let engine {
+            if let sourceNode {
+                engine.disconnectNodeOutput(sourceNode)
+                engine.detach(sourceNode)
+            }
+            if let eq = eqNode {
+                engine.disconnectNodeOutput(eq)
+                engine.detach(eq)
+            }
+            if let dyn = dynamicsNode {
+                engine.disconnectNodeOutput(dyn)
+                engine.detach(dyn)
+            }
         }
         sourceNode = nil
+        eqNode = nil
+        dynamicsNode = nil
+        dspAttached = false
         engine = nil
         guard deactivateSession else { return }
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

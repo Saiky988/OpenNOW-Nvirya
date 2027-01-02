@@ -558,6 +558,8 @@ class NativeStreamClient(
     private var vibrationEnabled = true
     private var hapticsOutputPreference = HapticsOutputPreference.Auto
     private var deviceHapticsSupportLogged = false
+    @Volatile private var gameAudioSilent = false
+    @Volatile private var streamLatencyMode = "auto"
     private var released = false
     private var controllerMouseLoopJob: Job? = null
     private var physicalLeftStickX = 0f
@@ -2080,13 +2082,65 @@ class NativeStreamClient(
 
     fun setAudioMuted(muted: Boolean) {
         audioMuted = muted
-        nvstTransport?.muted = muted
+        nvstTransport?.muted = muted || gameAudioSilent
         audioDeviceModule.setSpeakerMute(muted)
         val generation = transportGeneration
         enqueueNativeLifecycleOperation("audio-track-mute") {
             if (activePeerConnection(generation) == null) return@enqueueNativeLifecycleOperation
+            audioTrack?.setVolume(if (muted || gameAudioSilent) 0.0 else 1.0)
             audioTrack?.setEnabled(!muted || streamRecorder != null)
         }
+    }
+
+    /** Mutes only this game's WebRTC AudioTrack without interrupting music apps like YouTube/Spotify. */
+    fun setGameAudioSilent(silent: Boolean) {
+        gameAudioSilent = silent
+        nvstTransport?.muted = silent || audioMuted
+        val generation = transportGeneration
+        enqueueNativeLifecycleOperation("audio-track-silent") {
+            if (activePeerConnection(generation) == null) return@enqueueNativeLifecycleOperation
+            audioTrack?.setVolume(if (silent || audioMuted) 0.0 else 1.0)
+        }
+    }
+
+    /** Applies optional jitter-buffer hint (auto / low / smooth) safely via reflection if supported. */
+    fun setStreamLatencyMode(mode: String) {
+        streamLatencyMode = mode
+        val delaySec: Double? = when (mode) {
+            "low" -> 0.0
+            "smooth" -> 0.06
+            else -> null
+        }
+        val pc = peerConnection ?: return
+        if (delaySec == null) return
+        runCatching {
+            pc.receivers.forEach { receiver ->
+                val method = receiver.javaClass.methods.firstOrNull {
+                    it.name == "setJitterBufferMinimumDelay" && it.parameterTypes.size == 1
+                }
+                if (method != null) {
+                    method.invoke(receiver, delaySec)
+                }
+            }
+        }
+    }
+
+    /** Active stream recovery: requests a fresh keyframe and resets stalled watchdog without killing the session. */
+    fun recoverStream() {
+        livenessWatchdog.markConnected(SystemClock.elapsedRealtime())
+        packetLossRecoveryGate.reset()
+        firstVideoFrameWatchdog.reset()
+        signaling?.requestKeyframe(
+            reason = "manual_recover",
+            backlogFrames = 0,
+            attempt = 1,
+        )
+        renderer?.let { rv ->
+            rv.post {
+                rv.requestLayout()
+            }
+        }
+        recordStreamDiagnostic("manual stream recovery requested latencyMode=$streamLatencyMode")
     }
 
     fun setMicrophoneEnabled(enabled: Boolean) {
@@ -2533,6 +2587,7 @@ class NativeStreamClient(
             detachRecordingAudioSink()
             audioTrack = track
         }
+        track.setVolume(if (audioMuted || gameAudioSilent) 0.0 else 1.0)
         updateRecordingAudioSink()
     }
 
